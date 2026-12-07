@@ -26,14 +26,14 @@ object SafeJourneyStore {
         SecureStorage.preferences(context).getBoolean(ACTIVE_KEY, false)
 
     fun destination(context: Context): String =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(DESTINATION_KEY, "") ?: ""
+        SecureStorage.preferences(context).getString(DESTINATION_KEY, "") ?: ""
 
     fun eta(context: Context): Long =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(ETA_KEY, 0L)
+        SecureStorage.preferences(context).getLong(ETA_KEY, 0L)
 
     fun start(context: Context, destination: String, minutes: Int) {
         val due = System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(minutes.toLong())
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        SecureStorage.preferences(context).edit()
             .putBoolean(ACTIVE_KEY, true).putString(DESTINATION_KEY, destination.trim()).putLong(ETA_KEY, due).apply()
         val request = OneTimeWorkRequestBuilder<JourneyCheckInWorker>()
             .setInputData(Data.Builder().putString("destination", destination.trim()).build())
@@ -51,8 +51,8 @@ object SafeJourneyStore {
 class JourneyCheckInWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
         val prefs = SecureStorage.preferences(applicationContext)
-        if (!prefs.getBoolean("active", false)) return Result.success()
-        val destination = inputData.getString("destination") ?: prefs.getString(DESTINATION_KEY, "your destination").orEmpty()
+        if (!prefs.getBoolean("journey_active", false)) return Result.success()
+        val destination = inputData.getString("destination") ?: prefs.getString("journey_destination", "your destination").orEmpty()
         val channelId = "safe_journey_checkin"
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
