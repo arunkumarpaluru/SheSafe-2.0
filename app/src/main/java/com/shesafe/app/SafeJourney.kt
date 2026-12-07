@@ -31,20 +31,39 @@ object SafeJourneyStore {
     fun eta(context: Context): Long =
         SecureStorage.preferences(context).getLong(ETA_KEY, 0L)
 
-    fun start(context: Context, destination: String, minutes: Int) {
+    fun start(context: Context, destination: String, minutes: Int): Boolean {
+        if (minutes !in 1..1440) return false
+        val cleanDestination = destination.trim().ifBlank { "your destination" }
         val due = System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(minutes.toLong())
-        SecureStorage.preferences(context).edit()
-            .putBoolean(ACTIVE_KEY, true).putString(DESTINATION_KEY, destination.trim()).putLong(ETA_KEY, due).apply()
-        val request = OneTimeWorkRequestBuilder<JourneyCheckInWorker>()
-            .setInputData(Data.Builder().putString("destination", destination.trim()).putLong("journey_eta", due).build())
-            .setInitialDelay(minutes.toLong(), TimeUnit.MINUTES)
-            .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, androidx.work.ExistingWorkPolicy.REPLACE, request)
+        val prefs = SecureStorage.preferences(context)
+        val persisted = prefs.edit()
+            .putBoolean(ACTIVE_KEY, true)
+            .putString(DESTINATION_KEY, cleanDestination)
+            .putLong(ETA_KEY, due)
+            .commit()
+        if (!persisted) return false
+        return try {
+            val request = OneTimeWorkRequestBuilder<JourneyCheckInWorker>()
+                .setInputData(Data.Builder().putString("destination", cleanDestination).putLong("journey_eta", due).build())
+                .setInitialDelay(minutes.toLong(), TimeUnit.MINUTES)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, androidx.work.ExistingWorkPolicy.REPLACE, request)
+            true
+        } catch (_: Exception) {
+            prefs.edit().putBoolean(ACTIVE_KEY, false).commit()
+            false
+        }
     }
 
-    fun checkIn(context: Context) {
-        SecureStorage.preferences(context).edit().putBoolean(ACTIVE_KEY, false).apply()
-        WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+    fun checkIn(context: Context): Boolean {
+        val prefs = SecureStorage.preferences(context)
+        if (!prefs.edit().putBoolean(ACTIVE_KEY, false).commit()) return false
+        return try {
+            WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+            true
+        } catch (_: Exception) {
+            false
+        }
     }
 }
 

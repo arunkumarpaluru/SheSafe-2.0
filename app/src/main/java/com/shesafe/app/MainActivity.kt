@@ -832,11 +832,12 @@ private fun SafeJourneyCard() {
     var destination by remember { mutableStateOf(SafeJourneyStore.destination(context)) }
     var minutes by remember { mutableStateOf("30") }
     var active by remember { mutableStateOf(SafeJourneyStore.active(context)) }
+    var journeyMessage by remember { mutableStateOf<String?>(null) }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted || android.os.Build.VERSION.SDK_INT < 33) {
             val value = minutes.toIntOrNull()?.coerceIn(1, 1440) ?: 30
-            SafeJourneyStore.start(context, destination.ifBlank { "your destination" }, value)
-            active = true
+            active = SafeJourneyStore.start(context, destination.ifBlank { "your destination" }, value)
+            journeyMessage = if (active) "Journey reminder scheduled." else "Could not save or schedule the reminder. Please try again."
         }
     }
     Card(Modifier.fillMaxWidth()) {
@@ -845,10 +846,19 @@ private fun SafeJourneyCard() {
             Text("Set an arrival check-in reminder. This reminder does not automatically contact guardians or emergency services.", style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(destination, { destination = it }, label = { Text("Destination (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(4) }, label = { Text("Check-in after minutes (1–1440)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            journeyMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             if (active) {
                 Text("Journey reminder active for: " + SafeJourneyStore.destination(context))
-                Button(onClick = { SafeJourneyStore.checkIn(context); active = false }, modifier = Modifier.fillMaxWidth()) { Text("I'm safe — check in") }
-                OutlinedButton(onClick = { SafeJourneyStore.checkIn(context); active = false }, modifier = Modifier.fillMaxWidth()) { Text("Cancel journey reminder") }
+                Button(onClick = {
+                    val cleared = SafeJourneyStore.checkIn(context)
+                    if (cleared) active = false
+                    journeyMessage = if (cleared) "Journey checked in." else "Could not save check-in; reminder remains active."
+                }, modifier = Modifier.fillMaxWidth()) { Text("I'm safe — check in") }
+                OutlinedButton(onClick = {
+                    val cleared = SafeJourneyStore.checkIn(context)
+                    if (cleared) active = false
+                    journeyMessage = if (cleared) "Journey reminder cancelled." else "Could not cancel reminder; it remains active."
+                }, modifier = Modifier.fillMaxWidth()) { Text("Cancel journey reminder") }
             } else {
                 Button(
                     onClick = {
@@ -857,8 +867,8 @@ private fun SafeJourneyCard() {
                             if (android.os.Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                                 notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                             } else {
-                                SafeJourneyStore.start(context, destination.ifBlank { "your destination" }, value)
-                                active = true
+                                active = SafeJourneyStore.start(context, destination.ifBlank { "your destination" }, value)
+                                journeyMessage = if (active) "Journey reminder scheduled." else "Could not save or schedule the reminder. Please try again."
                             }
                         }
                     },
