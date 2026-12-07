@@ -8,6 +8,9 @@ package com.shesafe.app
 object SmsRetryPolicy {
     private val terminalStates = setOf("OK", "FAILED")
 
+    fun callbackWaitExpired(runAttemptCount: Int, maxAttempts: Int): Boolean =
+        maxAttempts <= 0 || runAttemptCount >= maxAttempts
+
     fun failedSegments(statuses: List<String>): List<Int>? {
         if (statuses.isEmpty() || statuses.any { it !in terminalStates }) return null
         return statuses.indices.filter { statuses[it] == "FAILED" }
