@@ -506,6 +506,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     }
                 }
             }
+            item { SafetyToolsCard() }
             item { SafeJourneyCard() }
             item { MedicalIdCard() }
             item {
