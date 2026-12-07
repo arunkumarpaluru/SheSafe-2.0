@@ -681,6 +681,11 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 }
             }
 
+            if (selectedTab == 8) {
+                item { PageHeading("Offline Emergency Guide", "Essential safety steps remain available without an internet connection.") }
+                item { OfflineEmergencyGuideCard() }
+            }
+
             if (selectedTab == 5) {
                 item { PageHeading("AI Voice Companion", "Talk through a safety check-in. Say “Help me” to start your emergency actions.") }
                 item { VoiceCompanionCard(onEmergency = { onHelp(contacts) }) }
@@ -726,6 +731,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         OutlinedButton(onClick = { selectedTab = 6 }, modifier = Modifier.fillMaxWidth()) { Text("Open Medical ID") }
                         OutlinedButton(onClick = { selectedTab = 7 }, modifier = Modifier.fillMaxWidth()) { Text("Open Safety Tools") }
                         OutlinedButton(onClick = { selectedTab = 5 }, modifier = Modifier.fillMaxWidth()) { Text("Open AI Voice Companion") }
+                        OutlinedButton(onClick = { selectedTab = 8 }, modifier = Modifier.fillMaxWidth()) { Text("Open Offline Emergency Guide") }
                     }
                 }
                 item {
@@ -768,6 +774,47 @@ private fun FeatureTile(icon: String, title: String, subtitle: String, modifier:
             Text(icon, fontSize = 27.sp, color = Color(0xFFE91E63), fontWeight = FontWeight.Bold)
             Text(title, fontWeight = FontWeight.Bold, color = Color(0xFF351326), style = MaterialTheme.typography.labelMedium)
             Text(subtitle, color = Color(0xFF896779), style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+private fun OfflineEmergencyGuideCard() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { SecureStorage.preferences(context) }
+    var emergencyNumber by remember { mutableStateOf(prefs.getString("offline_emergency_number", "") ?: "") }
+    var saved by remember { mutableStateOf(false) }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Your local emergency number", style = MaterialTheme.typography.titleLarge)
+            Text("Save a number verified for your current area. SheSafe does not guess emergency numbers, and this guide does not place calls automatically.", style = MaterialTheme.typography.bodySmall)
+            OutlinedTextField(
+                value = emergencyNumber,
+                onValueChange = { emergencyNumber = it.filter { ch -> ch.isDigit() || ch == '+' || ch == ' ' || ch == '-' }.take(24); saved = false },
+                label = { Text("Verified local emergency number") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Button(
+                onClick = {
+                    prefs.edit().putString("offline_emergency_number", emergencyNumber.trim()).commit()
+                    saved = true
+                },
+                enabled = emergencyNumber.count { it.isDigit() } in 3..15,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Save emergency number on this device") }
+            if (saved) Text("Saved securely on this device.", color = MaterialTheme.colorScheme.primary)
+            HorizontalDivider()
+            Text("If you feel unsafe", style = MaterialTheme.typography.titleMedium)
+            Text("1. Move toward a populated, well-lit place or a staffed public location when it is safe to do so.")
+            Text("2. Call your saved local emergency number or ask a nearby trusted person to call.")
+            Text("3. Contact a trusted person and tell them your location, direction of travel and a clear landmark.")
+            Text("4. Keep your phone available; reduce screen brightness and conserve battery if power is low.")
+            Text("5. Avoid confronting a threatening person. Follow instructions from local emergency responders.")
+            Text("6. If mobile data is unavailable, a normal carrier voice call or SMS may still work when cellular service and your plan allow it.")
+            HorizontalDivider()
+            Text("Limitations", style = MaterialTheme.typography.titleMedium)
+            Text("This guide is stored in the app and works offline. Emergency-number accuracy, cellular coverage, SIM availability and device permissions are not guaranteed. Do not rely on the app as your only way to get help.", style = MaterialTheme.typography.bodySmall)
         }
     }
 }
