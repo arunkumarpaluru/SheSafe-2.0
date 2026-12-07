@@ -54,7 +54,7 @@ class JourneyCheckInWorker(context: Context, params: WorkerParameters) : Worker(
         if (!prefs.getBoolean("journey_active", false)) return Result.success()
         // A replaced/cancelled worker must never alert for a newer journey.
         val scheduledEta = inputData.getLong("journey_eta", -1L)
-        if (scheduledEta <= 0L || prefs.getLong("journey_eta", 0L) != scheduledEta) return Result.success()
+        if (!JourneyReminderGuard.isCurrent(true, prefs.getLong("journey_eta", 0L), scheduledEta)) return Result.success()
         val destination = inputData.getString("destination") ?: prefs.getString("journey_destination", "your destination").orEmpty()
         val channelId = "safe_journey_checkin"
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
