@@ -14,6 +14,9 @@ object SmsRetryPolicy {
     fun retryAllowed(retryCount: Int, maxRetries: Int): Boolean =
         retryCount >= 0 && maxRetries > 0 && retryCount < maxRetries
 
+    fun shouldScheduleAfterSubmissionFailure(rejectedSegments: Int, retryCount: Int, maxRetries: Int): Boolean =
+        rejectedSegments > 0 && retryAllowed(retryCount, maxRetries)
+
     fun failedSegments(statuses: List<String>): List<Int>? {
         if (statuses.isEmpty() || statuses.any { it !in terminalStates }) return null
         return statuses.indices.filter { statuses[it] == "FAILED" }

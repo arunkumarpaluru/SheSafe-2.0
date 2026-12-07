@@ -26,6 +26,13 @@ class SmsRetryPolicyTest {
         assertEquals(false, SmsRetryPolicy.retryAllowed(0, -1))
     }
 
+    @Test fun schedulesAnotherBoundedAttemptWhenSubmissionIsRejected() {
+        assertEquals(true, SmsRetryPolicy.shouldScheduleAfterSubmissionFailure(1, 1, 2))
+        assertEquals(true, SmsRetryPolicy.shouldScheduleAfterSubmissionFailure(2, 0, 2))
+        assertEquals(false, SmsRetryPolicy.shouldScheduleAfterSubmissionFailure(1, 2, 2))
+        assertEquals(false, SmsRetryPolicy.shouldScheduleAfterSubmissionFailure(0, 1, 2))
+    }
+
     @Test fun waitsUntilEverySegmentHasReported() {
         assertNull(SmsRetryPolicy.failedSegments(listOf("FAILED", "Pending", "OK")))
     }

@@ -81,6 +81,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
         val nextAttempt = retryAttempt + 1
         markRetrying(eventId, phone, nextAttempt)
         var submitted = 0
+        var rejected = 0
         for (partIndex in failedParts) {
             try {
                 val intent = android.content.Intent(applicationContext, SmsStatusReceiver::class.java).apply {
@@ -110,11 +111,25 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
                 manager.sendTextMessage(phone, null, parts[partIndex], sentPending, deliveryPending)
                 submitted++
             } catch (_: Exception) {
+                rejected++
                 markPartFailed(eventId, phone, partIndex, parts.size)
             }
         }
-        if (submitted == 0) {
-            updateStatus(eventId, phone, "Failed: retry submission was rejected")
+        if (SmsRetryPolicy.shouldScheduleAfterSubmissionFailure(rejected, nextAttempt, MAX_RETRIES)) {
+            try {
+                // Wait for any accepted segments to report before retrying rejected ones.
+                enqueue(applicationContext, eventId, phone, nextAttempt)
+            } catch (_: Exception) {
+                updateStatus(eventId, phone, "Failed: retry scheduler unavailable after submission rejection")
+                return Result.failure()
+            }
+        }
+        if (submitted == 0 && rejected == 0) {
+            updateStatus(eventId, phone, "Failed: no SMS segments were submitted")
+            return Result.failure()
+        }
+        if (submitted == 0 && !SmsRetryPolicy.retryAllowed(nextAttempt, MAX_RETRIES)) {
+            updateStatus(eventId, phone, "Failed: retry submission rejected; retry limit reached")
             return Result.failure()
         }
         return Result.success()
