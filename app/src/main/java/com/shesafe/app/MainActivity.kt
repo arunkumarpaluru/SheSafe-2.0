@@ -419,6 +419,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         Text("Your safety comes first", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color(0xFF4A1831))
                         Button(onClick = { confirm = true }, modifier = Modifier.size(142.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = ShePink)) { Text("HELP", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = Color.White) }
                         Text("Alert all trusted contacts and call your primary contact.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF75485F))
+                        Text("Shake 3 times while the app is open to trigger SOS.", style = MaterialTheme.typography.labelSmall, color = Color(0xFF9B536D))
                     }
                 }
             }
