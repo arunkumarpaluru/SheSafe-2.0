@@ -78,7 +78,7 @@ class MainActivity : ComponentActivity() {
         val callAllowed = ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
         val results = mutableListOf<String>()
         val recipientStates = contacts.map { c -> JSONObject().put("name", c.name).put("phone", c.phone).put("sentStatus", if (smsAllowed) "Pending" else "Not attempted").put("deliveryStatus", "Awaiting carrier report") }
-        saveEmergencyEvent(eventId, time, contacts, "SMS queued for submission; carrier callbacks pending.", recipientStates)
+        saveEmergencyEvent(eventId, time, contacts, message, "SMS queued for submission; carrier callbacks pending.", recipientStates)
         if (smsAllowed) contacts.forEach { c ->
             try {
                 @Suppress("DEPRECATION")
@@ -119,10 +119,10 @@ class MainActivity : ComponentActivity() {
         Toast.makeText(this, "Emergency actions attempted. SMS status will update when the carrier responds.", Toast.LENGTH_LONG).show()
     }
 
-    private fun saveEmergencyEvent(eventId: String, time: String, contacts: List<EmergencyContact>, result: String, recipients: List<JSONObject>) {
+    private fun saveEmergencyEvent(eventId: String, time: String, contacts: List<EmergencyContact>, message: String, result: String, recipients: List<JSONObject>) {
         val prefs = getSharedPreferences("safety_local", Context.MODE_PRIVATE)
         val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-        val event = JSONObject().put("eventId", eventId).put("time", time).put("contactCount", contacts.size)
+        val event = JSONObject().put("eventId", eventId).put("time", time).put("message", message).put("contactCount", contacts.size)
             .put("contacts", JSONArray().also { array -> contacts.forEach { array.put(it.phone) } })
             .put("recipients", JSONArray().also { array -> recipients.forEach { array.put(it) } })
             .put("result", result)
@@ -141,23 +141,12 @@ class MainActivity : ComponentActivity() {
             for (j in 0 until recipients.length()) {
                 val recipient = recipients.optJSONObject(j) ?: continue
                 if (recipient.optString("phone") == phone) {
-                    val partStatuses = recipient.optJSONArray(partKey) ?: JSONArray()
-                    while (partStatuses.length() < partCount) partStatuses.put("Pending")
-                    partStatuses.put(partIndex, if (success) "OK" else "FAILED")
-                    recipient.put(partKey, partStatuses)
-                    val values = (0 until partCount).map { partStatuses.optString(it, "Pending") }
-                    val aggregate = when {
-                        values.any { it == "FAILED" } && isDelivery -> "Delivery report unavailable for one or more message parts"
-                        values.any { it == "FAILED" } -> "Failed: one or more message parts"
-                        values.all { it == "OK" } && isDelivery -> "Delivered to recipient device (not human acknowledgment)"
-                        values.all { it == "OK" } -> "Sent to carrier"
-                        else -> "Pending: " + values.count { it == "OK" } + " of " + partCount + " parts confirmed"
-                    }
-                    recipient.put(if (isDelivery) "deliveryStatus" else "sentStatus", aggregate)
+                    recipient.put(field, status)
                     break
                 }
             }
-            event.put("recipients", recipients); break
+            event.put("recipients", recipients)
+            break
         }
         prefs.edit().putString("event_history", history.toString()).apply()
     }
