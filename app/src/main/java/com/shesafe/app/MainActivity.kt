@@ -102,7 +102,41 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SafetyHistoryStore.refresh(this)
-        setContent { SheSafeTheme { SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory) } }
+        setContent { SheSafeTheme { SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestFeaturePermissions, ::requestBackgroundLocation) } }
+    }
+
+    private fun requestFeaturePermissions() {
+        val requested = mutableListOf(
+            Manifest.permission.SEND_SMS,
+            Manifest.permission.CALL_PHONE,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.RECORD_AUDIO,
+            Manifest.permission.CAMERA,
+            Manifest.permission.ACTIVITY_RECOGNITION
+        )
+        if (android.os.Build.VERSION.SDK_INT >= 33) requested += Manifest.permission.POST_NOTIFICATIONS
+        if (android.os.Build.VERSION.SDK_INT >= 31) requested += Manifest.permission.BLUETOOTH_CONNECT
+        val missing = requested.distinct().filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isEmpty()) Toast.makeText(this, "All requested feature permissions are already granted.", Toast.LENGTH_LONG).show()
+        else permissionLauncher.launch(missing.toTypedArray())
+    }
+
+    private fun requestBackgroundLocation() {
+        if (android.os.Build.VERSION.SDK_INT < 29) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(this, "Grant foreground location first.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            Toast.makeText(this, "Choose Allow all the time on the next Android permission screen if available.", Toast.LENGTH_LONG).show()
+            val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + packageName))
+            startActivity(intent)
+        } else {
+            permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
+        }
     }
 
     private fun runHelp(contacts: List<EmergencyContact>) {
@@ -391,7 +425,7 @@ private fun SheSafeTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<EmergencyContact>) -> Unit, onHelp: (List<EmergencyContact>) -> Unit, loadHistory: () -> List<EmergencyEvent>) {
+private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<EmergencyContact>) -> Unit, onHelp: (List<EmergencyContact>) -> Unit, loadHistory: () -> List<EmergencyEvent>, onRequestPermissions: () -> Unit, onRequestBackgroundLocation: () -> Unit) {
     var contacts by remember { mutableStateOf(load()) }
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
@@ -450,6 +484,17 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                 Button(onClick = { val p = phone.trim().replace(" ", ""); if (name.isNotBlank() && p.matches(Regex("^\\+?[0-9]{7,15}$"))) { persist(contacts + EmergencyContact(UUID.randomUUID().toString(), name.trim(), p, contacts.isEmpty())); name = ""; phone = "" } }, enabled = name.isNotBlank() && phone.trim().replace(" ", "").matches(Regex("^\\+?[0-9]{7,15}$")), modifier = Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) { Text("＋  Add trusted contact") }
                             }
                         }
+                    }
+                }
+            }
+            item {
+                Card(Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Permission center", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color(0xFF311329))
+                        Text("Grant only the access needed for the safety features you choose. Android controls each permission.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF8B657D))
+                        Button(onClick = onRequestPermissions, modifier = Modifier.fillMaxWidth()) { Text("Review feature permissions") }
+                        OutlinedButton(onClick = onRequestBackgroundLocation, modifier = Modifier.fillMaxWidth()) { Text("Set up background location") }
+                        Text("Microphone, camera, motion and Bluetooth access are optional and used only when their features are enabled. Some special access must be enabled in Android Settings.", style = MaterialTheme.typography.labelSmall, color = Color(0xFF8B657D))
                     }
                 }
             }
