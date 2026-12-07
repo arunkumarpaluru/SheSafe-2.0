@@ -783,6 +783,7 @@ private fun OfflineEmergencyGuideCard() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { SecureStorage.preferences(context) }
     var emergencyNumber by remember { mutableStateOf(prefs.getString("offline_emergency_number", "") ?: "") }
+    var storedEmergencyNumber by remember { mutableStateOf(prefs.getString("offline_emergency_number", "") ?: "") }
     var saved by remember { mutableStateOf(false) }
     val numberDigits = emergencyNumber.filter(Char::isDigit)
     val validEmergencyNumber = emergencyNumber.trim().matches(Regex("^\\+?[0-9][0-9 -]{1,22}$")) && numberDigits.length in 3..15
@@ -801,11 +802,24 @@ private fun OfflineEmergencyGuideCard() {
                 onClick = {
                     val normalized = (if (emergencyNumber.trim().startsWith("+")) "+" else "") + numberDigits
                     saved = prefs.edit().putString("offline_emergency_number", normalized).commit()
+                    if (saved) storedEmergencyNumber = normalized
                 },
                 enabled = validEmergencyNumber,
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Save emergency number on this device") }
             if (saved) Text("Saved securely on this device.", color = MaterialTheme.colorScheme.primary)
+            if (storedEmergencyNumber.isNotBlank()) {
+                OutlinedButton(
+                    onClick = {
+                        saved = prefs.edit().remove("offline_emergency_number").commit()
+                        if (saved) {
+                            emergencyNumber = ""
+                            storedEmergencyNumber = ""
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Clear saved emergency number") }
+            }
             OutlinedButton(
                 onClick = {
                     val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(emergencyNumber.trim())))
