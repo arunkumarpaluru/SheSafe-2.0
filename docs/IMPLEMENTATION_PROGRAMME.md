@@ -7,7 +7,7 @@ This is the shared implementation scope for the complete app. Work is organized 
 | Workstream | Scope | Current verified state |
 |---|---|---|
 | Emergency core | HELP flow, 1–5 contacts, exactly one primary, SMS to every contact, call primary only, unique event ID | Basic foreground flow exists; Android/device validation pending |
-| Messaging reliability | Per-recipient send/delivery callbacks, multipart aggregation, bounded retry queue, duplicate prevention, network/SIM readiness | Callback receiver and local status persistence committed; automatic retry not implemented |
+| Messaging reliability | Per-recipient send/delivery callbacks, multipart aggregation, bounded retry queue, duplicate prevention, network/SIM readiness | Callback receiver, local status persistence, and bounded retry worker committed; SIM/device validation pending |
 | Location | Permission-aware fresh location, cached last-known fallback, accuracy/timestamp, location updates, last-known SMS labeling, tracking stop controls | Cached last-known location only |
 | Safety journeys | Safe Journey, ETA/check-ins, missed check-in escalation, unusual route/location-loss alerts, safe zones | Not implemented |
 | Background execution | WorkManager scheduling, permitted foreground service, notification, reboot recovery where allowed, force-stop/OEM limitation handling | Not implemented |
