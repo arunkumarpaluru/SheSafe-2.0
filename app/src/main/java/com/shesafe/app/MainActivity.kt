@@ -115,6 +115,7 @@ class MainActivity : ComponentActivity() {
         val summary = results.joinToString("\n")
         SafetyResultStore.lastResult = summary
         updateEmergencyEventResult(eventId, summary)
+        SafetyHistoryStore.refresh(this)
         Toast.makeText(this, "Emergency actions attempted. SMS status will update when the carrier responds.", Toast.LENGTH_LONG).show()
     }
 
@@ -275,6 +276,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     var result by remember { mutableStateOf(SafetyResultStore.lastResult) }
     var confirm by remember { mutableStateOf(false) }
     val history = SafetyHistoryStore.events
+    val appContext = androidx.compose.ui.platform.LocalContext.current
     fun persist(list: List<EmergencyContact>) { contacts = list; save(list) }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -350,7 +352,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
         onDismissRequest = { confirm = false },
         title = { Text("Send emergency alert?") },
         text = { Text("This attempts carrier SMS to every saved contact and calls your primary contact. Use test numbers only until fully tested.") },
-        confirmButton = { TextButton(onClick = { confirm = false; onHelp(contacts); result = SafetyResultStore.lastResult; SafetyHistoryStore.refresh(androidx.compose.ui.platform.LocalContext.current) }) { Text("Continue") } },
+        confirmButton = { TextButton(onClick = { confirm = false; onHelp(contacts); result = SafetyResultStore.lastResult; SafetyHistoryStore.refresh(appContext) }) { Text("Continue") } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } }
     )
     LaunchedEffect(SafetyResultStore.lastResult) { result = SafetyResultStore.lastResult }
