@@ -47,6 +47,7 @@ data class EmergencyContact(val id: String, val name: String, val phone: String,
 data class EmergencyEvent(val id: String, val time: String, val result: String, val contactCount: Int, val recipients: List<String>)
 
 class MainActivity : ComponentActivity(), SensorEventListener {
+    private var permissionRevision by androidx.compose.runtime.mutableIntStateOf(0)
     private var sensorManager: SensorManager? = null
     private var shakeTimes = ArrayDeque<Long>()
     private var lastShakePeak = 0L
@@ -56,6 +57,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         val smsGranted = grants[Manifest.permission.SEND_SMS] == true || ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
         val callGranted = grants[Manifest.permission.CALL_PHONE] == true || ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
+        permissionRevision++
         pendingHelp?.invoke()
         pendingHelp = null
         if (!smsGranted) Toast.makeText(this, "SMS permission denied.", Toast.LENGTH_LONG).show()
@@ -102,7 +104,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SafetyHistoryStore.refresh(this)
-        setContent { SheSafeTheme { SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestFeaturePermissions, ::requestBackgroundLocation) } }
+        setContent { SheSafeTheme { SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestFeaturePermissions, ::requestBackgroundLocation, permissionRevision) } }
     }
 
     private fun requestFeaturePermissions() {
@@ -425,7 +427,7 @@ private fun SheSafeTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<EmergencyContact>) -> Unit, onHelp: (List<EmergencyContact>) -> Unit, loadHistory: () -> List<EmergencyEvent>, onRequestPermissions: () -> Unit, onRequestBackgroundLocation: () -> Unit) {
+private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<EmergencyContact>) -> Unit, onHelp: (List<EmergencyContact>) -> Unit, loadHistory: () -> List<EmergencyEvent>, onRequestPermissions: () -> Unit, onRequestBackgroundLocation: () -> Unit, permissionRevision: Int) {
     var contacts by remember { mutableStateOf(load()) }
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
@@ -491,8 +493,14 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 Card(Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Permission center", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color(0xFF311329))
-                        Text("Grant only the access needed for the safety features you choose. Android controls each permission.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF8B657D))
-                        Button(onClick = onRequestPermissions, modifier = Modifier.fillMaxWidth()) { Text("Review feature permissions") }
+                        Text("Permission status • refreshes after Android permission dialogs", style = MaterialTheme.typography.bodySmall, color = Color(0xFF8B657D))
+                        val refreshMarker = permissionRevision
+                        val permissionChecks = listOf("SMS" to Manifest.permission.SEND_SMS, "Phone calls" to Manifest.permission.CALL_PHONE, "Precise location" to Manifest.permission.ACCESS_FINE_LOCATION, "Microphone" to Manifest.permission.RECORD_AUDIO, "Camera" to Manifest.permission.CAMERA, "Motion detection" to Manifest.permission.ACTIVITY_RECOGNITION) + (if (android.os.Build.VERSION.SDK_INT >= 33) listOf("Notifications" to Manifest.permission.POST_NOTIFICATIONS) else emptyList()) + (if (android.os.Build.VERSION.SDK_INT >= 31) listOf("Bluetooth" to Manifest.permission.BLUETOOTH_CONNECT) else emptyList())
+                        permissionChecks.forEach { (label, permission) ->
+                            val granted = ContextCompat.checkSelfPermission(appContext, permission) == PackageManager.PERMISSION_GRANTED
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(label, style = MaterialTheme.typography.bodyMedium); Text(if (granted) "Granted" else "Not granted", style = MaterialTheme.typography.labelMedium, color = if (granted) Color(0xFF27834A) else Color(0xFF9B536D)) }
+                        }
+                        Button(onClick = onRequestPermissions, modifier = Modifier.fillMaxWidth()) { Text("Request feature permissions") }
                         OutlinedButton(onClick = onRequestBackgroundLocation, modifier = Modifier.fillMaxWidth()) { Text("Set up background location") }
                         Text("Microphone, camera, motion and Bluetooth access are optional and used only when their features are enabled. Some special access must be enabled in Android Settings.", style = MaterialTheme.typography.labelSmall, color = Color(0xFF8B657D))
                     }
