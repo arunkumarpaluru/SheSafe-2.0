@@ -12,9 +12,9 @@ data class MedicalProfile(
 )
 
 object MedicalIdStore {
-    private const val PREFS = "medical_id_local"
+    private const val PROFILE_KEY = "medical_profile"
     fun load(context: Context): MedicalProfile {
-        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("profile", "{}") ?: "{}"
+        val raw = SecureStorage.preferences(context).getString(PROFILE_KEY, "{}") ?: "{}"
         return try {
             val o = JSONObject(raw)
             MedicalProfile(
@@ -30,6 +30,6 @@ object MedicalIdStore {
             .put("conditions", profile.conditions.take(500))
             .put("medications", profile.medications.take(500))
             .put("emergencyNote", profile.emergencyNote.take(500))
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("profile", value.toString()).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(PROFILE_KEY, value.toString()).apply()
     }
 }
