@@ -632,23 +632,15 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                 OutlinedTextField(phone, { phone = it.take(24); contactError = null }, label = { Text("Phone with country code") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                                 Button(
                                     onClick = {
-                                        val rawPhone = phone.trim()
-                                        val digits = rawPhone.filter(Char::isDigit)
-                                        val validFormat = rawPhone.matches(Regex("^\\+?[0-9 ()-]{7,24}$"))
-                                        val normalizedPhone = (if (rawPhone.startsWith("+")) "+" else "") + digits
-                                        val nameValue = name.trim().replace(Regex("\\s+"), " ")
-                                        when {
-                                            nameValue.isBlank() -> contactError = "Enter a contact name."
-                                            nameValue.length > 60 -> contactError = "Contact name must be 60 characters or fewer."
-                                            !validFormat || digits.length !in 7..15 -> contactError = "Enter 7–15 digits with an optional leading +; spaces, hyphens and parentheses are allowed."
-                                            contacts.any { it.phone.filter(Char::isDigit) == digits } -> contactError = "This phone number is already saved."
-                                            else -> {
-                                                persist(contacts + EmergencyContact(UUID.randomUUID().toString(), nameValue, normalizedPhone, contacts.isEmpty()))
-                                                name = ""; phone = ""; contactError = null
-                                            }
+                                        val validation = EmergencyContactPolicy.validate(name, phone, contacts.map { it.phone })
+                                        if (validation.error != null) {
+                                            contactError = validation.error
+                                        } else {
+                                            persist(contacts + EmergencyContact(UUID.randomUUID().toString(), validation.name, validation.phone, contacts.isEmpty()))
+                                            name = ""; phone = ""; contactError = null
                                         }
                                     },
-                                    enabled = name.isNotBlank() && phone.trim().matches(Regex("^\\+?[0-9 ()-]{7,24}$")) && phone.filter(Char::isDigit).length in 7..15,
+                                    enabled = EmergencyContactPolicy.validate(name, phone, contacts.map { it.phone }).error == null,
                                     modifier = Modifier.fillMaxWidth(),
                                     colors = ButtonDefaults.buttonColors(containerColor = pink)
                                 ) { Text("＋  Add trusted contact") }
