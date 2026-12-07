@@ -1,0 +1,4 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="#FFF0F5"/>
+    <item android:width="176dp" android:height="176dp" android:gravity="center" android:drawable="@drawable/she_safe_logo"/>
+</layer-list>
