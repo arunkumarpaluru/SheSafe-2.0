@@ -9,6 +9,10 @@ class SmsRetryPolicyTest {
         assertNull(SmsRetryPolicy.failedSegments(listOf("FAILED", "Pending", "SENT")))
     }
 
+    @Test fun waitsWhenCallbackStateIsUnknown() {
+        assertNull(SmsRetryPolicy.failedSegments(listOf("SENT", "UNKNOWN")))
+    }
+
     @Test fun retriesOnlyFailedSegments() {
         assertEquals(listOf(1, 3), SmsRetryPolicy.failedSegments(listOf("SENT", "FAILED", "DELIVERED", "FAILED")))
     }
