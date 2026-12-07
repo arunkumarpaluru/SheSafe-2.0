@@ -375,19 +375,7 @@ class SmsStatusReceiver : BroadcastReceiver() {
                 if (partIndex in 0 until partCount) partStatuses.put(partIndex, if (success) "OK" else "FAILED")
                 recipient.put(partKey, partStatuses)
                 val values = (0 until partCount).map { partStatuses.optString(it, "Pending") }
-                val confirmedCount = values.count { it == "OK" }
-                val pendingCount = values.count { it == "Pending" }
-                val failedCount = values.count { it == "FAILED" }
-                val aggregate = when {
-                    values.all { it == "OK" } && isDelivery -> "Delivered to recipient device (not human acknowledgment)"
-                    values.all { it == "OK" } -> "Sent to carrier"
-                    isDelivery && pendingCount > 0 -> "Delivery report pending: " + confirmedCount + " of " + partCount + " parts confirmed"
-                    pendingCount > 0 && failedCount > 0 -> "Pending: " + confirmedCount + " of " + partCount + " parts confirmed; failed parts awaiting retry"
-                    pendingCount > 0 -> "Pending: " + confirmedCount + " of " + partCount + " parts confirmed"
-                    isDelivery && failedCount > 0 -> "Delivery report unavailable for one or more parts"
-                    failedCount > 0 -> "Failed: one or more SMS parts"
-                    else -> "Status unavailable"
-                }
+                val aggregate = SmsStatusPolicy.aggregate(values, isDelivery)
                 recipient.put(if (isDelivery) "deliveryStatus" else "sentStatus", aggregate)
                 if (!isDelivery && !success && currentAttempt < SmsRetryWorker.MAX_RETRIES) {
                     shouldRetry = true
