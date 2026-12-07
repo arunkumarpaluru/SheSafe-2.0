@@ -62,8 +62,17 @@ class JourneyCheckInWorker(context: Context, params: WorkerParameters) : Worker(
             manager.createNotificationChannel(NotificationChannel(channelId, "Safe Journey check-ins", NotificationManager.IMPORTANCE_HIGH))
         }
         if (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+            val openAppIntent = android.app.PendingIntent.getActivity(
+                applicationContext,
+                4202,
+                android.content.Intent(applicationContext, MainActivity::class.java).apply {
+                    flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
+                },
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+            )
             val notification = NotificationCompat.Builder(applicationContext, channelId)
                 .setSmallIcon(android.R.drawable.ic_dialog_alert)
+                .setContentIntent(openAppIntent)
                 .setContentTitle("SheSafe: journey check-in due")
                 .setContentText("Have you arrived safely at $destination? Open SheSafe and check in or use HELP.")
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
