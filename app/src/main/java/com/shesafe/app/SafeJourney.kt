@@ -43,7 +43,7 @@ object SafeJourneyStore {
     }
 
     fun checkIn(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ACTIVE_KEY, false).apply()
+        SecureStorage.preferences(context).edit().putBoolean(ACTIVE_KEY, false).apply()
         WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
     }
 }
