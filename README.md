@@ -15,6 +15,7 @@ Offline-first Android personal-safety application.
 - A WorkManager-backed, bounded retry queue retries only SMS parts explicitly reported as failed by Android send callbacks; it retains the original event ID and retries at most twice with a delay. Delivery-report absence alone does not trigger a resend.
 - A local readiness panel reports saved-contact count, SMS/call permission state, location permission/provider availability, internet connectivity, and Android-reported battery percentage. These are diagnostics, not guarantees of emergency delivery.
 - Safe Journey supports a locally scheduled arrival check-in reminder with a destination label, bounded ETA input, WorkManager scheduling, and an in-app “I’m safe” cancellation action. The reminder does not send guardian alerts or initiate emergency escalation.
+- Emergency Medical ID supports a local profile for blood group, allergies, conditions, medications, and emergency notes, with an on-screen summary. This profile is not currently encrypted and is not included in outgoing SMS.
 
 ## Not yet implemented
 Guardian escalation and automatic missed-check-in messaging, background safety monitoring, boot recovery, fresh location acquisition/tracking, voice owner verification, all 22 UI translations, offline speech, AI companion conversations, fall/vehicle detection, evidence capture, wearables, safe journey, maps, guardian escalation, encrypted storage, and release QA. These are planned, not working features.
@@ -32,3 +33,7 @@ The retry worker is durable through ordinary process restarts when WorkManager c
 
 ## Safe Journey reminder scope
 The current Safe Journey module schedules a local notification reminder using WorkManager. Checking in or cancelling clears the active reminder. It does not yet track a route, acquire continuous GPS, notify guardians, or escalate automatically when a reminder is missed. Android notification permission and background scheduling behavior apply; force-stop or device shutdown may delay or prevent execution. This source has not yet been compiled or device-tested.
+
+
+## Medical ID privacy status
+Medical ID fields are stored in app-private SharedPreferences. This is not application-level encryption, and the data is not automatically attached to emergency SMS. Avoid entering highly sensitive information until encrypted storage and a privacy review are implemented. The feature has not yet been compiled or device-tested.
