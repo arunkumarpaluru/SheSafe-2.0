@@ -86,6 +86,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
             try {
                 val intent = android.content.Intent(applicationContext, SmsStatusReceiver::class.java).apply {
                     action = ACTION_SMS_SENT
+                    data = android.net.Uri.parse("shesafe://sms-callback/${android.net.Uri.encode(eventId)}/${phone.hashCode()}/$partIndex/$nextAttempt/sent")
                     putExtra("event_id", eventId)
                     putExtra("phone", phone)
                     putExtra("part_index", partIndex)
@@ -99,6 +100,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
                 )
                 val deliveryIntent = android.content.Intent(applicationContext, SmsStatusReceiver::class.java).apply {
                     action = "com.shesafe.app.SMS_DELIVERED"
+                    data = android.net.Uri.parse("shesafe://sms-callback/${android.net.Uri.encode(eventId)}/${phone.hashCode()}/$partIndex/$nextAttempt/delivered")
                     putExtra("event_id", eventId)
                     putExtra("phone", phone)
                     putExtra("part_index", partIndex)
@@ -128,9 +130,13 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
             updateStatus(eventId, phone, "Failed: no SMS segments were submitted")
             return Result.failure()
         }
-        if (submitted == 0 && !SmsRetryPolicy.retryAllowed(nextAttempt, MAX_RETRIES)) {
-            updateStatus(eventId, phone, "Failed: retry submission rejected; retry limit reached")
-            return Result.failure()
+        if (rejected > 0 && !SmsRetryPolicy.retryAllowed(nextAttempt, MAX_RETRIES)) {
+            updateStatus(eventId, phone, if (submitted == 0) {
+                "Failed: retry submission rejected; retry limit reached"
+            } else {
+                "Retry limit reached; one or more SMS parts were rejected"
+            })
+            return if (submitted == 0) Result.failure() else Result.success()
         }
         return Result.success()
     }

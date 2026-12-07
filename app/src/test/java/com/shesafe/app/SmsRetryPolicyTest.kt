@@ -66,6 +66,25 @@ class SmsRetryPolicyTest {
         assertNull(SmsRetryPolicy.failedSegments(listOf("ok", "FAILED")))
     }
 
+    @Test fun callbackIdentityRejectsInvalidPartIndexesAndCounts() {
+        assertEquals(false, SmsRetryPolicy.isValidCallback(-1, 2, 0))
+        assertEquals(false, SmsRetryPolicy.isValidCallback(2, 2, 0))
+        assertEquals(false, SmsRetryPolicy.isValidCallback(0, 0, 0))
+        assertEquals(false, SmsRetryPolicy.isValidCallback(0, 256, 0))
+    }
+
+    @Test fun callbackIdentityRejectsNegativeAndStaleAttempts() {
+        assertEquals(false, SmsRetryPolicy.isValidCallback(0, 1, -1))
+        assertEquals(false, SmsRetryPolicy.isValidCallback(0, 1, 0, 1))
+        assertEquals(true, SmsRetryPolicy.isValidCallback(0, 1, 1, 1))
+        assertEquals(true, SmsRetryPolicy.isValidCallback(0, 1, 2, 1))
+    }
+
+    @Test fun callbackIdentityAcceptsValidFirstAndRetrySegments() {
+        assertEquals(true, SmsRetryPolicy.isValidCallback(0, 3, 0))
+        assertEquals(true, SmsRetryPolicy.isValidCallback(2, 3, 2, 1))
+    }
+
     @Test fun allSuccessfulSegmentsProduceNoRetryTargets() {
         assertEquals(emptyList<Int>(), SmsRetryPolicy.failedSegments(listOf("OK")))
     }

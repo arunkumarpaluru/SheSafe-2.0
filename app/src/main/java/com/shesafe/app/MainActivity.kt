@@ -194,10 +194,12 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                     val base = eventId.hashCode() * 31 + c.phone.hashCode() * 7 + part * 2
                     val sent = Intent(this, SmsStatusReceiver::class.java).apply {
                         action = ACTION_SMS_SENT
+                        data = Uri.parse("shesafe://sms-callback/${Uri.encode(eventId)}/${c.phone.hashCode()}/$part/0/sent")
                         putExtra("event_id", eventId); putExtra("phone", c.phone); putExtra("name", c.name); putExtra("part_index", part); putExtra("part_count", parts.size)
                     }
                     val delivered = Intent(this, SmsStatusReceiver::class.java).apply {
                         action = ACTION_SMS_DELIVERED
+                        data = Uri.parse("shesafe://sms-callback/${Uri.encode(eventId)}/${c.phone.hashCode()}/$part/0/delivered")
                         putExtra("event_id", eventId); putExtra("phone", c.phone); putExtra("name", c.name); putExtra("part_index", part); putExtra("part_count", parts.size)
                     }
                     val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -352,9 +354,10 @@ class SmsStatusReceiver : BroadcastReceiver() {
         val phone = intent.getStringExtra("phone") ?: return
         val isDelivery = intent.action == ACTION_SMS_DELIVERED
         if (!isDelivery && intent.action != ACTION_SMS_SENT) return
-        val partIndex = intent.getIntExtra("part_index", 0)
-        val partCount = intent.getIntExtra("part_count", 1).coerceAtLeast(1)
-        val callbackAttempt = intent.getIntExtra("retry_attempt", 0)
+        val partIndex = intent.getIntExtra("part_index", -1)
+        val partCount = intent.getIntExtra("part_count", 0)
+        val callbackAttempt = intent.getIntExtra("retry_attempt", -1)
+        if (!SmsRetryPolicy.isValidCallback(partIndex, partCount, callbackAttempt)) return
         val partKey = if (isDelivery) "deliveryParts" else "sentParts"
         val success = resultCode == android.app.Activity.RESULT_OK
         val prefs = SecureStorage.preferences(context)
@@ -369,7 +372,7 @@ class SmsStatusReceiver : BroadcastReceiver() {
                 val recipient = recipients.optJSONObject(j) ?: continue
                 if (recipient.optString("phone") != phone) continue
                 val currentAttempt = recipient.optInt("retryCount", 0)
-                if (callbackAttempt < currentAttempt) break
+                if (!SmsRetryPolicy.isValidCallback(partIndex, partCount, callbackAttempt, currentAttempt)) break
                 val partStatuses = recipient.optJSONArray(partKey) ?: JSONArray()
                 while (partStatuses.length() < partCount) partStatuses.put("Pending")
                 if (partIndex in 0 until partCount) partStatuses.put(partIndex, if (success) "OK" else "FAILED")
