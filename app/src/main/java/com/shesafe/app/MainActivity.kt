@@ -2,6 +2,8 @@ package com.shesafe.app
 
 import android.Manifest
 import android.content.Context
+import android.content.BroadcastReceiver
+import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
@@ -38,6 +40,7 @@ import java.util.UUID
 private val ShePink = Color(0xFFE91E63)
 private val SheViolet = Color(0xFF673AB7)
 data class EmergencyContact(val id: String, val name: String, val phone: String, val primary: Boolean)
+data class EmergencyEvent(val id: String, val time: String, val result: String, val contactCount: Int)
 
 class MainActivity : ComponentActivity() {
     private var pendingHelp: (() -> Unit)? = null
@@ -52,7 +55,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { SheSafeTheme { SafetyHome(::readContacts, ::writeContacts, ::runHelp) } }
+        setContent { SheSafeTheme { SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory) } }
     }
 
     private fun runHelp(contacts: List<EmergencyContact>) {
@@ -69,48 +72,98 @@ class MainActivity : ComponentActivity() {
         val eventId = UUID.randomUUID().toString()
         val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.getDefault()).format(Date())
         val locationLine = lastKnownLocationText()
-        val message = "SHESAFE EMERGENCY ALERT\nEvent: $eventId\nTime: $time\n$locationLine\nPlease contact me and arrange help."
+        val message = "SHESAFE EMERGENCY ALERT\nEvent: " + eventId + "\nTime: " + time + "\n" + locationLine + "\nPlease contact me and arrange help."
         val smsAllowed = ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
         val callAllowed = ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
         val results = mutableListOf<String>()
+        val recipientStates = contacts.map { c -> JSONObject().put("name", c.name).put("phone", c.phone).put("sentStatus", if (smsAllowed) "Pending" else "Not attempted").put("deliveryStatus", "Awaiting carrier report") }
+        saveEmergencyEvent(eventId, time, contacts, "SMS queued for submission; carrier callbacks pending.", recipientStates)
         if (smsAllowed) contacts.forEach { c ->
             try {
                 @Suppress("DEPRECATION")
                 val manager = getSystemService(SmsManager::class.java) ?: SmsManager.getDefault()
                 val parts = manager.divideMessage(message)
-                if (parts.size > 1) manager.sendMultipartTextMessage(c.phone, null, parts, null, null)
-                else manager.sendTextMessage(c.phone, null, message, null, null)
-                results += "SMS submitted to ${c.name} (${c.phone})"
-            } catch (e: Exception) { results += "SMS failed for ${c.name}: ${e.message ?: "unknown error"}" }
+                val sentIntents = ArrayList<PendingIntent>()
+                val deliveryIntents = ArrayList<PendingIntent>()
+                repeat(parts.size) { part ->
+                    val base = eventId.hashCode() * 31 + c.phone.hashCode() * 7 + part * 2
+                    val sent = Intent(this, SmsStatusReceiver::class.java).apply {
+                        action = ACTION_SMS_SENT
+                        putExtra("event_id", eventId); putExtra("phone", c.phone); putExtra("name", c.name)
+                    }
+                    val delivered = Intent(this, SmsStatusReceiver::class.java).apply {
+                        action = ACTION_SMS_DELIVERED
+                        putExtra("event_id", eventId); putExtra("phone", c.phone); putExtra("name", c.name)
+                    }
+                    val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    sentIntents += PendingIntent.getBroadcast(this, base, sent, flags)
+                    deliveryIntents += PendingIntent.getBroadcast(this, base + 1, delivered, flags)
+                }
+                manager.sendMultipartTextMessage(c.phone, null, parts, sentIntents, deliveryIntents)
+                results += "SMS submitted to " + c.name + "; waiting for carrier status."
+            } catch (e: Exception) {
+                updateRecipientStatus(eventId, c.phone, "sentStatus", "Failed: " + (e.message ?: "submission error"))
+                results += "SMS submission failed for " + c.name + ": " + (e.message ?: "unknown error")
+            }
         } else results += "SMS permission unavailable; no SMS attempted."
         val primary = contacts.firstOrNull { it.primary }
         if (primary != null && callAllowed) {
-            try { startActivity(Intent(Intent.ACTION_CALL, Uri.parse("tel:${Uri.encode(primary.phone)}"))); results += "Call initiated to primary contact ${primary.name}." }
-            catch (e: Exception) { results += "Primary call failed: ${e.message ?: "unknown error"}" }
+            try { startActivity(Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(primary.phone)))); results += "Call initiated to primary contact " + primary.name + "." }
+            catch (e: Exception) { results += "Primary call failed: " + (e.message ?: "unknown error") }
         } else if (primary != null) results += "Call permission unavailable; no call placed."
         val summary = results.joinToString("\n")
         SafetyResultStore.lastResult = summary
-        saveEmergencyEvent(eventId, time, contacts, summary)
-        Toast.makeText(this, "Emergency actions attempted. Review results.", Toast.LENGTH_LONG).show()
+        updateEmergencyEventResult(eventId, summary)
+        Toast.makeText(this, "Emergency actions attempted. SMS status will update when the carrier responds.", Toast.LENGTH_LONG).show()
     }
 
-    private fun saveEmergencyEvent(
-        eventId: String,
-        time: String,
-        contacts: List<EmergencyContact>,
-        result: String
-    ) {
+    private fun saveEmergencyEvent(eventId: String, time: String, contacts: List<EmergencyContact>, result: String, recipients: List<JSONObject>) {
         val prefs = getSharedPreferences("safety_local", Context.MODE_PRIVATE)
         val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-        val event = JSONObject()
-            .put("eventId", eventId)
-            .put("time", time)
-            .put("contactCount", contacts.size)
+        val event = JSONObject().put("eventId", eventId).put("time", time).put("contactCount", contacts.size)
             .put("contacts", JSONArray().also { array -> contacts.forEach { array.put(it.phone) } })
+            .put("recipients", JSONArray().also { array -> recipients.forEach { array.put(it) } })
             .put("result", result)
         history.put(event)
         while (history.length() > 100) history.remove(0)
         prefs.edit().putString("event_history", history.toString()).apply()
+    }
+
+    private fun updateRecipientStatus(eventId: String, phone: String, field: String, status: String) {
+        val prefs = getSharedPreferences("safety_local", Context.MODE_PRIVATE)
+        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        for (i in 0 until history.length()) {
+            val event = history.optJSONObject(i) ?: continue
+            if (event.optString("eventId") != eventId) continue
+            val recipients = event.optJSONArray("recipients") ?: JSONArray()
+            for (j in 0 until recipients.length()) {
+                val recipient = recipients.optJSONObject(j) ?: continue
+                if (recipient.optString("phone") == phone) { recipient.put(field, status); break }
+            }
+            event.put("recipients", recipients); break
+        }
+        prefs.edit().putString("event_history", history.toString()).apply()
+    }
+
+    private fun updateEmergencyEventResult(eventId: String, result: String) {
+        val prefs = getSharedPreferences("safety_local", Context.MODE_PRIVATE)
+        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        for (i in 0 until history.length()) {
+            val event = history.optJSONObject(i) ?: continue
+            if (event.optString("eventId") == eventId) { event.put("result", result); break }
+        }
+        prefs.edit().putString("event_history", history.toString()).apply()
+    }
+
+    private fun readHistory(): List<EmergencyEvent> {
+        val raw = getSharedPreferences("safety_local", Context.MODE_PRIVATE).getString("event_history", "[]") ?: "[]"
+        return try {
+            val array = JSONArray(raw)
+            (0 until array.length()).map { i ->
+                val item = array.getJSONObject(i)
+                EmergencyEvent(item.optString("eventId", "Unknown event"), item.optString("time", "Unknown time"), item.optString("result", "No result recorded"), item.optInt("contactCount", 0))
+            }.reversed()
+        } catch (_: Exception) { emptyList() }
     }
 
     private fun lastKnownLocationText(): String {
@@ -152,6 +205,38 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private const val ACTION_SMS_SENT = "com.shesafe.app.SMS_SENT"
+private const val ACTION_SMS_DELIVERED = "com.shesafe.app.SMS_DELIVERED"
+
+class SmsStatusReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val eventId = intent.getStringExtra("event_id") ?: return
+        val phone = intent.getStringExtra("phone") ?: return
+        val prefs = context.getSharedPreferences("safety_local", Context.MODE_PRIVATE)
+        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        val field = if (intent.action == ACTION_SMS_DELIVERED) "deliveryStatus" else "sentStatus"
+        val status = when {
+            intent.action == ACTION_SMS_SENT && resultCode == android.app.Activity.RESULT_OK -> "Sent to carrier"
+            intent.action == ACTION_SMS_SENT -> "Failed (result code " + resultCode + ")"
+            intent.action == ACTION_SMS_DELIVERED && resultCode == android.app.Activity.RESULT_OK -> "Delivered to recipient device (not human acknowledgment)"
+            intent.action == ACTION_SMS_DELIVERED -> "Delivery report unavailable (result code " + resultCode + ")"
+            else -> return
+        }
+        for (i in 0 until history.length()) {
+            val event = history.optJSONObject(i) ?: continue
+            if (event.optString("eventId") != eventId) continue
+            val recipients = event.optJSONArray("recipients") ?: JSONArray()
+            for (j in 0 until recipients.length()) {
+                val recipient = recipients.optJSONObject(j) ?: continue
+                if (recipient.optString("phone") == phone) { recipient.put(field, status); break }
+            }
+            event.put("recipients", recipients)
+            break
+        }
+        prefs.edit().putString("event_history", history.toString()).apply()
+    }
+}
+
 private object SafetyResultStore { var lastResult by mutableStateOf("No emergency action has been run in this session.") }
 
 @Composable
@@ -165,12 +250,13 @@ private fun SheSafeTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<EmergencyContact>) -> Unit, onHelp: (List<EmergencyContact>) -> Unit) {
+private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<EmergencyContact>) -> Unit, onHelp: (List<EmergencyContact>) -> Unit, loadHistory: () -> List<EmergencyEvent>) {
     var contacts by remember { mutableStateOf(load()) }
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var result by remember { mutableStateOf(SafetyResultStore.lastResult) }
     var confirm by remember { mutableStateOf(false) }
+    var history by remember { mutableStateOf(loadHistory()) }
     fun persist(list: List<EmergencyContact>) { contacts = list; save(list) }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -219,6 +305,22 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
             }
             item {
                 HorizontalDivider()
+                Text("Emergency history (" + history.size + ")", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Sent-to-carrier and delivery reports are separate. Delivery reports do not confirm that a person read the message.", style = MaterialTheme.typography.bodySmall)
+                if (history.isEmpty()) Text("No emergency events recorded.")
+            }
+            items(history, key = { it.id }) { event ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(event.time, fontWeight = FontWeight.Bold)
+                        Text("Event ID: " + event.id, style = MaterialTheme.typography.bodySmall)
+                        Text("Contacts: " + event.contactCount)
+                        Text(event.result, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            item {
+                HorizontalDivider()
                 Text("Latest action result", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(result, style = MaterialTheme.typography.bodySmall)
                 Text("Not yet implemented: GPS, background monitoring, voice verification, multilingual speech, AI companion and other advanced modules.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -229,7 +331,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
         onDismissRequest = { confirm = false },
         title = { Text("Send emergency alert?") },
         text = { Text("This attempts carrier SMS to every saved contact and calls your primary contact. Use test numbers only until fully tested.") },
-        confirmButton = { TextButton(onClick = { confirm = false; onHelp(contacts); result = SafetyResultStore.lastResult }) { Text("Continue") } },
+        confirmButton = { TextButton(onClick = { confirm = false; onHelp(contacts); result = SafetyResultStore.lastResult; history = loadHistory() }) { Text("Continue") } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } }
     )
     LaunchedEffect(SafetyResultStore.lastResult) { result = SafetyResultStore.lastResult }
