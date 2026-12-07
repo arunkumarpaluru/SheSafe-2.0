@@ -16,6 +16,7 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.telephony.SmsManager
 import android.widget.Toast
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -52,6 +53,27 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     private var shakeTimes = ArrayDeque<Long>()
     private var lastShakePeak = 0L
     private var lastShakeTrigger = 0L
+    private val volumeDownPresses = ArrayDeque<Long>()
+    private var lastVolumeTrigger = 0L
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && event?.repeatCount == 0) {
+            val now = System.currentTimeMillis()
+            while (volumeDownPresses.isNotEmpty() && now - volumeDownPresses.first() > 4000L) {
+                volumeDownPresses.removeFirst()
+            }
+            volumeDownPresses.addLast(now)
+            if (volumeDownPresses.size >= 5 && now - lastVolumeTrigger > 20000L) {
+                lastVolumeTrigger = now
+                volumeDownPresses.clear()
+                Toast.makeText(this, "Volume SOS trigger activated.", Toast.LENGTH_LONG).show()
+                runHelp(readContacts())
+            }
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
 
     private var pendingHelp: (() -> Unit)? = null
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
