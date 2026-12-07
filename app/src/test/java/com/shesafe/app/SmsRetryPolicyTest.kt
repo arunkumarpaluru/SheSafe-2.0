@@ -5,6 +5,15 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SmsRetryPolicyTest {
+    @Test fun callbackWaitExpiresAtConfiguredAttemptLimit() {
+        assertEquals(false, SmsRetryPolicy.callbackWaitExpired(2, 3))
+        assertEquals(true, SmsRetryPolicy.callbackWaitExpired(3, 3))
+    }
+
+    @Test fun nonPositiveCallbackWaitLimitExpiresImmediately() {
+        assertEquals(true, SmsRetryPolicy.callbackWaitExpired(0, 0))
+    }
+
     @Test fun waitsUntilEverySegmentHasReported() {
         assertNull(SmsRetryPolicy.failedSegments(listOf("FAILED", "Pending", "OK")))
     }
