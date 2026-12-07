@@ -243,7 +243,22 @@ class SmsStatusReceiver : BroadcastReceiver() {
             val recipients = event.optJSONArray("recipients") ?: JSONArray()
             for (j in 0 until recipients.length()) {
                 val recipient = recipients.optJSONObject(j) ?: continue
-                if (recipient.optString("phone") == phone) { recipient.put(field, status); break }
+                if (recipient.optString("phone") == phone) {
+                    val partStatuses = recipient.optJSONArray(partKey) ?: JSONArray()
+                    while (partStatuses.length() < partCount) partStatuses.put("Pending")
+                    partStatuses.put(partIndex, if (success) "OK" else "FAILED")
+                    recipient.put(partKey, partStatuses)
+                    val values = (0 until partCount).map { partStatuses.optString(it, "Pending") }
+                    val aggregate = when {
+                        values.any { it == "FAILED" } && isDelivery -> "Delivery report unavailable for one or more message parts"
+                        values.any { it == "FAILED" } -> "Failed: one or more message parts"
+                        values.all { it == "OK" } && isDelivery -> "Delivered to recipient device (not human acknowledgment)"
+                        values.all { it == "OK" } -> "Sent to carrier"
+                        else -> "Pending: " + values.count { it == "OK" } + " of " + partCount + " parts confirmed"
+                    }
+                    recipient.put(if (isDelivery) "deliveryStatus" else "sentStatus", aggregate)
+                    break
+                }
             }
             event.put("recipients", recipients)
             break
