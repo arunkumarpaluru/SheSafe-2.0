@@ -88,8 +88,29 @@ class MainActivity : ComponentActivity() {
             try { startActivity(Intent(Intent.ACTION_CALL, Uri.parse("tel:${Uri.encode(primary.phone)}"))); results += "Call initiated to primary contact ${primary.name}." }
             catch (e: Exception) { results += "Primary call failed: ${e.message ?: "unknown error"}" }
         } else if (primary != null) results += "Call permission unavailable; no call placed."
-        SafetyResultStore.lastResult = results.joinToString("\n")
+        val summary = results.joinToString("\n")
+        SafetyResultStore.lastResult = summary
+        saveEmergencyEvent(eventId, time, contacts, summary)
         Toast.makeText(this, "Emergency actions attempted. Review results.", Toast.LENGTH_LONG).show()
+    }
+
+    private fun saveEmergencyEvent(
+        eventId: String,
+        time: String,
+        contacts: List<EmergencyContact>,
+        result: String
+    ) {
+        val prefs = getSharedPreferences("safety_local", Context.MODE_PRIVATE)
+        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        val event = JSONObject()
+            .put("eventId", eventId)
+            .put("time", time)
+            .put("contactCount", contacts.size)
+            .put("contacts", JSONArray().also { array -> contacts.forEach { array.put(it.phone) } })
+            .put("result", result)
+        history.put(event)
+        while (history.length() > 100) history.remove(0)
+        prefs.edit().putString("event_history", history.toString()).apply()
     }
 
     private fun lastKnownLocationText(): String {
