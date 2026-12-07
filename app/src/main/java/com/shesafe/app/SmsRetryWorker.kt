@@ -145,7 +145,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
             event.put("recipients", recipients)
             break
         }
-        prefs.edit().putString("event_history", history.toString()).apply()
+        prefs.edit().putString("event_history", history.toString()).commit()
     }
 
     companion object {
