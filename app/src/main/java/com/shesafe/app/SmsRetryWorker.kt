@@ -44,8 +44,8 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
                 val states = (0 until statuses.length()).map { statuses.optString(it, "Pending") }
                 // Wait for every original segment callback before retrying, so a fast
                 // first failure cannot race later callbacks and omit failed segments.
-                if (states.any { it == "Pending" }) return Result.retry()
-                failedParts = states.indices.filter { states[it] == "FAILED" }
+                val decision = SmsRetryPolicy.failedSegments(states) ?: return Result.retry()
+                failedParts = decision
                 break
             }
         }
