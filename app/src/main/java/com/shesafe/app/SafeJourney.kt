@@ -1,0 +1,71 @@
+package com.shesafe.app
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.work.Data
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.Worker
+import androidx.work.WorkerParameters
+import java.util.concurrent.TimeUnit
+
+object SafeJourneyStore {
+    private const val PREFS = "safe_journey"
+    private const val WORK_NAME = "shesafe-safe-journey-checkin"
+
+    fun active(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("active", false)
+
+    fun destination(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("destination", "") ?: ""
+
+    fun eta(context: Context): Long =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("eta", 0L)
+
+    fun start(context: Context, destination: String, minutes: Int) {
+        val due = System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(minutes.toLong())
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean("active", true).putString("destination", destination.trim()).putLong("eta", due).apply()
+        val request = OneTimeWorkRequestBuilder<JourneyCheckInWorker>()
+            .setInputData(Data.Builder().putString("destination", destination.trim()).build())
+            .setInitialDelay(minutes.toLong(), TimeUnit.MINUTES)
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, androidx.work.ExistingWorkPolicy.REPLACE, request)
+    }
+
+    fun checkIn(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("active", false).apply()
+        WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+    }
+}
+
+class JourneyCheckInWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
+    override fun doWork(): Result {
+        val prefs = applicationContext.getSharedPreferences("safe_journey", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("active", false)) return Result.success()
+        val destination = inputData.getString("destination") ?: prefs.getString("destination", "your destination").orEmpty()
+        val channelId = "safe_journey_checkin"
+        val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(NotificationChannel(channelId, "Safe Journey check-ins", NotificationManager.IMPORTANCE_HIGH))
+        }
+        if (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+            val notification = NotificationCompat.Builder(applicationContext, channelId)
+                .setSmallIcon(android.R.drawable.ic_dialog_alert)
+                .setContentTitle("SheSafe: journey check-in due")
+                .setContentText("Have you arrived safely at $destination? Open SheSafe and check in or use HELP.")
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .build()
+            NotificationManagerCompat.from(applicationContext).notify(4202, notification)
+        }
+        return Result.success()
+    }
+}
