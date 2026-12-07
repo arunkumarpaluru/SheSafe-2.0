@@ -539,7 +539,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             FeatureTile("✦", "Safety Tools", "Alarm & torch", Modifier.weight(1f)) { selectedTab = 4 }
-                            FeatureTile("◉", "AI Companion", "Coming soon", Modifier.weight(1f), enabled = false) { }
+                            FeatureTile("◉", "AI Companion", "Voice check-in", Modifier.weight(1f)) { selectedTab = 5 }
                             FeatureTile("⚙", "Permissions", "Device access", Modifier.weight(1f)) { selectedTab = 4 }
                         }
                     }
@@ -640,6 +640,11 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         }
                     }
                 }
+            }
+
+            if (selectedTab == 5) {
+                item { PageHeading("AI Voice Companion", "Talk through a safety check-in. Say “Help me” to start your emergency actions.") }
+                item { VoiceCompanionCard(onEmergency = { onHelp(contacts) }) }
             }
 
             if (selectedTab == 4) {
