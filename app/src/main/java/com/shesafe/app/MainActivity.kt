@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                 Toast.makeText(this, "Volume SOS trigger activated.", Toast.LENGTH_LONG).show()
                 runHelp(readContacts())
             }
-            return true
+            return super.onKeyDown(keyCode, event)
         }
         return super.onKeyDown(keyCode, event)
     }
@@ -556,11 +556,11 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             FeatureTile("⌖", "Safe Journey", "Check-in timer", Modifier.weight(1f)) { selectedTab = 1 }
-                            FeatureTile("♥", "Medical ID", "Health details", Modifier.weight(1f)) { selectedTab = 4 }
+                            FeatureTile("♥", "Medical ID", "Health details", Modifier.weight(1f)) { selectedTab = 6 }
                             FeatureTile("♧", "Trusted Contacts", contacts.size.toString() + " saved", Modifier.weight(1f)) { selectedTab = 2 }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            FeatureTile("✦", "Safety Tools", "Alarm & torch", Modifier.weight(1f)) { selectedTab = 4 }
+                            FeatureTile("✦", "Safety Tools", "Alarm & torch", Modifier.weight(1f)) { selectedTab = 7 }
                             FeatureTile("◉", "AI Companion", "Voice check-in", Modifier.weight(1f)) { selectedTab = 5 }
                             FeatureTile("⚙", "Permissions", "Device access", Modifier.weight(1f)) { selectedTab = 4 }
                         }
@@ -578,8 +578,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         }
                     }
                 }
-                item { SafetyToolsCard() }
-                item {
+                 item {
                     Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -669,6 +668,17 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 item { VoiceCompanionCard(onEmergency = { onHelp(contacts) }) }
             }
 
+            if (selectedTab == 6) {
+                item { PageHeading("Emergency Medical ID", "Keep essential medical information available on this device.") }
+                item { MedicalIdCard() }
+                item { Text("Medical ID is stored locally and is not automatically included in emergency SMS messages.", color = muted, style = MaterialTheme.typography.bodySmall) }
+            }
+
+            if (selectedTab == 7) {
+                item { PageHeading("Safety Tools", "Use attention and exit tools when appropriate. Test these in a safe setting.") }
+                item { SafetyToolsCard() }
+            }
+
             if (selectedTab == 4) {
                 item { PageHeading("Profile & settings", "Manage device permissions, medical details and safety tools.") }
                 item {
@@ -691,10 +701,17 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         }
                     }
                 }
-                item { MedicalIdCard() }
-                item { SafetyToolsCard() }
                 item {
-                    Text("Language selection and multilingual voice features are not included in this build yet.", color = muted, style = MaterialTheme.typography.bodySmall)
+                    Text("Personal safety", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { selectedTab = 2 }, modifier = Modifier.fillMaxWidth()) { Text("Manage trusted contacts") }
+                        OutlinedButton(onClick = { selectedTab = 6 }, modifier = Modifier.fillMaxWidth()) { Text("Open Medical ID") }
+                        OutlinedButton(onClick = { selectedTab = 7 }, modifier = Modifier.fillMaxWidth()) { Text("Open Safety Tools") }
+                        OutlinedButton(onClick = { selectedTab = 5 }, modifier = Modifier.fillMaxWidth()) { Text("Open AI Voice Companion") }
+                    }
+                }
+                item {
+                    Text("Privacy: emergency contacts, medical details and event history are stored locally using encrypted app storage. Voice recognition is active only while its screen is open; language availability depends on installed device speech packs.", color = muted, style = MaterialTheme.typography.bodySmall)
                 }
             }
             item { Text("SheSafe 2.0  •  Your safety comes first", color = muted, style = MaterialTheme.typography.labelSmall) }
