@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationManager
 import android.net.Uri
 import android.os.Bundle
 import android.telephony.SmsManager
@@ -58,6 +60,7 @@ class MainActivity : ComponentActivity() {
         val needed = mutableListOf<String>()
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) needed += Manifest.permission.SEND_SMS
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) needed += Manifest.permission.CALL_PHONE
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED && ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) needed += Manifest.permission.ACCESS_FINE_LOCATION
         if (needed.isNotEmpty()) { pendingHelp = { executeHelp(contacts) }; permissionLauncher.launch(needed.toTypedArray()) }
         else executeHelp(contacts)
     }
@@ -86,6 +89,30 @@ class MainActivity : ComponentActivity() {
         } else if (primary != null) results += "Call permission unavailable; no call placed."
         SafetyResultStore.lastResult = results.joinToString("\n")
         Toast.makeText(this, "Emergency actions attempted. Review results.", Toast.LENGTH_LONG).show()
+    }
+
+    private fun lastKnownLocationText(): String {
+        val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!fine && !coarse) return "Location unavailable: permission not granted."
+        return try {
+            val manager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            val candidates = mutableListOf<Location>()
+            val providers = if (fine) listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER) else listOf(LocationManager.NETWORK_PROVIDER)
+            providers.forEach { provider ->
+                try { manager.getLastKnownLocation(provider)?.let { candidates.add(it) } } catch (_: SecurityException) { }
+            }
+            val best = candidates.maxByOrNull { it.time }
+                ?: return "Location unavailable: no cached device location."
+            val ageMinutes = ((System.currentTimeMillis() - best.time).coerceAtLeast(0L) / 60000L)
+            val label = if (ageMinutes > 2L) "LAST KNOWN LOCATION — MAY BE OUTDATED" else "Last known device location"
+            val accuracy = if (best.hasAccuracy()) "Accuracy: approximately ${best.accuracy.toInt()} m" else "Accuracy: unknown"
+            "$label (recorded ${Date(best.time)}; age ${ageMinutes} min)\\n$accuracy\\nhttps://maps.google.com/?q=${best.latitude},${best.longitude}"
+        } catch (_: SecurityException) {
+            "Location unavailable: permission denied."
+        } catch (_: Exception) {
+            "Location unavailable on this device."
+        }
     }
 
     private fun readContacts(): List<EmergencyContact> {
