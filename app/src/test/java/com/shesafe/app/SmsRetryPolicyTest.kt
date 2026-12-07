@@ -14,6 +14,18 @@ class SmsRetryPolicyTest {
         assertEquals(true, SmsRetryPolicy.callbackWaitExpired(0, 0))
     }
 
+    @Test fun allowsRetryOnlyBelowConfiguredLimit() {
+        assertEquals(true, SmsRetryPolicy.retryAllowed(0, 2))
+        assertEquals(true, SmsRetryPolicy.retryAllowed(1, 2))
+        assertEquals(false, SmsRetryPolicy.retryAllowed(2, 2))
+    }
+
+    @Test fun rejectsNegativeRetryCountAndNonPositiveLimit() {
+        assertEquals(false, SmsRetryPolicy.retryAllowed(-1, 2))
+        assertEquals(false, SmsRetryPolicy.retryAllowed(0, 0))
+        assertEquals(false, SmsRetryPolicy.retryAllowed(0, -1))
+    }
+
     @Test fun waitsUntilEverySegmentHasReported() {
         assertNull(SmsRetryPolicy.failedSegments(listOf("FAILED", "Pending", "OK")))
     }

@@ -59,7 +59,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
             }
         }
         if (!found || message.isBlank() || failedParts.isEmpty()) return Result.success()
-        if (retryAttempt >= MAX_RETRIES) {
+        if (!SmsRetryPolicy.retryAllowed(retryAttempt, MAX_RETRIES)) {
             updateStatus(eventId, phone, "Failed after " + MAX_RETRIES + " retry attempts")
             return Result.failure()
         }
