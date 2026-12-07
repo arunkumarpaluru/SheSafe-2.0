@@ -11,7 +11,7 @@ object EmergencyContactPolicy {
         val normalizedName = name.trim().replace(Regex("\\s+"), " ")
         val rawPhone = phone.trim()
         val digits = rawPhone.filter { it in '0'..'9' }
-        val validFormat = rawPhone.matches(Regex("^\\\\+?[0-9 ()-]{7,24}$"))
+        val validFormat = rawPhone.matches(Regex("^\\+?[0-9 ()-]{7,24}$"))
         val normalizedPhone = (if (rawPhone.startsWith("+")) "+" else "") + digits
         val error = when {
             normalizedName.isBlank() -> "Enter a contact name."
