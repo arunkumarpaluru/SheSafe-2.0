@@ -40,8 +40,12 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
                 found = true
                 retryAttempt = recipient.optInt("retryCount", 0)
                 val statuses = recipient.optJSONArray("sentParts") ?: JSONArray()
-                failedParts = (0 until statuses.length()).filter { statuses.optString(it) == "FAILED" }
                 totalParts = statuses.length()
+                val states = (0 until statuses.length()).map { statuses.optString(it, "Pending") }
+                // Wait for every original segment callback before retrying, so a fast
+                // first failure cannot race later callbacks and omit failed segments.
+                if (states.any { it == "Pending" }) return Result.retry()
+                failedParts = states.indices.filter { states[it] == "FAILED" }
                 break
             }
         }
