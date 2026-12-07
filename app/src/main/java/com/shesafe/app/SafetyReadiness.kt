@@ -25,7 +25,7 @@ import androidx.core.content.ContextCompat
 data class ReadinessItem(val label: String, val state: String, val detail: String)
 
 object SafetyReadiness {
-    fun inspect(context: Context, contactCount: Int): List<ReadinessItem> {
+    fun inspect(context: Context, contactCount: Int, primaryConfigured: Boolean = contactCount > 0): List<ReadinessItem> {
         val sms = ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
         val call = ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
         val locationPermission =
@@ -46,6 +46,8 @@ object SafetyReadiness {
             manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100)
         } catch (_: Exception) { -1 }
         val messagingHardware = context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_MESSAGING)
+        val callingHardware = context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_CALLING)
+        val accelerometer = try { (context.getSystemService(Context.SENSOR_SERVICE) as android.hardware.SensorManager).getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER) != null } catch (_: Exception) { false }
         val microphone = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         val camera = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         val notifications = Build.VERSION.SDK_INT < 33 ||
@@ -54,7 +56,7 @@ object SafetyReadiness {
             (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isPowerSaveMode
         } catch (_: Exception) { false }
         return listOf(
-            ReadinessItem("Emergency contacts", if (contactCount > 0) "Ready" else "Action needed", "$contactCount of 5 saved; configure exactly one primary contact"),
+            ReadinessItem("Emergency contacts", if (contactCount > 0 && primaryConfigured) "Ready" else "Action needed", "$contactCount of 5 saved; " + if (primaryConfigured) "primary contact configured" else "choose exactly one primary contact"),
             ReadinessItem("SMS permission", if (sms) "Granted" else "Action needed", if (sms) "App can request carrier SMS submission" else "Grant SMS permission before an emergency"),
             ReadinessItem("Call permission", if (call) "Granted" else "Action needed", if (call) "Primary-contact call permission granted" else "Primary-contact call permission is not granted"),
             ReadinessItem("Location", if (locationPermission && locationEnabled) "Available" else "Limited", when {
@@ -64,6 +66,8 @@ object SafetyReadiness {
             }),
             ReadinessItem("Internet", if (network) "Connected" else "Unavailable", if (network) "Internet connection detected; carrier SMS does not require internet" else "No validated internet connection; carrier SMS may still work"),
             ReadinessItem("SMS hardware", if (messagingHardware) "Available" else "Unavailable", if (messagingHardware) "This device advertises carrier SMS hardware support" else "No telephony messaging feature detected; SMS alerts may not work"),
+            ReadinessItem("Calling hardware", if (callingHardware) "Available" else "Unavailable", if (callingHardware) "Device advertises telephony calling support" else "No telephony calling feature detected; emergency calls may not work"),
+            ReadinessItem("Shake trigger", if (accelerometer) "Available" else "Unavailable", if (accelerometer) "Accelerometer detected; shake trigger is active only while the app is foregrounded" else "No accelerometer detected; shake SOS is unavailable"),
             ReadinessItem("Microphone", if (microphone) "Granted" else "Not granted", if (microphone) "Voice companion can request microphone access while in use" else "Grant only if you plan to use voice features"),
             ReadinessItem("Camera", if (camera) "Granted" else "Not granted", if (camera) "Camera permission granted for optional safety tools" else "Grant only if you plan to use camera features"),
             ReadinessItem("Notifications", if (notifications) "Granted" else "Action needed", if (notifications) "Journey reminders can post notifications" else "Allow notifications for journey check-in reminders"),
