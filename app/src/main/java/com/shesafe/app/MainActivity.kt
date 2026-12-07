@@ -784,6 +784,8 @@ private fun OfflineEmergencyGuideCard() {
     val prefs = remember { SecureStorage.preferences(context) }
     var emergencyNumber by remember { mutableStateOf(prefs.getString("offline_emergency_number", "") ?: "") }
     var saved by remember { mutableStateOf(false) }
+    val numberDigits = emergencyNumber.filter(Char::isDigit)
+    val validEmergencyNumber = emergencyNumber.trim().matches(Regex("^\\+?[0-9][0-9 -]{1,22}$")) && numberDigits.length in 3..15
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Your local emergency number", style = MaterialTheme.typography.titleLarge)
@@ -797,10 +799,10 @@ private fun OfflineEmergencyGuideCard() {
             )
             Button(
                 onClick = {
-                    prefs.edit().putString("offline_emergency_number", emergencyNumber.trim()).commit()
-                    saved = true
+                    val normalized = (if (emergencyNumber.trim().startsWith("+")) "+" else "") + numberDigits
+                    saved = prefs.edit().putString("offline_emergency_number", normalized).commit()
                 },
-                enabled = emergencyNumber.count { it.isDigit() } in 3..15,
+                enabled = validEmergencyNumber,
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Save emergency number on this device") }
             if (saved) Text("Saved securely on this device.", color = MaterialTheme.colorScheme.primary)
@@ -809,7 +811,7 @@ private fun OfflineEmergencyGuideCard() {
                     val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(emergencyNumber.trim())))
                     try { context.startActivity(dialIntent) } catch (_: Exception) { saved = false }
                 },
-                enabled = emergencyNumber.count { it.isDigit() } in 3..15,
+                enabled = validEmergencyNumber,
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Open phone dialer") }
             HorizontalDivider()
