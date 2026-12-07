@@ -6,19 +6,19 @@ import org.junit.Test
 
 class SmsRetryPolicyTest {
     @Test fun waitsUntilEverySegmentHasReported() {
-        assertNull(SmsRetryPolicy.failedSegments(listOf("FAILED", "Pending", "SENT")))
+        assertNull(SmsRetryPolicy.failedSegments(listOf("FAILED", "Pending", "OK")))
     }
 
     @Test fun waitsWhenCallbackStateIsUnknown() {
-        assertNull(SmsRetryPolicy.failedSegments(listOf("SENT", "UNKNOWN")))
+        assertNull(SmsRetryPolicy.failedSegments(listOf("OK", "UNKNOWN")))
     }
 
     @Test fun retriesOnlyFailedSegments() {
-        assertEquals(listOf(1, 3), SmsRetryPolicy.failedSegments(listOf("SENT", "FAILED", "DELIVERED", "FAILED")))
+        assertEquals(listOf(1, 3), SmsRetryPolicy.failedSegments(listOf("OK", "FAILED", "OK", "FAILED")))
     }
 
     @Test fun returnsEmptyListWhenNoSegmentsFailed() {
-        assertEquals(emptyList<Int>(), SmsRetryPolicy.failedSegments(listOf("SENT", "DELIVERED")))
+        assertEquals(emptyList<Int>(), SmsRetryPolicy.failedSegments(listOf("OK", "OK")))
     }
 
     @Test fun rejectsEmptyStatusList() {
