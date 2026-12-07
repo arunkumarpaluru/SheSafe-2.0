@@ -1,0 +1,143 @@
+package com.shesafe.app
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.telephony.SmsManager
+import androidx.core.content.ContextCompat
+import androidx.work.BackoffPolicy
+import androidx.work.Data
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.Worker
+import androidx.work.WorkerParameters
+import org.json.JSONArray
+import java.util.concurrent.TimeUnit
+
+/** Retries only SMS segments explicitly reported failed by Android's SMS_SENT callback. */
+class SmsRetryWorker(appContext: android.content.Context, params: WorkerParameters) : Worker(appContext, params) {
+    override fun doWork(): Result {
+        val eventId = inputData.getString(KEY_EVENT_ID) ?: return Result.failure()
+        val phone = inputData.getString(KEY_PHONE) ?: return Result.failure()
+        if (ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
+            updateStatus(eventId, phone, "Failed: SMS permission unavailable; open SheSafe to retry")
+            return Result.failure()
+        }
+        val prefs = applicationContext.getSharedPreferences("safety_local", android.content.Context.MODE_PRIVATE)
+        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        var message = ""
+        var retryAttempt = 0
+        var failedParts = emptyList<Int>()
+        var totalParts = 0
+        var found = false
+        for (i in 0 until history.length()) {
+            val event = history.optJSONObject(i) ?: continue
+            if (event.optString("eventId") != eventId) continue
+            message = event.optString("message")
+            val recipients = event.optJSONArray("recipients") ?: JSONArray()
+            for (j in 0 until recipients.length()) {
+                val recipient = recipients.optJSONObject(j) ?: continue
+                if (recipient.optString("phone") != phone) continue
+                found = true
+                retryAttempt = recipient.optInt("retryCount", 0)
+                val statuses = recipient.optJSONArray("sentParts") ?: JSONArray()
+                failedParts = (0 until statuses.length()).filter { statuses.optString(it) == "FAILED" }
+                totalParts = statuses.length()
+                break
+            }
+        }
+        if (!found || message.isBlank() || failedParts.isEmpty()) return Result.success()
+        if (retryAttempt >= MAX_RETRIES) {
+            updateStatus(eventId, phone, "Failed after " + MAX_RETRIES + " retry attempts")
+            return Result.failure()
+        }
+        val manager = try {
+            @Suppress("DEPRECATION")
+            applicationContext.getSystemService(SmsManager::class.java) ?: SmsManager.getDefault()
+        } catch (_: Exception) {
+            updateStatus(eventId, phone, "Failed: SMS service unavailable")
+            return Result.failure()
+        }
+        val parts = try { manager.divideMessage(message) } catch (_: Exception) {
+            updateStatus(eventId, phone, "Failed: unable to prepare SMS retry")
+            return Result.failure()
+        }
+        if (totalParts != parts.size) {
+            updateStatus(eventId, phone, "Failed: SMS segment data inconsistent; manual review required")
+            return Result.failure()
+        }
+        val nextAttempt = retryAttempt + 1
+        markRetrying(eventId, phone, nextAttempt)
+        var submitted = 0
+        for (partIndex in failedParts) {
+            try {
+                val intent = android.content.Intent(applicationContext, SmsStatusReceiver::class.java).apply {
+                    action = ACTION_SMS_SENT
+                    putExtra("event_id", eventId)
+                    putExtra("phone", phone)
+                    putExtra("part_index", partIndex)
+                    putExtra("part_count", parts.size)
+                    putExtra("retry_attempt", nextAttempt)
+                }
+                val requestCode = (eventId + phone).hashCode() * 31 + partIndex * 7 + nextAttempt
+                val pending = android.app.PendingIntent.getBroadcast(
+                    applicationContext, requestCode, intent,
+                    android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+                )
+                manager.sendTextMessage(phone, null, parts[partIndex], pending, null)
+                submitted++
+            } catch (_: Exception) {
+                markPartFailed(eventId, phone, partIndex, parts.size)
+            }
+        }
+        if (submitted == 0) {
+            updateStatus(eventId, phone, "Failed: retry submission was rejected")
+            return Result.failure()
+        }
+        return Result.success()
+    }
+
+    private fun updateStatus(eventId: String, phone: String, status: String) = mutateRecipient(eventId, phone) { it.put("sentStatus", status) }
+    private fun markRetrying(eventId: String, phone: String, attempt: Int) = mutateRecipient(eventId, phone) {
+        it.put("retryCount", attempt)
+        it.put("sentStatus", "Retrying (attempt " + attempt + " of " + MAX_RETRIES + ")")
+    }
+    private fun markPartFailed(eventId: String, phone: String, part: Int, count: Int) = mutateRecipient(eventId, phone) {
+        val statuses = it.optJSONArray("sentParts") ?: JSONArray()
+        while (statuses.length() < count) statuses.put("Pending")
+        statuses.put(part, "FAILED")
+        it.put("sentParts", statuses)
+    }
+    private fun mutateRecipient(eventId: String, phone: String, change: (org.json.JSONObject) -> Unit) {
+        val prefs = applicationContext.getSharedPreferences("safety_local", android.content.Context.MODE_PRIVATE)
+        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        for (i in 0 until history.length()) {
+            val event = history.optJSONObject(i) ?: continue
+            if (event.optString("eventId") != eventId) continue
+            val recipients = event.optJSONArray("recipients") ?: JSONArray()
+            for (j in 0 until recipients.length()) {
+                val recipient = recipients.optJSONObject(j) ?: continue
+                if (recipient.optString("phone") == phone) { change(recipient); break }
+            }
+            event.put("recipients", recipients)
+            break
+        }
+        prefs.edit().putString("event_history", history.toString()).apply()
+    }
+
+    companion object {
+        const val KEY_EVENT_ID = "event_id"
+        const val KEY_PHONE = "phone"
+        const val MAX_RETRIES = 2
+        fun enqueue(context: android.content.Context, eventId: String, phone: String, attempt: Int) {
+            val request = OneTimeWorkRequestBuilder<SmsRetryWorker>()
+                .setInputData(Data.Builder().putString(KEY_EVENT_ID, eventId).putString(KEY_PHONE, phone).build())
+                .setInitialDelay(30, TimeUnit.SECONDS)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                "sms-retry-" + eventId + "-" + phone.hashCode() + "-" + attempt,
+                androidx.work.ExistingWorkPolicy.KEEP, request
+            )
+        }
+    }
+}
