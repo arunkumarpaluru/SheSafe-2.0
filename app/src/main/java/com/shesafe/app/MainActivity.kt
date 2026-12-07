@@ -10,6 +10,10 @@ import android.location.Location
 import android.location.LocationManager
 import android.net.Uri
 import android.os.Bundle
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.telephony.SmsManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -42,7 +46,12 @@ private val SheViolet = Color(0xFF673AB7)
 data class EmergencyContact(val id: String, val name: String, val phone: String, val primary: Boolean)
 data class EmergencyEvent(val id: String, val time: String, val result: String, val contactCount: Int, val recipients: List<String>)
 
-class MainActivity : ComponentActivity() {
+class MainActivity : ComponentActivity(), SensorEventListener {
+    private var sensorManager: SensorManager? = null
+    private var shakeTimes = ArrayDeque<Long>()
+    private var lastShakePeak = 0L
+    private var lastShakeTrigger = 0L
+
     private var pendingHelp: (() -> Unit)? = null
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         val smsGranted = grants[Manifest.permission.SEND_SMS] == true || ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
@@ -52,6 +61,43 @@ class MainActivity : ComponentActivity() {
         if (!smsGranted) Toast.makeText(this, "SMS permission denied.", Toast.LENGTH_LONG).show()
         if (!callGranted) Toast.makeText(this, "Call permission denied.", Toast.LENGTH_LONG).show()
     }
+
+    override fun onResume() {
+        super.onResume()
+        sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
+            sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
+        }
+    }
+
+    override fun onPause() {
+        sensorManager?.unregisterListener(this)
+        super.onPause()
+    }
+
+    override fun onSensorChanged(event: SensorEvent) {
+        if (event.sensor.type != Sensor.TYPE_ACCELEROMETER) return
+        val magnitude = kotlin.math.sqrt(
+            event.values[0] * event.values[0] +
+            event.values[1] * event.values[1] +
+            event.values[2] * event.values[2]
+        )
+        val now = System.currentTimeMillis()
+        if (magnitude < 16.5f || now - lastShakePeak < 350L) return
+        lastShakePeak = now
+        while (shakeTimes.isNotEmpty() && now - shakeTimes.first() > 2500L) shakeTimes.removeFirst()
+        shakeTimes.addLast(now)
+        if (shakeTimes.size >= 3 && now - lastShakeTrigger > 15000L) {
+            lastShakeTrigger = now
+            shakeTimes.clear()
+            runOnUiThread {
+                Toast.makeText(this, "Shake SOS triggered. Sending emergency alert.", Toast.LENGTH_LONG).show()
+                runHelp(readContacts())
+            }
+        }
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
