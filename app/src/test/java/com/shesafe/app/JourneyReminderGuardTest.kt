@@ -20,4 +20,20 @@ class JourneyReminderGuardTest {
     @Test fun rejectsMissingOrInvalidScheduledEta() {
         assertFalse(JourneyReminderGuard.isCurrent(true, 0L, -1L))
     }
+
+    @Test fun rejectsZeroEtaEvenWhenBothValuesMatch() {
+        assertFalse(JourneyReminderGuard.isCurrent(true, 0L, 0L))
+    }
+
+    @Test fun rejectsNegativeScheduledEta() {
+        assertFalse(JourneyReminderGuard.isCurrent(true, -10L, -10L))
+    }
+
+    @Test fun rejectsActiveJourneyWhenStoredEtaDiffersByOneMillisecond() {
+        assertFalse(JourneyReminderGuard.isCurrent(true, 123456L, 123455L))
+    }
+
+    @Test fun acceptsPositiveEtaAtBoundary() {
+        assertTrue(JourneyReminderGuard.isCurrent(true, 1L, 1L))
+    }
 }
