@@ -33,4 +33,21 @@ class SmsRetryPolicyTest {
     @Test fun rejectsEmptyStatusList() {
         assertNull(SmsRetryPolicy.failedSegments(emptyList()))
     }
+
+    @Test fun negativeAttemptCountDoesNotExpirePositiveLimit() {
+        assertEquals(false, SmsRetryPolicy.callbackWaitExpired(-1, 2))
+    }
+
+    @Test fun failedSegmentIndexesPreserveOriginalOrderAndDuplicates() {
+        assertEquals(listOf(0, 2), SmsRetryPolicy.failedSegments(listOf("FAILED", "OK", "FAILED")))
+    }
+
+    @Test fun rejectsBlankAndCaseMismatchedCallbackStates() {
+        assertNull(SmsRetryPolicy.failedSegments(listOf("OK", "")))
+        assertNull(SmsRetryPolicy.failedSegments(listOf("ok", "FAILED")))
+    }
+
+    @Test fun allSuccessfulSegmentsProduceNoRetryTargets() {
+        assertEquals(emptyList<Int>(), SmsRetryPolicy.failedSegments(listOf("OK")))
+    }
 }
