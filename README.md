@@ -13,6 +13,7 @@ Offline-first Android personal-safety application.
 - Local emergency history screen retaining up to 100 recent events.
 - Per-recipient SMS sent and delivery callbacks using Android `PendingIntent` broadcasts, including multipart-message part aggregation.\n- Separate statuses for sent-to-carrier and delivered-to-recipient-device; a delivery report is not proof that a person read or acknowledged the message.\n- Callback results are persisted locally and refresh the visible history while the app process is active.
 - A WorkManager-backed, bounded retry queue retries only SMS parts explicitly reported as failed by Android send callbacks; it retains the original event ID and retries at most twice with a delay. Delivery-report absence alone does not trigger a resend.
+- A local readiness panel reports saved-contact count, SMS/call permission state, location permission/provider availability, internet connectivity, and Android-reported battery percentage. These are diagnostics, not guarantees of emergency delivery.
 
 ## Not yet implemented
 Background safety monitoring, boot recovery, fresh location acquisition/tracking, voice owner verification, all 22 UI translations, offline speech, AI companion conversations, fall/vehicle detection, evidence capture, wearables, safe journey, maps, guardian escalation, encrypted storage, and release QA. These are planned, not working features.
