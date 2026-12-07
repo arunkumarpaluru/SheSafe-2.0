@@ -370,6 +370,9 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 SafetyReadinessCard(SafetyReadiness.inspect(appContext, contacts.size))
             }
             item {
+                SafeJourneyCard()
+            }
+            item {
                 HorizontalDivider()
                 Text("Emergency contacts (${contacts.size}/5)", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 OutlinedTextField(name, { name = it }, label = { Text("Contact name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -435,4 +438,49 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
         dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } }
     )
     LaunchedEffect(SafetyResultStore.lastResult) { result = SafetyResultStore.lastResult }
+}
+
+
+@Composable
+private fun SafeJourneyCard() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var destination by remember { mutableStateOf(SafeJourneyStore.destination(context)) }
+    var minutes by remember { mutableStateOf("30") }
+    var active by remember { mutableStateOf(SafeJourneyStore.active(context)) }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted || android.os.Build.VERSION.SDK_INT < 33) {
+            val value = minutes.toIntOrNull()?.coerceIn(1, 1440) ?: 30
+            SafeJourneyStore.start(context, destination.ifBlank { "your destination" }, value)
+            active = true
+        }
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Safe Journey", style = MaterialTheme.typography.titleLarge)
+            Text("Set an arrival check-in reminder. This reminder does not automatically contact guardians or emergency services.", style = MaterialTheme.typography.bodySmall)
+            OutlinedTextField(destination, { destination = it }, label = { Text("Destination (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(4) }, label = { Text("Check-in after minutes (1–1440)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            if (active) {
+                Text("Journey reminder active for: " + SafeJourneyStore.destination(context))
+                Button(onClick = { SafeJourneyStore.checkIn(context); active = false }, modifier = Modifier.fillMaxWidth()) { Text("I'm safe — check in") }
+                OutlinedButton(onClick = { SafeJourneyStore.checkIn(context); active = false }, modifier = Modifier.fillMaxWidth()) { Text("Cancel journey reminder") }
+            } else {
+                Button(
+                    onClick = {
+                        val value = minutes.toIntOrNull()
+                        if (value != null && value in 1..1440) {
+                            if (android.os.Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                SafeJourneyStore.start(context, destination.ifBlank { "your destination" }, value)
+                                active = true
+                            }
+                        }
+                    },
+                    enabled = minutes.toIntOrNull() in 1..1440,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Start journey check-in") }
+            }
+        }
+    }
 }
