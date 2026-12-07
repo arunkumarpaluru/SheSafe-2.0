@@ -30,6 +30,6 @@ object MedicalIdStore {
             .put("conditions", profile.conditions.take(500))
             .put("medications", profile.medications.take(500))
             .put("emergencyNote", profile.emergencyNote.take(500))
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(PROFILE_KEY, value.toString()).apply()
+        SecureStorage.preferences(context).edit().putString(PROFILE_KEY, value.toString()).apply()
     }
 }
