@@ -14,9 +14,10 @@ Offline-first Android personal-safety application.
 - Per-recipient SMS sent and delivery callbacks using Android `PendingIntent` broadcasts, including multipart-message part aggregation.\n- Separate statuses for sent-to-carrier and delivered-to-recipient-device; a delivery report is not proof that a person read or acknowledged the message.\n- Callback results are persisted locally and refresh the visible history while the app process is active.
 - A WorkManager-backed, bounded retry queue retries only SMS parts explicitly reported as failed by Android send callbacks; it retains the original event ID and retries at most twice with a delay. Delivery-report absence alone does not trigger a resend.
 - A local readiness panel reports saved-contact count, SMS/call permission state, location permission/provider availability, internet connectivity, and Android-reported battery percentage. These are diagnostics, not guarantees of emergency delivery.
+- Safe Journey supports a locally scheduled arrival check-in reminder with a destination label, bounded ETA input, WorkManager scheduling, and an in-app “I’m safe” cancellation action. The reminder does not send guardian alerts or initiate emergency escalation.
 
 ## Not yet implemented
-Background safety monitoring, boot recovery, fresh location acquisition/tracking, voice owner verification, all 22 UI translations, offline speech, AI companion conversations, fall/vehicle detection, evidence capture, wearables, safe journey, maps, guardian escalation, encrypted storage, and release QA. These are planned, not working features.
+Guardian escalation and automatic missed-check-in messaging, background safety monitoring, boot recovery, fresh location acquisition/tracking, voice owner verification, all 22 UI translations, offline speech, AI companion conversations, fall/vehicle detection, evidence capture, wearables, safe journey, maps, guardian escalation, encrypted storage, and release QA. These are planned, not working features.
 
 ## Build
 Open this repository in Android Studio. Use JDK 17 and Android SDK 35. Sync Gradle and build the app debug variant. Install on a test phone and use consenting test numbers only. SMS/call behavior requires a telephony-capable device/SIM and permissions. Distribution through Google Play may have additional SMS permission restrictions.
@@ -27,3 +28,7 @@ Carrier SMS needs cellular service and an SMS-capable SIM; internet is not neede
 
 ## SMS retry behavior and limitations
 The retry worker is durable through ordinary process restarts when WorkManager can run. It retries only segments recorded as failed by Android's send callback, with up to two retries. A successful SMS send callback means Android/carrier accepted the segment for sending; it is not proof of delivery or human acknowledgement. A missing delivery receipt does not trigger a retry. Android force-stop, disabled permissions, unavailable telephony service, carrier restrictions, and device shutdown can prevent queued work from running. This retry implementation is source-committed but has not yet been compiled or verified on a physical SIM/device.
+
+
+## Safe Journey reminder scope
+The current Safe Journey module schedules a local notification reminder using WorkManager. Checking in or cancelling clears the active reminder. It does not yet track a route, acquire continuous GPS, notify guardians, or escalate automatically when a reminder is missed. Android notification permission and background scheduling behavior apply; force-stop or device shutdown may delay or prevent execution. This source has not yet been compiled or device-tested.
