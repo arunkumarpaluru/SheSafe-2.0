@@ -79,11 +79,22 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
                     putExtra("retry_attempt", nextAttempt)
                 }
                 val requestCode = (eventId + phone).hashCode() * 31 + partIndex * 7 + nextAttempt
-                val pending = android.app.PendingIntent.getBroadcast(
-                    applicationContext, requestCode, intent,
-                    android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+                val flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+                val sentPending = android.app.PendingIntent.getBroadcast(
+                    applicationContext, requestCode, intent, flags
                 )
-                manager.sendTextMessage(phone, null, parts[partIndex], pending, null)
+                val deliveryIntent = android.content.Intent(applicationContext, SmsStatusReceiver::class.java).apply {
+                    action = "com.shesafe.app.SMS_DELIVERED"
+                    putExtra("event_id", eventId)
+                    putExtra("phone", phone)
+                    putExtra("part_index", partIndex)
+                    putExtra("part_count", parts.size)
+                    putExtra("retry_attempt", nextAttempt)
+                }
+                val deliveryPending = android.app.PendingIntent.getBroadcast(
+                    applicationContext, requestCode + 1_000_000, deliveryIntent, flags
+                )
+                manager.sendTextMessage(phone, null, parts[partIndex], sentPending, deliveryPending)
                 submitted++
             } catch (_: Exception) {
                 markPartFailed(eventId, phone, partIndex, parts.size)
