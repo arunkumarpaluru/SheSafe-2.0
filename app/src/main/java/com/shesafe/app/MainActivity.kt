@@ -373,6 +373,9 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 SafeJourneyCard()
             }
             item {
+                MedicalIdCard()
+            }
+            item {
                 HorizontalDivider()
                 Text("Emergency contacts (${contacts.size}/5)", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 OutlinedTextField(name, { name = it }, label = { Text("Contact name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -480,6 +483,51 @@ private fun SafeJourneyCard() {
                     enabled = minutes.toIntOrNull()?.let { it in 1..1440 } == true,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Start journey check-in") }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun MedicalIdCard() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var blood by remember { mutableStateOf("") }
+    var allergies by remember { mutableStateOf("") }
+    var conditions by remember { mutableStateOf("") }
+    var medications by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    var expanded by remember { mutableStateOf(false) }
+    var saved by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val profile = MedicalIdStore.load(context)
+        blood = profile.bloodGroup
+        allergies = profile.allergies
+        conditions = profile.conditions
+        medications = profile.medications
+        note = profile.emergencyNote
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Emergency Medical ID", style = MaterialTheme.typography.titleLarge)
+            Text("Optional health information stored locally on this device. It is not automatically sent in SMS alerts.", style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Hide medical details" else "Edit medical details") }
+            if (expanded) {
+                OutlinedTextField(blood, { blood = it }, label = { Text("Blood group") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(allergies, { allergies = it }, label = { Text("Allergies") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(conditions, { conditions = it }, label = { Text("Medical conditions") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(medications, { medications = it }, label = { Text("Current medications") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(note, { note = it }, label = { Text("Emergency medical note") }, modifier = Modifier.fillMaxWidth())
+                Button(onClick = {
+                    MedicalIdStore.save(context, MedicalProfile(blood, allergies, conditions, medications, note))
+                    saved = true
+                }, modifier = Modifier.fillMaxWidth()) { Text("Save Medical ID") }
+                if (saved) Text("Saved on this device.", color = MaterialTheme.colorScheme.primary)
+            } else {
+                val profile = MedicalIdStore.load(context)
+                Text("Blood group: " + profile.bloodGroup.ifBlank { "Not provided" })
+                Text("Allergies: " + profile.allergies.ifBlank { "Not provided" })
+                Text("Conditions: " + profile.conditions.ifBlank { "Not provided" })
             }
         }
     }
