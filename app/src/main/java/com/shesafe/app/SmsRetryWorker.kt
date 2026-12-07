@@ -44,7 +44,16 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
                 val states = (0 until statuses.length()).map { statuses.optString(it, "Pending") }
                 // Wait for every original segment callback before retrying, so a fast
                 // first failure cannot race later callbacks and omit failed segments.
-                val decision = SmsRetryPolicy.failedSegments(states) ?: return Result.retry()
+                val decision = SmsRetryPolicy.failedSegments(states)
+                if (decision == null) {
+                    // Never resend while the original segment outcome is unknown.
+                    // Bound callback waiting so this work cannot retry indefinitely.
+                    if (runAttemptCount >= MAX_CALLBACK_WAIT_ATTEMPTS) {
+                        updateStatus(eventId, phone, "Status unknown: SMS callback timed out; no duplicate retry sent")
+                        return Result.failure()
+                    }
+                    return Result.retry()
+                }
                 failedParts = decision
                 break
             }
@@ -143,6 +152,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
         const val KEY_EVENT_ID = "event_id"
         const val KEY_PHONE = "phone"
         const val MAX_RETRIES = 2
+        const val MAX_CALLBACK_WAIT_ATTEMPTS = 3
         fun enqueue(context: android.content.Context, eventId: String, phone: String, attempt: Int) {
             val request = OneTimeWorkRequestBuilder<SmsRetryWorker>()
                 .setInputData(Data.Builder().putString(KEY_EVENT_ID, eventId).putString(KEY_PHONE, phone).build())
