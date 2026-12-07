@@ -10,10 +10,10 @@ Offline-first Android personal-safety application.
 - Exactly one primary contact.
 - HELP workflow attempts a separate carrier SMS for each saved contact and initiates a call to the primary contact only, subject to runtime permissions and device/Android restrictions.
 - Emergency event ID and timestamp included in the message.
-- Per-recipient submission result shown in the app. A successful API submission is not proof of carrier delivery or human acknowledgment.
+- Local emergency history screen retaining up to 100 recent events.\n- Per-recipient SMS sent and delivery callbacks using Android `PendingIntent` broadcasts, including multipart-message part aggregation.\n- Separate statuses for sent-to-carrier and delivered-to-recipient-device; a delivery report is not proof that a person read or acknowledged the message.\n- Callback results are persisted locally and refresh the visible history while the app process is active.
 
 ## Not yet implemented
-Background safety monitoring, boot recovery, location acquisition/tracking, voice owner verification, all 22 UI translations, offline speech, AI companion conversations, fall/vehicle detection, evidence capture, wearables, safe journey, maps, guardian escalation, encrypted event history, and release QA. These are planned, not working features.
+Automatic SMS retry policy/queue, background safety monitoring, boot recovery, fresh location acquisition/tracking, voice owner verification, all 22 UI translations, offline speech, AI companion conversations, fall/vehicle detection, evidence capture, wearables, safe journey, maps, guardian escalation, encrypted storage, and release QA. These are planned, not working features.
 
 ## Build
 Open this repository in Android Studio. Use JDK 17 and Android SDK 35. Sync Gradle and build the app debug variant. Install on a test phone and use consenting test numbers only. SMS/call behavior requires a telephony-capable device/SIM and permissions. Distribution through Google Play may have additional SMS permission restrictions.
