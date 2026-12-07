@@ -48,6 +48,7 @@ data class EmergencyContact(val id: String, val name: String, val phone: String,
 data class EmergencyEvent(val id: String, val time: String, val result: String, val contactCount: Int, val recipients: List<String>)
 
 class MainActivity : ComponentActivity(), SensorEventListener {
+    companion object { private const val HARDWARE_SOS_COOLDOWN_MS = 15000L }
     private var permissionRevision by androidx.compose.runtime.mutableIntStateOf(0)
     private var sensorManager: SensorManager? = null
     private var shakeTimes = ArrayDeque<Long>()
@@ -55,6 +56,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     private var lastShakeTrigger = 0L
     private val volumeDownPresses = ArrayDeque<Long>()
     private var lastVolumeTrigger = 0L
+    private var lastHardwareSosTrigger = 0L
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && event?.repeatCount == 0) {
@@ -66,8 +68,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             if (volumeDownPresses.size >= 5 && now - lastVolumeTrigger > 20000L) {
                 lastVolumeTrigger = now
                 volumeDownPresses.clear()
-                Toast.makeText(this, "Volume SOS trigger activated.", Toast.LENGTH_LONG).show()
-                runHelp(readContacts())
+                triggerHardwareSos(now, "Volume SOS trigger activated.")
             }
             return super.onKeyDown(keyCode, event)
         }
@@ -114,11 +115,15 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         if (shakeTimes.size >= 3 && now - lastShakeTrigger > 15000L) {
             lastShakeTrigger = now
             shakeTimes.clear()
-            runOnUiThread {
-                Toast.makeText(this, "Shake SOS triggered. Sending emergency alert.", Toast.LENGTH_LONG).show()
-                runHelp(readContacts())
-            }
+            runOnUiThread { triggerHardwareSos(now, "Shake SOS triggered. Sending emergency alert.") }
         }
+    }
+
+    private fun triggerHardwareSos(now: Long, message: String) {
+        if (!EmergencyTriggerPolicy.shouldTrigger(now, lastHardwareSosTrigger, HARDWARE_SOS_COOLDOWN_MS)) return
+        lastHardwareSosTrigger = now
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+        runHelp(readContacts())
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
