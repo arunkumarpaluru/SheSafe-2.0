@@ -7,6 +7,8 @@ import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.BatteryManager
+import android.os.PowerManager
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,6 +45,14 @@ object SafetyReadiness {
             val manager = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
             manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100)
         } catch (_: Exception) { -1 }
+        val messagingHardware = context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_MESSAGING)
+        val microphone = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        val camera = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        val notifications = Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val batterySaver = try {
+            (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isPowerSaveMode
+        } catch (_: Exception) { false }
         return listOf(
             ReadinessItem("Emergency contacts", if (contactCount > 0) "Ready" else "Action needed", "$contactCount of 5 saved; configure exactly one primary contact"),
             ReadinessItem("SMS permission", if (sms) "Granted" else "Action needed", if (sms) "App can request carrier SMS submission" else "Grant SMS permission before an emergency"),
@@ -53,7 +63,16 @@ object SafetyReadiness {
                 else -> "Provider enabled; a fresh fix is not guaranteed"
             }),
             ReadinessItem("Internet", if (network) "Connected" else "Unavailable", if (network) "Internet connection detected; carrier SMS does not require internet" else "No validated internet connection; carrier SMS may still work"),
-            ReadinessItem("Battery", if (battery >= 0) "$battery%" else "Unknown", if (battery in 0..15) "Low battery; charge the device" else "Battery level reported by Android")
+            ReadinessItem("SMS hardware", if (messagingHardware) "Available" else "Unavailable", if (messagingHardware) "This device advertises carrier SMS hardware support" else "No telephony messaging feature detected; SMS alerts may not work"),
+            ReadinessItem("Microphone", if (microphone) "Granted" else "Not granted", if (microphone) "Voice companion can request microphone access while in use" else "Grant only if you plan to use voice features"),
+            ReadinessItem("Camera", if (camera) "Granted" else "Not granted", if (camera) "Camera permission granted for optional safety tools" else "Grant only if you plan to use camera features"),
+            ReadinessItem("Notifications", if (notifications) "Granted" else "Action needed", if (notifications) "Journey reminders can post notifications" else "Allow notifications for journey check-in reminders"),
+            ReadinessItem("Battery saver", if (batterySaver) "Active" else "Off", if (batterySaver) "Power saving may defer background reminders and activity" else "Power saver is not currently restricting background work"),
+            ReadinessItem("Battery", if (battery >= 0) "$battery%" else "Unknown", when {
+                battery in 0..15 -> "Low battery; charge the device"
+                battery >= 0 -> "Battery level reported by Android"
+                else -> "Android did not report a battery level"
+            })
         )
     }
 }
