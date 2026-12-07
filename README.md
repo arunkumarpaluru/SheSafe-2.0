@@ -1,0 +1,22 @@
+# SheSafe 2.0
+
+Offline-first Android personal-safety application.
+
+**Current status:** early development build. The contact manager and carrier-SMS/primary-call workflow are being implemented. This is not an emergency-certified or emergency-ready product. Do not rely on it as your only safety measure.
+
+## Current implemented scope
+- Android 11+ app shell with system light/dark theme.
+- Local emergency contact list (1–5 contacts) stored on-device.
+- Exactly one primary contact.
+- HELP workflow attempts a separate carrier SMS for each saved contact and initiates a call to the primary contact only, subject to runtime permissions and device/Android restrictions.
+- Emergency event ID and timestamp included in the message.
+- Per-recipient submission result shown in the app. A successful API submission is not proof of carrier delivery or human acknowledgment.
+
+## Not yet implemented
+Background safety monitoring, boot recovery, location acquisition/tracking, voice owner verification, all 22 UI translations, offline speech, AI companion conversations, fall/vehicle detection, evidence capture, wearables, safe journey, maps, guardian escalation, encrypted event history, and release QA. These are planned, not working features.
+
+## Build
+Open this repository in Android Studio. Use JDK 17 and Android SDK 35. Sync Gradle and build the app debug variant. Install on a test phone and use consenting test numbers only. SMS/call behavior requires a telephony-capable device/SIM and permissions. Distribution through Google Play may have additional SMS permission restrictions.
+
+## Safety / Android limitations
+Carrier SMS needs cellular service and an SMS-capable SIM; internet is not needed for carrier SMS. Android may restrict background execution, calls, microphone/camera access, volume-key interception and reboot restart. Force-stopped apps cannot reliably restart. OEM battery management can interrupt monitoring. Delivery receipts do not prove a person read a message.
