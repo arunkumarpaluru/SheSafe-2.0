@@ -459,6 +459,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     var contacts by remember { mutableStateOf(load()) }
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
+    var contactError by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf(SafetyResultStore.lastResult) }
     var confirm by remember { mutableStateOf(false) }
     var contactsExpanded by remember { mutableStateOf(true) }
@@ -632,15 +633,22 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                 Button(
                                     onClick = {
                                         val p = phone.trim().replace(" ", "")
-                                        if (name.isNotBlank() && p.matches(Regex("^\\+?[0-9]{7,15}$"))) {
-                                            persist(contacts + EmergencyContact(UUID.randomUUID().toString(), name.trim(), p, contacts.isEmpty()))
-                                            name = ""; phone = ""
+                                        val digits = p.filter(Char::isDigit)
+                                        when {
+                                            name.isBlank() -> contactError = "Enter a contact name."
+                                            !p.matches(Regex("^\\+?[0-9]{7,15}$")) -> contactError = "Enter 7–15 digits, with an optional leading +."
+                                            contacts.any { it.phone.filter(Char::isDigit) == digits } -> contactError = "This phone number is already saved."
+                                            else -> {
+                                                persist(contacts + EmergencyContact(UUID.randomUUID().toString(), name.trim(), p, contacts.isEmpty()))
+                                                name = ""; phone = ""; contactError = null
+                                            }
                                         }
                                     },
                                     enabled = name.isNotBlank() && phone.trim().replace(" ", "").matches(Regex("^\\+?[0-9]{7,15}$")),
                                     modifier = Modifier.fillMaxWidth(),
                                     colors = ButtonDefaults.buttonColors(containerColor = pink)
                                 ) { Text("＋  Add trusted contact") }
+                                contactError?.let { Text(it, color = Color(0xFFD34A62), style = MaterialTheme.typography.bodySmall) }
                             } else Text("You have reached the five-contact limit.", color = muted)
                         }
                     }
