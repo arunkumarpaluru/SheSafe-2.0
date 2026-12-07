@@ -103,8 +103,11 @@ class MainActivity : ComponentActivity() {
                 manager.sendMultipartTextMessage(c.phone, null, parts, sentIntents, deliveryIntents)
                 results += "SMS submitted to " + c.name + "; waiting for carrier status."
             } catch (e: Exception) {
-                updateRecipientStatus(eventId, c.phone, "sentStatus", "Failed: " + (e.message ?: "submission error"))
-                results += "SMS submission failed for " + c.name + ": " + (e.message ?: "unknown error")
+                markInitialSmsFailure(eventId, c.phone)
+                try { SmsRetryWorker.enqueue(this, eventId, c.phone, 0) } catch (_: Exception) {
+                    updateRecipientStatus(eventId, c.phone, "sentStatus", "Failed: retry scheduler unavailable")
+                }
+                results += "SMS submission failed for " + c.name + "; bounded retry queued if Android permits."
             }
         } else results += "SMS permission unavailable; no SMS attempted."
         val primary = contacts.firstOrNull { it.primary }
@@ -128,6 +131,31 @@ class MainActivity : ComponentActivity() {
             .put("result", result)
         history.put(event)
         while (history.length() > 100) history.remove(0)
+        prefs.edit().putString("event_history", history.toString()).apply()
+    }
+
+    private fun markInitialSmsFailure(eventId: String, phone: String) {
+        val prefs = getSharedPreferences("safety_local", Context.MODE_PRIVATE)
+        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        for (i in 0 until history.length()) {
+            val event = history.optJSONObject(i) ?: continue
+            if (event.optString("eventId") != eventId) continue
+            val parts = try {
+                @Suppress("DEPRECATION")
+                (getSystemService(SmsManager::class.java) ?: SmsManager.getDefault()).divideMessage(event.optString("message"))
+            } catch (_: Exception) { emptyList<String>() }
+            val recipients = event.optJSONArray("recipients") ?: JSONArray()
+            for (j in 0 until recipients.length()) {
+                val recipient = recipients.optJSONObject(j) ?: continue
+                if (recipient.optString("phone") == phone) {
+                    recipient.put("sentParts", JSONArray().also { a -> parts.indices.forEach { _ -> a.put("FAILED") } })
+                    recipient.put("sentStatus", "Failed: initial submission rejected; retry queued")
+                    break
+                }
+            }
+            event.put("recipients", recipients)
+            break
+        }
         prefs.edit().putString("event_history", history.toString()).apply()
     }
 
