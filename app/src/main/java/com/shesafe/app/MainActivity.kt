@@ -123,7 +123,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun saveEmergencyEvent(eventId: String, time: String, contacts: List<EmergencyContact>, message: String, result: String, recipients: List<JSONObject>) {
-        val prefs = getSharedPreferences("safety_local", Context.MODE_PRIVATE)
+        val prefs = SecureStorage.preferences(this)
         val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
         val event = JSONObject().put("eventId", eventId).put("time", time).put("message", message).put("contactCount", contacts.size)
             .put("contacts", JSONArray().also { array -> contacts.forEach { array.put(it.phone) } })
@@ -135,7 +135,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun markInitialSmsFailure(eventId: String, phone: String) {
-        val prefs = getSharedPreferences("safety_local", Context.MODE_PRIVATE)
+        val prefs = SecureStorage.preferences(this)
         val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
         for (i in 0 until history.length()) {
             val event = history.optJSONObject(i) ?: continue
@@ -160,7 +160,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun updateRecipientStatus(eventId: String, phone: String, field: String, status: String) {
-        val prefs = getSharedPreferences("safety_local", Context.MODE_PRIVATE)
+        val prefs = SecureStorage.preferences(this)
         val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
         for (i in 0 until history.length()) {
             val event = history.optJSONObject(i) ?: continue
@@ -180,7 +180,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun updateEmergencyEventResult(eventId: String, result: String) {
-        val prefs = getSharedPreferences("safety_local", Context.MODE_PRIVATE)
+        val prefs = SecureStorage.preferences(this)
         val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
         for (i in 0 until history.length()) {
             val event = history.optJSONObject(i) ?: continue
@@ -190,7 +190,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun readHistory(): List<EmergencyEvent> {
-        val raw = getSharedPreferences("safety_local", Context.MODE_PRIVATE).getString("event_history", "[]") ?: "[]"
+        val raw = SecureStorage.preferences(this).getString("event_history", "[]") ?: "[]"
         return try {
             val array = JSONArray(raw)
             (0 until array.length()).map { i ->
@@ -225,7 +225,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun readContacts(): List<EmergencyContact> {
-        val raw = getSharedPreferences("safety_local", Context.MODE_PRIVATE).getString("contacts", "[]") ?: "[]"
+        val raw = SecureStorage.preferences(this).getString("contacts", "[]") ?: "[]"
         return try {
             val a = JSONArray(raw)
             (0 until a.length()).map { i -> a.getJSONObject(i).let { EmergencyContact(it.getString("id"), it.getString("name"), it.getString("phone"), it.optBoolean("primary")) } }
@@ -235,7 +235,7 @@ class MainActivity : ComponentActivity() {
     private fun writeContacts(contacts: List<EmergencyContact>) {
         val a = JSONArray()
         contacts.forEach { a.put(JSONObject().put("id", it.id).put("name", it.name).put("phone", it.phone).put("primary", it.primary)) }
-        getSharedPreferences("safety_local", Context.MODE_PRIVATE).edit().putString("contacts", a.toString()).apply()
+        SecureStorage.preferences(this).edit().putString("contacts", a.toString()).apply()
     }
 }
 
@@ -253,7 +253,7 @@ class SmsStatusReceiver : BroadcastReceiver() {
         val callbackAttempt = intent.getIntExtra("retry_attempt", 0)
         val partKey = if (isDelivery) "deliveryParts" else "sentParts"
         val success = resultCode == android.app.Activity.RESULT_OK
-        val prefs = context.getSharedPreferences("safety_local", Context.MODE_PRIVATE)
+        val prefs = SecureStorage.preferences(context)
         val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
         var shouldRetry = false
         var retryNumber = callbackAttempt
@@ -300,7 +300,7 @@ class SmsStatusReceiver : BroadcastReceiver() {
 }
 
 private fun updateSmsRecipient(context: Context, eventId: String, phone: String, field: String, value: String) {
-    val prefs = context.getSharedPreferences("safety_local", Context.MODE_PRIVATE)
+    val prefs = SecureStorage.preferences(context)
     val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
     for (i in 0 until history.length()) {
         val event = history.optJSONObject(i) ?: continue
@@ -319,7 +319,7 @@ private fun updateSmsRecipient(context: Context, eventId: String, phone: String,
 private object SafetyHistoryStore {
     var events by mutableStateOf<List<EmergencyEvent>>(emptyList())
     fun refresh(context: Context) {
-        val raw = context.getSharedPreferences("safety_local", Context.MODE_PRIVATE).getString("event_history", "[]") ?: "[]"
+        val raw = SecureStorage.preferences(context).getString("event_history", "[]") ?: "[]"
         events = try {
             val array = JSONArray(raw)
             (0 until array.length()).map { i ->
