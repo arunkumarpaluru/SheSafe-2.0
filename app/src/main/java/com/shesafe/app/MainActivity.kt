@@ -90,11 +90,11 @@ class MainActivity : ComponentActivity() {
                     val base = eventId.hashCode() * 31 + c.phone.hashCode() * 7 + part * 2
                     val sent = Intent(this, SmsStatusReceiver::class.java).apply {
                         action = ACTION_SMS_SENT
-                        putExtra("event_id", eventId); putExtra("phone", c.phone); putExtra("name", c.name)
+                        putExtra("event_id", eventId); putExtra("phone", c.phone); putExtra("name", c.name); putExtra("part_index", part); putExtra("part_count", parts.size)
                     }
                     val delivered = Intent(this, SmsStatusReceiver::class.java).apply {
                         action = ACTION_SMS_DELIVERED
-                        putExtra("event_id", eventId); putExtra("phone", c.phone); putExtra("name", c.name)
+                        putExtra("event_id", eventId); putExtra("phone", c.phone); putExtra("name", c.name); putExtra("part_index", part); putExtra("part_count", parts.size)
                     }
                     val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     sentIntents += PendingIntent.getBroadcast(this, base, sent, flags)
@@ -140,7 +140,22 @@ class MainActivity : ComponentActivity() {
             val recipients = event.optJSONArray("recipients") ?: JSONArray()
             for (j in 0 until recipients.length()) {
                 val recipient = recipients.optJSONObject(j) ?: continue
-                if (recipient.optString("phone") == phone) { recipient.put(field, status); break }
+                if (recipient.optString("phone") == phone) {
+                    val partStatuses = recipient.optJSONArray(partKey) ?: JSONArray()
+                    while (partStatuses.length() < partCount) partStatuses.put("Pending")
+                    partStatuses.put(partIndex, if (success) "OK" else "FAILED")
+                    recipient.put(partKey, partStatuses)
+                    val values = (0 until partCount).map { partStatuses.optString(it, "Pending") }
+                    val aggregate = when {
+                        values.any { it == "FAILED" } && isDelivery -> "Delivery report unavailable for one or more message parts"
+                        values.any { it == "FAILED" } -> "Failed: one or more message parts"
+                        values.all { it == "OK" } && isDelivery -> "Delivered to recipient device (not human acknowledgment)"
+                        values.all { it == "OK" } -> "Sent to carrier"
+                        else -> "Pending: " + values.count { it == "OK" } + " of " + partCount + " parts confirmed"
+                    }
+                    recipient.put(if (isDelivery) "deliveryStatus" else "sentStatus", aggregate)
+                    break
+                }
             }
             event.put("recipients", recipients); break
         }
@@ -216,14 +231,12 @@ class SmsStatusReceiver : BroadcastReceiver() {
         val phone = intent.getStringExtra("phone") ?: return
         val prefs = context.getSharedPreferences("safety_local", Context.MODE_PRIVATE)
         val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-        val field = if (intent.action == ACTION_SMS_DELIVERED) "deliveryStatus" else "sentStatus"
-        val status = when {
-            intent.action == ACTION_SMS_SENT && resultCode == android.app.Activity.RESULT_OK -> "Sent to carrier"
-            intent.action == ACTION_SMS_SENT -> "Failed (result code " + resultCode + ")"
-            intent.action == ACTION_SMS_DELIVERED && resultCode == android.app.Activity.RESULT_OK -> "Delivered to recipient device (not human acknowledgment)"
-            intent.action == ACTION_SMS_DELIVERED -> "Delivery report unavailable (result code " + resultCode + ")"
-            else -> return
-        }
+        val isDelivery = intent.action == ACTION_SMS_DELIVERED
+        if (!isDelivery && intent.action != ACTION_SMS_SENT) return
+        val partIndex = intent.getIntExtra("part_index", 0)
+        val partCount = intent.getIntExtra("part_count", 1).coerceAtLeast(1)
+        val partKey = if (isDelivery) "deliveryParts" else "sentParts"
+        val success = resultCode == android.app.Activity.RESULT_OK
         for (i in 0 until history.length()) {
             val event = history.optJSONObject(i) ?: continue
             if (event.optString("eventId") != eventId) continue
