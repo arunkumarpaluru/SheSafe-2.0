@@ -477,7 +477,7 @@ private fun SafeJourneyCard() {
                             }
                         }
                     },
-                    enabled = minutes.toIntOrNull() in 1..1440,
+                    enabled = minutes.toIntOrNull()?.let { it in 1..1440 } == true,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Start journey check-in") }
             }
