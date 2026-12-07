@@ -40,7 +40,7 @@ import java.util.UUID
 private val ShePink = Color(0xFFE91E63)
 private val SheViolet = Color(0xFF673AB7)
 data class EmergencyContact(val id: String, val name: String, val phone: String, val primary: Boolean)
-data class EmergencyEvent(val id: String, val time: String, val result: String, val contactCount: Int)
+data class EmergencyEvent(val id: String, val time: String, val result: String, val contactCount: Int, val recipients: List<String>)
 
 class MainActivity : ComponentActivity() {
     private var pendingHelp: (() -> Unit)? = null
@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        SafetyHistoryStore.refresh(this)
         setContent { SheSafeTheme { SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory) } }
     }
 
@@ -161,7 +162,7 @@ class MainActivity : ComponentActivity() {
             val array = JSONArray(raw)
             (0 until array.length()).map { i ->
                 val item = array.getJSONObject(i)
-                EmergencyEvent(item.optString("eventId", "Unknown event"), item.optString("time", "Unknown time"), item.optString("result", "No result recorded"), item.optInt("contactCount", 0))
+                EmergencyEvent(item.optString("eventId", "Unknown event"), item.optString("time", "Unknown time"), item.optString("result", "No result recorded"), item.optInt("contactCount", 0), (0 until (item.optJSONArray("recipients")?.length() ?: 0)).map { j -> item.optJSONArray("recipients")!!.optJSONObject(j)?.let { it.optString("name") + ": SMS " + it.optString("sentStatus", "Pending") + "; delivery " + it.optString("deliveryStatus", "Awaiting report") } ?: "Recipient status unavailable" })
             }.reversed()
         } catch (_: Exception) { emptyList() }
     }
@@ -234,6 +235,23 @@ class SmsStatusReceiver : BroadcastReceiver() {
             break
         }
         prefs.edit().putString("event_history", history.toString()).apply()
+        SafetyHistoryStore.refresh(context)
+    }
+}
+
+private object SafetyHistoryStore {
+    var events by mutableStateOf<List<EmergencyEvent>>(emptyList())
+    fun refresh(context: Context) {
+        val raw = context.getSharedPreferences("safety_local", Context.MODE_PRIVATE).getString("event_history", "[]") ?: "[]"
+        events = try {
+            val array = JSONArray(raw)
+            (0 until array.length()).map { i ->
+                val item = array.getJSONObject(i)
+                val recipients = item.optJSONArray("recipients")
+                EmergencyEvent(item.optString("eventId", "Unknown event"), item.optString("time", "Unknown time"), item.optString("result", "No result recorded"), item.optInt("contactCount", 0),
+                    (0 until (recipients?.length() ?: 0)).map { j -> recipients?.optJSONObject(j)?.let { it.optString("name") + ": SMS " + it.optString("sentStatus", "Pending") + "; delivery " + it.optString("deliveryStatus", "Awaiting report") } ?: "Recipient status unavailable" })
+            }.reversed()
+        } catch (_: Exception) { emptyList() }
     }
 }
 
@@ -256,7 +274,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     var phone by remember { mutableStateOf("") }
     var result by remember { mutableStateOf(SafetyResultStore.lastResult) }
     var confirm by remember { mutableStateOf(false) }
-    var history by remember { mutableStateOf(loadHistory()) }
+    val history = SafetyHistoryStore.events
     fun persist(list: List<EmergencyContact>) { contacts = list; save(list) }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -316,6 +334,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         Text("Event ID: " + event.id, style = MaterialTheme.typography.bodySmall)
                         Text("Contacts: " + event.contactCount)
                         Text(event.result, style = MaterialTheme.typography.bodySmall)
+                        event.recipients.forEach { recipient -> Text(recipient, style = MaterialTheme.typography.bodySmall) }
                     }
                 }
             }
@@ -331,7 +350,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
         onDismissRequest = { confirm = false },
         title = { Text("Send emergency alert?") },
         text = { Text("This attempts carrier SMS to every saved contact and calls your primary contact. Use test numbers only until fully tested.") },
-        confirmButton = { TextButton(onClick = { confirm = false; onHelp(contacts); result = SafetyResultStore.lastResult; history = loadHistory() }) { Text("Continue") } },
+        confirmButton = { TextButton(onClick = { confirm = false; onHelp(contacts); result = SafetyResultStore.lastResult; SafetyHistoryStore.refresh(androidx.compose.ui.platform.LocalContext.current) }) { Text("Continue") } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } }
     )
     LaunchedEffect(SafetyResultStore.lastResult) { result = SafetyResultStore.lastResult }
