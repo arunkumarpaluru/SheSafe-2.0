@@ -14,6 +14,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -30,6 +32,18 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
     var reply by remember { mutableStateOf("I am here with you. Are you somewhere you feel safe?") }
     var status by remember { mutableStateOf("Voice runs only while this screen is open.") }
     var recognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
+    val languages = listOf(
+        "English" to "en-IN", "Assamese" to "as-IN", "Bengali" to "bn-IN", "Bodo" to "brx-IN",
+        "Dogri" to "doi-IN", "Gujarati" to "gu-IN", "Hindi" to "hi-IN", "Kannada" to "kn-IN",
+        "Kashmiri" to "ks-IN", "Konkani" to "kok-IN", "Maithili" to "mai-IN", "Malayalam" to "ml-IN",
+        "Manipuri (Meitei)" to "mni-IN", "Marathi" to "mr-IN", "Nepali" to "ne-IN", "Odia" to "or-IN",
+        "Punjabi" to "pa-IN", "Sanskrit" to "sa-IN", "Santali" to "sat-IN", "Sindhi" to "sd-IN",
+        "Tamil" to "ta-IN", "Telugu" to "te-IN", "Urdu" to "ur-IN"
+    )
+    val prefs = remember { context.getSharedPreferences("voice_companion", android.content.Context.MODE_PRIVATE) }
+    var selectedLanguage by remember { mutableStateOf(prefs.getString("language", "en-IN") ?: "en-IN") }
+    var languageMenu by remember { mutableStateOf(false) }
+    val selectedLanguageName = languages.firstOrNull { it.second == selectedLanguage }?.first ?: "English"
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
 
     fun respond(input: String): String {
@@ -72,7 +86,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
     DisposableEffect(Unit) {
         val engine = TextToSpeech(context) { result ->
             if (result == TextToSpeech.SUCCESS) {
-                tts?.language = Locale.getDefault()
+                val ttsLocale = Locale.forLanguageTag(selectedLanguage)\n            val availability = tts?.setLanguage(ttsLocale) ?: TextToSpeech.LANG_NOT_SUPPORTED\n            if (availability < TextToSpeech.LANG_AVAILABLE) status = "Text-to-speech voice unavailable for $selectedLanguageName on this device."
             }
         }
         tts = engine
@@ -123,7 +137,33 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("SheSafe Voice Companion", style = MaterialTheme.typography.titleLarge)
-            Text("A private, on-device guided safety check-in. This version uses Android speech recognition and preset safety responses; it is not a generative AI model or a real human caller.", style = MaterialTheme.typography.bodySmall)
+            Text("A private guided safety check-in. This version uses Android speech recognition and preset safety responses; it is not a generative AI model or a real human caller.", style = MaterialTheme.typography.bodySmall)
+            Text("Voice language", style = MaterialTheme.typography.titleSmall)
+            Box {
+                OutlinedButton(onClick = { languageMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(selectedLanguageName + "  ·  " + selectedLanguage, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                DropdownMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
+                    languages.forEach { (label, tag) ->
+                        DropdownMenuItem(
+                            text = { Text(label) },
+                            onClick = {
+                                selectedLanguage = tag
+                                prefs.edit().putString("language", tag).apply()
+                                val locale = Locale.forLanguageTag(tag)
+                                val ttsResult = tts?.setLanguage(locale) ?: TextToSpeech.LANG_NOT_SUPPORTED
+                                status = if (ttsResult >= TextToSpeech.LANG_AVAILABLE) {
+                                    "Selected $label. Speech recognition still depends on the phone's installed offline language model."
+                                } else {
+                                    "Selected $label for recognition. This phone has no matching text-to-speech voice installed."
+                                }
+                                languageMenu = false
+                            }
+                        )
+                    }
+                }
+            }
+            Text("Language selection requests this locale from Android. Recognition and speech output are available only if the device has a compatible language pack/voice installed.", style = MaterialTheme.typography.labelSmall)
             Text("You said: $transcript", style = MaterialTheme.typography.bodyMedium)
             Text("Companion: $reply", style = MaterialTheme.typography.bodyMedium)
             Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
