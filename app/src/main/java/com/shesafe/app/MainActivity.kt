@@ -367,6 +367,9 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 Text("Attempts SMS to every contact and calls the primary only.", style = MaterialTheme.typography.bodySmall)
             }
             item {
+                SafetyReadinessCard(SafetyReadiness.inspect(appContext, contacts.size))
+            }
+            item {
                 HorizontalDivider()
                 Text("Emergency contacts (${contacts.size}/5)", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 OutlinedTextField(name, { name = it }, label = { Text("Contact name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
