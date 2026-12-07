@@ -218,43 +218,74 @@ class SmsStatusReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val eventId = intent.getStringExtra("event_id") ?: return
         val phone = intent.getStringExtra("phone") ?: return
-        val prefs = context.getSharedPreferences("safety_local", Context.MODE_PRIVATE)
-        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
         val isDelivery = intent.action == ACTION_SMS_DELIVERED
         if (!isDelivery && intent.action != ACTION_SMS_SENT) return
         val partIndex = intent.getIntExtra("part_index", 0)
         val partCount = intent.getIntExtra("part_count", 1).coerceAtLeast(1)
+        val callbackAttempt = intent.getIntExtra("retry_attempt", 0)
         val partKey = if (isDelivery) "deliveryParts" else "sentParts"
         val success = resultCode == android.app.Activity.RESULT_OK
+        val prefs = context.getSharedPreferences("safety_local", Context.MODE_PRIVATE)
+        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        var shouldRetry = false
+        var retryNumber = callbackAttempt
         for (i in 0 until history.length()) {
             val event = history.optJSONObject(i) ?: continue
             if (event.optString("eventId") != eventId) continue
             val recipients = event.optJSONArray("recipients") ?: JSONArray()
             for (j in 0 until recipients.length()) {
                 val recipient = recipients.optJSONObject(j) ?: continue
-                if (recipient.optString("phone") == phone) {
-                    val partStatuses = recipient.optJSONArray(partKey) ?: JSONArray()
-                    while (partStatuses.length() < partCount) partStatuses.put("Pending")
-                    partStatuses.put(partIndex, if (success) "OK" else "FAILED")
-                    recipient.put(partKey, partStatuses)
-                    val values = (0 until partCount).map { partStatuses.optString(it, "Pending") }
-                    val aggregate = when {
-                        values.any { it == "FAILED" } && isDelivery -> "Delivery report unavailable for one or more message parts"
-                        values.any { it == "FAILED" } -> "Failed: one or more message parts"
-                        values.all { it == "OK" } && isDelivery -> "Delivered to recipient device (not human acknowledgment)"
-                        values.all { it == "OK" } -> "Sent to carrier"
-                        else -> "Pending: " + values.count { it == "OK" } + " of " + partCount + " parts confirmed"
-                    }
-                    recipient.put(if (isDelivery) "deliveryStatus" else "sentStatus", aggregate)
-                    break
+                if (recipient.optString("phone") != phone) continue
+                val currentAttempt = recipient.optInt("retryCount", 0)
+                if (!isDelivery && callbackAttempt < currentAttempt) break
+                val partStatuses = recipient.optJSONArray(partKey) ?: JSONArray()
+                while (partStatuses.length() < partCount) partStatuses.put("Pending")
+                if (partIndex in 0 until partCount) partStatuses.put(partIndex, if (success) "OK" else "FAILED")
+                recipient.put(partKey, partStatuses)
+                val values = (0 until partCount).map { partStatuses.optString(it, "Pending") }
+                val aggregate = when {
+                    values.all { it == "OK" } && isDelivery -> "Delivered to recipient device (not human acknowledgment)"
+                    values.all { it == "OK" } -> "Sent to carrier"
+                    values.any { it == "FAILED" } && isDelivery -> "Delivery report unavailable for one or more parts"
+                    values.any { it == "FAILED" } -> "Failed: one or more SMS parts"
+                    else -> "Pending: " + values.count { it == "OK" } + " of " + partCount + " parts confirmed"
                 }
+                recipient.put(if (isDelivery) "deliveryStatus" else "sentStatus", aggregate)
+                if (!isDelivery && !success && currentAttempt < SmsRetryWorker.MAX_RETRIES) {
+                    shouldRetry = true
+                    retryNumber = currentAttempt
+                }
+                break
             }
             event.put("recipients", recipients)
             break
         }
         prefs.edit().putString("event_history", history.toString()).apply()
+        if (shouldRetry) {
+            try { SmsRetryWorker.enqueue(context, eventId, phone, retryNumber) }
+            catch (_: Exception) {
+                updateSmsRecipient(context, eventId, phone, "sentStatus", "Failed: retry scheduler unavailable")
+            }
+        }
         SafetyHistoryStore.refresh(context)
     }
+}
+
+private fun updateSmsRecipient(context: Context, eventId: String, phone: String, field: String, value: String) {
+    val prefs = context.getSharedPreferences("safety_local", Context.MODE_PRIVATE)
+    val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+    for (i in 0 until history.length()) {
+        val event = history.optJSONObject(i) ?: continue
+        if (event.optString("eventId") != eventId) continue
+        val recipients = event.optJSONArray("recipients") ?: JSONArray()
+        for (j in 0 until recipients.length()) {
+            val recipient = recipients.optJSONObject(j) ?: continue
+            if (recipient.optString("phone") == phone) { recipient.put(field, value); break }
+        }
+        event.put("recipients", recipients)
+        break
+    }
+    prefs.edit().putString("event_history", history.toString()).apply()
 }
 
 private object SafetyHistoryStore {
