@@ -235,7 +235,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             .put("result", result)
         history.put(event)
         while (history.length() > 100) history.remove(0)
-        prefs.edit().putString("event_history", history.toString()).apply()
+        prefs.edit().putString("event_history", history.toString()).commit()
     }
 
     private fun markInitialSmsFailure(eventId: String, phone: String) {
@@ -260,7 +260,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             event.put("recipients", recipients)
             break
         }
-        prefs.edit().putString("event_history", history.toString()).apply()
+        prefs.edit().putString("event_history", history.toString()).commit()
     }
 
     private fun updateRecipientStatus(eventId: String, phone: String, field: String, status: String) {
@@ -280,7 +280,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             event.put("recipients", recipients)
             break
         }
-        prefs.edit().putString("event_history", history.toString()).apply()
+        prefs.edit().putString("event_history", history.toString()).commit()
     }
 
     private fun updateEmergencyEventResult(eventId: String, result: String) {
@@ -290,7 +290,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             val event = history.optJSONObject(i) ?: continue
             if (event.optString("eventId") == eventId) { event.put("result", result); break }
         }
-        prefs.edit().putString("event_history", history.toString()).apply()
+        prefs.edit().putString("event_history", history.toString()).commit()
     }
 
     private fun readHistory(): List<EmergencyEvent> {
@@ -398,7 +398,7 @@ class SmsStatusReceiver : BroadcastReceiver() {
             event.put("recipients", recipients)
             break
         }
-        prefs.edit().putString("event_history", history.toString()).apply()
+        prefs.edit().putString("event_history", history.toString()).commit()
         if (shouldRetry) {
             try { SmsRetryWorker.enqueue(context, eventId, phone, retryNumber) }
             catch (_: Exception) {
@@ -423,7 +423,7 @@ private fun updateSmsRecipient(context: Context, eventId: String, phone: String,
         event.put("recipients", recipients)
         break
     }
-    prefs.edit().putString("event_history", history.toString()).apply()
+    prefs.edit().putString("event_history", history.toString()).commit()
 }
 
 private object SafetyHistoryStore {
