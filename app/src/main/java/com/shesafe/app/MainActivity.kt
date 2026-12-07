@@ -239,7 +239,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private const val ACTION_SMS_SENT = "com.shesafe.app.SMS_SENT"
+internal const val ACTION_SMS_SENT = "com.shesafe.app.SMS_SENT"
 private const val ACTION_SMS_DELIVERED = "com.shesafe.app.SMS_DELIVERED"
 
 class SmsStatusReceiver : BroadcastReceiver() {
