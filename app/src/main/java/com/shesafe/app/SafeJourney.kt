@@ -17,22 +17,24 @@ import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
 
 object SafeJourneyStore {
-    private const val PREFS = "safe_journey"
+    private const val ACTIVE_KEY = "journey_active"
+    private const val DESTINATION_KEY = "journey_destination"
+    private const val ETA_KEY = "journey_eta"
     private const val WORK_NAME = "shesafe-safe-journey-checkin"
 
     fun active(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("active", false)
+        SecureStorage.preferences(context).getBoolean(ACTIVE_KEY, false)
 
     fun destination(context: Context): String =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("destination", "") ?: ""
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(DESTINATION_KEY, "") ?: ""
 
     fun eta(context: Context): Long =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("eta", 0L)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(ETA_KEY, 0L)
 
     fun start(context: Context, destination: String, minutes: Int) {
         val due = System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(minutes.toLong())
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putBoolean("active", true).putString("destination", destination.trim()).putLong("eta", due).apply()
+            .putBoolean(ACTIVE_KEY, true).putString(DESTINATION_KEY, destination.trim()).putLong(ETA_KEY, due).apply()
         val request = OneTimeWorkRequestBuilder<JourneyCheckInWorker>()
             .setInputData(Data.Builder().putString("destination", destination.trim()).build())
             .setInitialDelay(minutes.toLong(), TimeUnit.MINUTES)
@@ -41,16 +43,16 @@ object SafeJourneyStore {
     }
 
     fun checkIn(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("active", false).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ACTIVE_KEY, false).apply()
         WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
     }
 }
 
 class JourneyCheckInWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
-        val prefs = applicationContext.getSharedPreferences("safe_journey", Context.MODE_PRIVATE)
+        val prefs = SecureStorage.preferences(applicationContext)
         if (!prefs.getBoolean("active", false)) return Result.success()
-        val destination = inputData.getString("destination") ?: prefs.getString("destination", "your destination").orEmpty()
+        val destination = inputData.getString("destination") ?: prefs.getString(DESTINATION_KEY, "your destination").orEmpty()
         val channelId = "safe_journey_checkin"
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
