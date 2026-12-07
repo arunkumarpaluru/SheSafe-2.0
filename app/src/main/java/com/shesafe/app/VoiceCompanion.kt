@@ -86,7 +86,9 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
     DisposableEffect(Unit) {
         val engine = TextToSpeech(context) { result ->
             if (result == TextToSpeech.SUCCESS) {
-                val ttsLocale = Locale.forLanguageTag(selectedLanguage)\n            val availability = tts?.setLanguage(ttsLocale) ?: TextToSpeech.LANG_NOT_SUPPORTED\n            if (availability < TextToSpeech.LANG_AVAILABLE) status = "Text-to-speech voice unavailable for $selectedLanguageName on this device."
+                val ttsLocale = Locale.forLanguageTag(selectedLanguage)
+                val availability = tts?.setLanguage(ttsLocale) ?: TextToSpeech.LANG_NOT_SUPPORTED
+                if (availability < TextToSpeech.LANG_AVAILABLE) status = "Text-to-speech voice unavailable for $selectedLanguageName on this device."
             }
         }
         tts = engine
