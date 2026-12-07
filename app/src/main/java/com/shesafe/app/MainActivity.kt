@@ -435,97 +435,279 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     var confirm by remember { mutableStateOf(false) }
     var contactsExpanded by remember { mutableStateOf(true) }
     var historyExpanded by remember { mutableStateOf(false) }
+    var selectedTab by remember { mutableIntStateOf(0) }
     val history = SafetyHistoryStore.events
     val appContext = androidx.compose.ui.platform.LocalContext.current
     fun persist(list: List<EmergencyContact>) { contacts = list; save(list) }
-    Surface(Modifier.fillMaxSize(), color = Color(0xFFFFF7FA)) {
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+
+    val pageBg = Color(0xFFFFF5F8)
+    val ink = Color(0xFF351326)
+    val muted = Color(0xFF896779)
+    val pink = Color(0xFFE91E63)
+    val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
+
+    Scaffold(
+        containerColor = pageBg,
+        bottomBar = {
+            NavigationBar(containerColor = Color.White, tonalElevation = 10.dp) {
+                listOf("Home", "Journey", "SOS", "History", "Profile").forEachIndexed { index, label ->
+                    val icon = when (index) {
+                        0 -> "⌂"
+                        1 -> "⌖"
+                        2 -> "♥"
+                        3 -> "◷"
+                        else -> "♙"
+                    }
+                    NavigationBarItem(
+                        selected = selectedTab == index,
+                        onClick = { selectedTab = index },
+                        icon = { Text(icon, fontSize = if (index == 2) 22.sp else 20.sp, fontWeight = FontWeight.Bold) },
+                        label = { Text(label, fontSize = 10.sp) },
+                        colors = NavigationBarItemDefaults.colors(selectedIconColor = pink, selectedTextColor = pink, indicatorColor = Color(0xFFFFE0EB))
+                    )
+                }
+            }
+        }
+    ) { padding ->
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(top = 14.dp, bottom = 22.dp)
+        ) {
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("SheSafe", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF311329))
-                        Text("YOUR PERSONAL SAFETY SPACE", fontSize = 10.sp, letterSpacing = 1.4.sp, color = Color(0xFF8B657D))
+                    Surface(shape = CircleShape, color = Color(0xFFFFD7E5), modifier = Modifier.size(46.dp)) {
+                        Box(contentAlignment = Alignment.Center) { Text("🛡", fontSize = 25.sp) }
                     }
-                    Surface(shape = CircleShape, color = Color(0xFFFCE4EC)) { Text("♥", Modifier.padding(horizontal = 14.dp, vertical = 9.dp), color = ShePink, fontSize = 20.sp) }
-                }
-            }
-            item {
-                Card(Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE7EF))) {
-                    Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Your safety comes first", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color(0xFF4A1831))
-                        Button(onClick = { confirm = true }, modifier = Modifier.size(142.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = ShePink)) { Text("HELP", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = Color.White) }
-                        Text("Alert all trusted contacts and call your primary contact.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF75485F))
-                        Text("Shake 3 times while the app is open to trigger SOS.", style = MaterialTheme.typography.labelSmall, color = Color(0xFF9B536D))
+                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                        Text("SheSafe 2.0", fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, color = ink)
+                        Text("YOUR PERSONAL SAFETY COMPANION", fontSize = 9.sp, letterSpacing = 1.1.sp, color = muted)
+                    }
+                    Surface(shape = CircleShape, color = Color.White) {
+                        Text("♡", Modifier.padding(horizontal = 13.dp, vertical = 7.dp), color = pink, fontSize = 25.sp)
                     }
                 }
             }
-            item { Card(Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                Column(Modifier.padding(12.dp)) { SafetyReadinessCard(SafetyReadiness.inspect(appContext, contacts.size)) }
-            } }
-            item {
-                Card(Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) { Text("Trusted contacts", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color(0xFF311329)); Text(contacts.size.toString() + " of 5 saved", style = MaterialTheme.typography.bodySmall, color = Color(0xFF8B657D)) }
-                            TextButton(onClick = { contactsExpanded = !contactsExpanded }) { Text(if (contactsExpanded) "Hide" else "Manage") }
-                        }
-                        if (contactsExpanded) {
-                            contacts.forEach { c ->
-                                Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp), color = Color(0xFFFFF5F8)) {
-                                    Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Surface(shape = CircleShape, color = Color(0xFFFCE4EC)) { Text(c.name.take(1).uppercase(), Modifier.padding(10.dp), color = ShePink, fontWeight = FontWeight.Bold) }
-                                        Column(Modifier.weight(1f).padding(start = 10.dp)) { Text(c.name, fontWeight = FontWeight.SemiBold); Text(c.phone, style = MaterialTheme.typography.bodySmall); if (c.primary) Text("PRIMARY", fontSize = 9.sp, color = ShePink, fontWeight = FontWeight.Bold) }
-                                        if (!c.primary) TextButton(onClick = { persist(contacts.map { it.copy(primary = it.id == c.id) }) }) { Text("Primary") }
-                                        TextButton(onClick = { val left = contacts.filterNot { it.id == c.id }; persist(if (left.isNotEmpty() && left.none { it.primary }) left.mapIndexed { i, v -> v.copy(primary = i == 0) } else left) }) { Text("Remove") }
+
+            if (selectedTab == 0 || selectedTab == 2) {
+                item {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE3ED))) {
+                        Box(Modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 18.dp), contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(if (selectedTab == 2) "Emergency SOS" else "Your safety comes first", color = ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                                Button(
+                                    onClick = { confirm = true },
+                                    modifier = Modifier.size(if (selectedTab == 2) 176.dp else 154.dp),
+                                    shape = CircleShape,
+                                    colors = ButtonDefaults.buttonColors(containerColor = pink),
+                                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp)
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("☎", fontSize = 28.sp, color = Color.White)
+                                        Text("HELP", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                                        Text("SOS", fontSize = 16.sp, color = Color.White)
                                     }
                                 }
+                                Text("Sends an emergency SMS to your saved contacts and calls your primary contact.", style = MaterialTheme.typography.bodySmall, color = muted)
+                                Text("Shake trigger works while the app is open.", style = MaterialTheme.typography.labelSmall, color = muted)
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (selectedTab == 0) {
+                item {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Safety services", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
+                                Text("DEVICE STATUS", fontSize = 9.sp, color = muted, fontWeight = FontWeight.Bold)
+                            }
+                            SafetyReadinessCard(SafetyReadiness.inspect(appContext, contacts.size))
+                        }
+                    }
+                }
+                item {
+                    Text("Your safety tools", modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            FeatureTile("⌖", "Safe Journey", "Check-in timer", Modifier.weight(1f)) { selectedTab = 1 }
+                            FeatureTile("♥", "Medical ID", "Health details", Modifier.weight(1f)) { selectedTab = 4 }
+                            FeatureTile("♧", "Trusted Contacts", contacts.size.toString() + " saved", Modifier.weight(1f)) { selectedTab = 2 }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            FeatureTile("✦", "Safety Tools", "Alarm & torch", Modifier.weight(1f)) { selectedTab = 4 }
+                            FeatureTile("◉", "AI Companion", "Coming soon", Modifier.weight(1f), enabled = false) { }
+                            FeatureTile("⚙", "Permissions", "Device access", Modifier.weight(1f)) { selectedTab = 4 }
+                        }
+                    }
+                }
+                item {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color(0xFFF0FAF2))) {
+                        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("✓", color = Color(0xFF16833C), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                                Text("Readiness check", fontWeight = FontWeight.Bold, color = Color(0xFF176B35))
+                                Text("Review permissions and emergency contacts before you need them.", color = Color(0xFF477454), style = MaterialTheme.typography.bodySmall)
+                            }
+                            TextButton(onClick = { selectedTab = 4 }) { Text("Review") }
+                        }
+                    }
+                }
+                item { SafetyToolsCard() }
+                item {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Trusted contacts", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
+                                    Text(contacts.size.toString() + " of 5 saved", color = muted, style = MaterialTheme.typography.bodySmall)
+                                }
+                                TextButton(onClick = { selectedTab = 2 }) { Text("Manage") }
+                            }
+                            if (contacts.isEmpty()) Text("Add someone you trust so they can receive an emergency alert.", color = muted, style = MaterialTheme.typography.bodySmall)
+                            else contacts.forEach { c -> Text((if (c.primary) "★  " else "•  ") + c.name + "  ·  " + c.phone, color = ink) }
+                        }
+                    }
+                }
+            }
+
+            if (selectedTab == 1) {
+                item { PageHeading("Safe Journey", "Set an arrival check-in reminder.") }
+                item { SafeJourneyCard() }
+            }
+
+            if (selectedTab == 2) {
+                item { PageHeading("Trusted contacts", "Add up to five people. Choose exactly one primary contact for the emergency call.") }
+                item {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            contacts.forEach { c ->
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(c.name, fontWeight = FontWeight.Bold, color = ink)
+                                        Text(c.phone, style = MaterialTheme.typography.bodySmall, color = muted)
+                                        if (c.primary) Text("PRIMARY CONTACT", color = pink, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    if (!c.primary) TextButton(onClick = { persist(contacts.map { it.copy(primary = it.id == c.id) }) }) { Text("Make primary") }
+                                    TextButton(onClick = {
+                                        val left = contacts.filterNot { it.id == c.id }
+                                        persist(if (left.isNotEmpty() && left.none { it.primary }) left.mapIndexed { i, v -> v.copy(primary = i == 0) } else left)
+                                    }) { Text("Remove") }
+                                }
+                                HorizontalDivider(color = Color(0xFFF4DCE6))
                             }
                             if (contacts.size < 5) {
-                                OutlinedTextField(name, { name = it }, label = { Text("Contact name") }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
-                                OutlinedTextField(phone, { phone = it }, label = { Text("Phone with country code") }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
-                                Button(onClick = { val p = phone.trim().replace(" ", ""); if (name.isNotBlank() && p.matches(Regex("^\\+?[0-9]{7,15}$"))) { persist(contacts + EmergencyContact(UUID.randomUUID().toString(), name.trim(), p, contacts.isEmpty())); name = ""; phone = "" } }, enabled = name.isNotBlank() && phone.trim().replace(" ", "").matches(Regex("^\\+?[0-9]{7,15}$")), modifier = Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) { Text("＋  Add trusted contact") }
+                                OutlinedTextField(name, { name = it }, label = { Text("Contact name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(phone, { phone = it }, label = { Text("Phone with country code") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                Button(
+                                    onClick = {
+                                        val p = phone.trim().replace(" ", "")
+                                        if (name.isNotBlank() && p.matches(Regex("^\\+?[0-9]{7,15}$"))) {
+                                            persist(contacts + EmergencyContact(UUID.randomUUID().toString(), name.trim(), p, contacts.isEmpty()))
+                                            name = ""; phone = ""
+                                        }
+                                    },
+                                    enabled = name.isNotBlank() && phone.trim().replace(" ", "").matches(Regex("^\\+?[0-9]{7,15}$")),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = ButtonDefaults.buttonColors(containerColor = pink)
+                                ) { Text("＋  Add trusted contact") }
+                            } else Text("You have reached the five-contact limit.", color = muted)
+                        }
+                    }
+                }
+                item { Text("Emergency SMS is sent to all saved contacts. The phone call is placed only to the primary contact.", color = muted, style = MaterialTheme.typography.bodySmall) }
+            }
+
+            if (selectedTab == 3) {
+                item { PageHeading("Emergency history", "Review previous SOS events and carrier status reports.") }
+                item {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(history.size.toString() + " recorded events", color = muted)
+                            if (history.isEmpty()) Text("No emergency events recorded yet.", color = muted)
+                            history.forEach { event ->
+                                HorizontalDivider(color = Color(0xFFF4DCE6))
+                                Text(event.time, fontWeight = FontWeight.Bold, color = ink)
+                                Text("Event ID: " + event.id, style = MaterialTheme.typography.labelSmall, color = muted)
+                                Text("Contacts: " + event.contactCount)
+                                Text(event.result, style = MaterialTheme.typography.bodySmall)
+                                event.recipients.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
                             }
+                            Text("Carrier delivery reports do not confirm that a person read the message.", style = MaterialTheme.typography.bodySmall, color = muted)
                         }
                     }
                 }
             }
-            item {
-                Card(Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Permission center", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color(0xFF311329))
-                        Text("Permission status • refreshes after Android permission dialogs", style = MaterialTheme.typography.bodySmall, color = Color(0xFF8B657D))
-                        val refreshMarker = permissionRevision
-                        val permissionChecks = listOf("SMS" to Manifest.permission.SEND_SMS, "Phone calls" to Manifest.permission.CALL_PHONE, "Precise location" to Manifest.permission.ACCESS_FINE_LOCATION, "Microphone" to Manifest.permission.RECORD_AUDIO, "Camera" to Manifest.permission.CAMERA, "Motion detection" to Manifest.permission.ACTIVITY_RECOGNITION) + (if (android.os.Build.VERSION.SDK_INT >= 33) listOf("Notifications" to Manifest.permission.POST_NOTIFICATIONS) else emptyList()) + (if (android.os.Build.VERSION.SDK_INT >= 31) listOf("Bluetooth" to Manifest.permission.BLUETOOTH_CONNECT) else emptyList())
-                        permissionChecks.forEach { (label, permission) ->
-                            val granted = ContextCompat.checkSelfPermission(appContext, permission) == PackageManager.PERMISSION_GRANTED
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(label, style = MaterialTheme.typography.bodyMedium); Text(if (granted) "Granted" else "Not granted", style = MaterialTheme.typography.labelMedium, color = if (granted) Color(0xFF27834A) else Color(0xFF9B536D)) }
-                        }
-                        Button(onClick = onRequestPermissions, modifier = Modifier.fillMaxWidth()) { Text("Request feature permissions") }
-                        OutlinedButton(onClick = onRequestBackgroundLocation, modifier = Modifier.fillMaxWidth()) { Text("Set up background location") }
-                        Text("Microphone, camera, motion and Bluetooth access are optional and used only when their features are enabled. Some special access must be enabled in Android Settings.", style = MaterialTheme.typography.labelSmall, color = Color(0xFF8B657D))
-                    }
-                }
-            }
-            item { SafetyToolsCard() }
-            item { SafeJourneyCard() }
-            item { MedicalIdCard() }
-            item {
-                Card(Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("Emergency history", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold); Text(history.size.toString() + " recorded events", style = MaterialTheme.typography.bodySmall, color = Color(0xFF8B657D)) }; TextButton(onClick = { historyExpanded = !historyExpanded }) { Text(if (historyExpanded) "Hide" else "View") } }
-                        if (historyExpanded) {
-                            if (history.isEmpty()) Text("No emergency events yet.")
-                            history.forEach { event -> HorizontalDivider(); Text(event.time, fontWeight = FontWeight.SemiBold); Text("Event ID: " + event.id, style = MaterialTheme.typography.labelSmall); Text("Contacts: " + event.contactCount); Text(event.result, style = MaterialTheme.typography.bodySmall); event.recipients.forEach { Text(it, style = MaterialTheme.typography.bodySmall) } }
-                            Text("Carrier delivery reports do not confirm that a person read the message.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF8B657D))
+
+            if (selectedTab == 4) {
+                item { PageHeading("Profile & settings", "Manage device permissions, medical details and safety tools.") }
+                item {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Permission center", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
+                            Text("Android controls these permissions. SheSafe cannot grant them automatically.", style = MaterialTheme.typography.bodySmall, color = muted)
+                            val permissionChecks = listOf("SMS" to Manifest.permission.SEND_SMS, "Phone calls" to Manifest.permission.CALL_PHONE, "Precise location" to Manifest.permission.ACCESS_FINE_LOCATION, "Microphone" to Manifest.permission.RECORD_AUDIO, "Camera" to Manifest.permission.CAMERA, "Motion detection" to Manifest.permission.ACTIVITY_RECOGNITION) +
+                                (if (android.os.Build.VERSION.SDK_INT >= 33) listOf("Notifications" to Manifest.permission.POST_NOTIFICATIONS) else emptyList()) +
+                                (if (android.os.Build.VERSION.SDK_INT >= 31) listOf("Bluetooth" to Manifest.permission.BLUETOOTH_CONNECT) else emptyList())
+                            permissionChecks.forEach { (label, permission) ->
+                                val granted = ContextCompat.checkSelfPermission(appContext, permission) == PackageManager.PERMISSION_GRANTED
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(label, color = ink)
+                                    Text(if (granted) "Granted" else "Not granted", color = if (granted) Color(0xFF16833C) else Color(0xFFD34A62), style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
+                            Button(onClick = onRequestPermissions, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = pink)) { Text("Request feature permissions") }
+                            OutlinedButton(onClick = onRequestBackgroundLocation, modifier = Modifier.fillMaxWidth()) { Text("Set up background location") }
                         }
                     }
                 }
+                item { MedicalIdCard() }
+                item { SafetyToolsCard() }
+                item {
+                    Text("Language selection and multilingual voice features are not included in this build yet.", color = muted, style = MaterialTheme.typography.bodySmall)
+                }
             }
-            item { Text(result, style = MaterialTheme.typography.bodySmall, color = Color(0xFF8B657D), modifier = Modifier.fillMaxWidth()); Text("SheSafe 2.0 • Offline-first safety tools", style = MaterialTheme.typography.labelSmall, color = Color(0xFFB18A9C)) }
+            item { Text("SheSafe 2.0  •  Your safety comes first", color = muted, style = MaterialTheme.typography.labelSmall) }
         }
     }
-    if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Send emergency alert?") }, text = { Text("This attempts carrier SMS to every saved contact and calls your primary contact. Use test numbers only until fully tested.") }, confirmButton = { TextButton(onClick = { confirm = false; onHelp(contacts); result = SafetyResultStore.lastResult; SafetyHistoryStore.refresh(appContext) }) { Text("Continue") } }, dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } })
-    LaunchedEffect(SafetyResultStore.lastResult) { result = SafetyResultStore.lastResult }
+
+    if (confirm) AlertDialog(
+        onDismissRequest = { confirm = false },
+        title = { Text("Send emergency alert?") },
+        text = { Text("This attempts carrier SMS to every saved contact and calls your primary contact. Use test numbers only until fully tested.") },
+        confirmButton = { TextButton(onClick = { confirm = false; onHelp(contacts); result = SafetyResultStore.lastResult; SafetyHistoryStore.refresh(appContext) }) { Text("Continue") } },
+        dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } }
+    )
+    LaunchedEffect(SafetyResultStore.lastResult, permissionRevision) { result = SafetyResultStore.lastResult }
+}
+
+@Composable
+private fun PageHeading(title: String, subtitle: String) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Color(0xFF351326))
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color(0xFF896779))
+    }
+}
+
+@Composable
+private fun FeatureTile(icon: String, title: String, subtitle: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    Card(
+        modifier = modifier.height(112.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = if (enabled) Color.White else Color(0xFFF4EDF0)),
+        onClick = onClick,
+        enabled = enabled,
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(Modifier.fillMaxSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Text(icon, fontSize = 27.sp, color = Color(0xFFE91E63), fontWeight = FontWeight.Bold)
+            Text(title, fontWeight = FontWeight.Bold, color = Color(0xFF351326), style = MaterialTheme.typography.labelMedium)
+            Text(subtitle, color = Color(0xFF896779), style = MaterialTheme.typography.labelSmall)
+        }
+    }
 }
 
 @Composable
