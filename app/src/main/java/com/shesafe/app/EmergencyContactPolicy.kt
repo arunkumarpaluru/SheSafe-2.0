@@ -22,4 +22,6 @@ object EmergencyContactPolicy {
         }
         return ContactValidationResult(normalizedName, normalizedPhone, error)
     }
+    fun hasExactlyOnePrimary(contactCount: Int, primaryCount: Int): Boolean =
+        contactCount in 1..5 && primaryCount == 1
 }

@@ -554,7 +554,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                 Text("Safety services", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
                                 Text("DEVICE STATUS", fontSize = 9.sp, color = muted, fontWeight = FontWeight.Bold)
                             }
-                            SafetyReadinessCard(SafetyReadiness.inspect(appContext, contacts.size, contacts.count { it.primary } == 1))
+                            SafetyReadinessCard(SafetyReadiness.inspect(appContext, contacts.size, EmergencyContactPolicy.hasExactlyOnePrimary(contacts.size, contacts.count { it.primary })))
                         }
                     }
                 }

@@ -57,4 +57,21 @@ class EmergencyContactPolicyTest {
     @Test fun rejectsNonAsciiNumeralsInsteadOfPersistingUnexpectedDigits() {
         assertEquals(true, EmergencyContactPolicy.validate("Alex", "１２３４５６７８９０", emptyList()).error != null)
     }
+
+    @Test fun requiresAtLeastOneContactAndExactlyOnePrimary() {
+        assertEquals(true, EmergencyContactPolicy.hasExactlyOnePrimary(1, 1))
+        assertEquals(true, EmergencyContactPolicy.hasExactlyOnePrimary(5, 1))
+        assertEquals(false, EmergencyContactPolicy.hasExactlyOnePrimary(0, 0))
+        assertEquals(false, EmergencyContactPolicy.hasExactlyOnePrimary(2, 0))
+        assertEquals(false, EmergencyContactPolicy.hasExactlyOnePrimary(2, 2))
+    }
+
+    @Test fun rejectsContactCountsAboveConfiguredMaximum() {
+        assertEquals(false, EmergencyContactPolicy.hasExactlyOnePrimary(6, 1))
+    }
+
+    @Test fun rejectsNegativeContactCounts() {
+        assertEquals(false, EmergencyContactPolicy.hasExactlyOnePrimary(-1, 1))
+        assertEquals(false, EmergencyContactPolicy.hasExactlyOnePrimary(1, -1))
+    }
 }
