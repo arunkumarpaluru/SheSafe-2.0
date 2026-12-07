@@ -804,6 +804,14 @@ private fun OfflineEmergencyGuideCard() {
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Save emergency number on this device") }
             if (saved) Text("Saved securely on this device.", color = MaterialTheme.colorScheme.primary)
+            OutlinedButton(
+                onClick = {
+                    val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(emergencyNumber.trim())))
+                    try { context.startActivity(dialIntent) } catch (_: Exception) { saved = false }
+                },
+                enabled = emergencyNumber.count { it.isDigit() } in 3..15,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Open phone dialer") }
             HorizontalDivider()
             Text("If you feel unsafe", style = MaterialTheme.typography.titleMedium)
             Text("1. Move toward a populated, well-lit place or a staffed public location when it is safe to do so.")
