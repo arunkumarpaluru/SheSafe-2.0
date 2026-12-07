@@ -628,23 +628,27 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                 HorizontalDivider(color = Color(0xFFF4DCE6))
                             }
                             if (contacts.size < 5) {
-                                OutlinedTextField(name, { name = it }, label = { Text("Contact name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                                OutlinedTextField(phone, { phone = it }, label = { Text("Phone with country code") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(name, { name = it.take(60); contactError = null }, label = { Text("Contact name (max 60 characters)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(phone, { phone = it.take(24); contactError = null }, label = { Text("Phone with country code") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                                 Button(
                                     onClick = {
-                                        val p = phone.trim().replace(" ", "")
-                                        val digits = p.filter(Char::isDigit)
+                                        val rawPhone = phone.trim()
+                                        val digits = rawPhone.filter(Char::isDigit)
+                                        val validFormat = rawPhone.matches(Regex("^\\+?[0-9 ()-]{7,24}$"))
+                                        val normalizedPhone = (if (rawPhone.startsWith("+")) "+" else "") + digits
+                                        val nameValue = name.trim().replace(Regex("\\s+"), " ")
                                         when {
-                                            name.isBlank() -> contactError = "Enter a contact name."
-                                            !p.matches(Regex("^\\+?[0-9]{7,15}$")) -> contactError = "Enter 7–15 digits, with an optional leading +."
+                                            nameValue.isBlank() -> contactError = "Enter a contact name."
+                                            nameValue.length > 60 -> contactError = "Contact name must be 60 characters or fewer."
+                                            !validFormat || digits.length !in 7..15 -> contactError = "Enter 7–15 digits with an optional leading +; spaces, hyphens and parentheses are allowed."
                                             contacts.any { it.phone.filter(Char::isDigit) == digits } -> contactError = "This phone number is already saved."
                                             else -> {
-                                                persist(contacts + EmergencyContact(UUID.randomUUID().toString(), name.trim(), p, contacts.isEmpty()))
+                                                persist(contacts + EmergencyContact(UUID.randomUUID().toString(), nameValue, normalizedPhone, contacts.isEmpty()))
                                                 name = ""; phone = ""; contactError = null
                                             }
                                         }
                                     },
-                                    enabled = name.isNotBlank() && phone.trim().replace(" ", "").matches(Regex("^\\+?[0-9]{7,15}$")),
+                                    enabled = name.isNotBlank() && phone.trim().matches(Regex("^\\+?[0-9 ()-]{7,24}$")) && phone.filter(Char::isDigit).length in 7..15,
                                     modifier = Modifier.fillMaxWidth(),
                                     colors = ButtonDefaults.buttonColors(containerColor = pink)
                                 ) { Text("＋  Add trusted contact") }
