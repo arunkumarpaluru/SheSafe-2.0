@@ -22,7 +22,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
             updateStatus(eventId, phone, "Failed: SMS permission unavailable; open SheSafe to retry")
             return Result.failure()
         }
-        val prefs = applicationContext.getSharedPreferences("safety_local", android.content.Context.MODE_PRIVATE)
+        val prefs = SecureStorage.preferences(applicationContext)
         val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
         var message = ""
         var retryAttempt = 0
@@ -108,7 +108,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
         it.put("sentParts", statuses)
     }
     private fun mutateRecipient(eventId: String, phone: String, change: (org.json.JSONObject) -> Unit) {
-        val prefs = applicationContext.getSharedPreferences("safety_local", android.content.Context.MODE_PRIVATE)
+        val prefs = SecureStorage.preferences(applicationContext)
         val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
         for (i in 0 until history.length()) {
             val event = history.optJSONObject(i) ?: continue
