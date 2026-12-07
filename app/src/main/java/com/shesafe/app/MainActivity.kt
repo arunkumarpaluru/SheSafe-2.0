@@ -369,7 +369,7 @@ class SmsStatusReceiver : BroadcastReceiver() {
                 val recipient = recipients.optJSONObject(j) ?: continue
                 if (recipient.optString("phone") != phone) continue
                 val currentAttempt = recipient.optInt("retryCount", 0)
-                if (!isDelivery && callbackAttempt < currentAttempt) break
+                if (callbackAttempt < currentAttempt) break
                 val partStatuses = recipient.optJSONArray(partKey) ?: JSONArray()
                 while (partStatuses.length() < partCount) partStatuses.put("Pending")
                 if (partIndex in 0 until partCount) partStatuses.put(partIndex, if (success) "OK" else "FAILED")
