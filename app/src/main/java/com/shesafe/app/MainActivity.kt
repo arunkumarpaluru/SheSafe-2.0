@@ -68,7 +68,8 @@ class MainActivity : ComponentActivity() {
     private fun executeHelp(contacts: List<EmergencyContact>) {
         val eventId = UUID.randomUUID().toString()
         val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.getDefault()).format(Date())
-        val locationLine = lastKnownLocationText()\n        val message = "SHESAFE EMERGENCY ALERT\nEvent: $eventId\nTime: $time\n$locationLine\nPlease contact me and arrange help."
+        val locationLine = lastKnownLocationText()
+        val message = "SHESAFE EMERGENCY ALERT\nEvent: $eventId\nTime: $time\n$locationLine\nPlease contact me and arrange help."
         val smsAllowed = ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
         val callAllowed = ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
         val results = mutableListOf<String>()
