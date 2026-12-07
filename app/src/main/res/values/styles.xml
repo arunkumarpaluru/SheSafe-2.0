@@ -1,0 +1,10 @@
+<resources>
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">@color/she_safe_pink</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#65002D</item>
+        <item name="android:navigationBarColor">#FFF7FA</item>
+        <item name="android:windowBackground">@drawable/she_safe_splash</item>
+    </style>
+</resources>
