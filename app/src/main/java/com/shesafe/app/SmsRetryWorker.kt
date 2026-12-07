@@ -48,7 +48,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
                 if (decision == null) {
                     // Never resend while the original segment outcome is unknown.
                     // Bound callback waiting so this work cannot retry indefinitely.
-                    if (runAttemptCount >= MAX_CALLBACK_WAIT_ATTEMPTS) {
+                    if (SmsRetryPolicy.callbackWaitExpired(runAttemptCount, MAX_CALLBACK_WAIT_ATTEMPTS)) {
                         updateStatus(eventId, phone, "Status unknown: SMS callback timed out; no duplicate retry sent")
                         return Result.failure()
                     }
