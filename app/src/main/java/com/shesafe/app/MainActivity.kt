@@ -1130,8 +1130,12 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 countdownRemaining -= 1
             }
             if (countdownActive) {
+                val mayDispatch = EmergencyTriggerPolicy.shouldDispatchCountdownSos(
+                    countdownActive = countdownActive,
+                    appStarted = lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+                )
                 countdownActive = false
-                if (lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+                if (mayDispatch) {
                     onHelp(contacts)
                     result = SafetyResultStore.lastResult
                     SafetyHistoryStore.refresh(appContext)
