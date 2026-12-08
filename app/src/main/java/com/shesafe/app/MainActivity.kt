@@ -1245,4 +1245,9 @@ private fun MedicalIdCard() {
                 if (saved) Text("Saved on this device.", color = MaterialTheme.colorScheme.primary)
             } else {
                 val profile = MedicalIdStore.load(context)
-                Text("Blood group: " + profile.bloodGroup.ifBlank { "Not provided" })
+                Text("Blood group: " + profile.bloodGroup.ifBlank { "Not provided" })                Text("Allergies: " + profile.allergies.ifBlank { "Not provided" })
+                Text("Conditions: " + profile.conditions.ifBlank { "Not provided" })
+            }
+        }
+    }
+}
