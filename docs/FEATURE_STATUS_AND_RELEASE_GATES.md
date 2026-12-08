@@ -1,51 +1,47 @@
 # SheSafe 2.0 — capability and verification matrix
 
-This document separates implemented behavior from planned work. A feature is not considered complete merely because it appears in the UI.
+This document distinguishes implemented source behavior, platform limitations and outstanding validation. UI presence alone does not make a capability complete.
 
 ## Implemented in the current source tree
 
-| Capability | Current behavior | Important boundary |
+| Capability | Current behavior | Boundary / validation |
 |---|---|---|
-| Emergency SOS | Sends SMS to saved contacts and attempts a call to the primary contact; manual SOS supports a configurable 0–30 second cancellation countdown | Requires SIM/carrier service and runtime permissions; no guarantee of delivery |
-| Emergency contacts | Stores up to five contacts locally; one primary contact | User must enter and verify numbers |
-| SMS status/history | Records event IDs and Android sent/delivery callbacks | Carrier delivery is not proof that a person read or acknowledged the alert |
-| SMS retry | Bounded WorkManager retry for parts reported failed | Does not retry merely because a delivery receipt is missing |
-| SOS location | Requests a fresh foreground GPS/network fix with a five-second timeout; validates coordinates, timestamp and accuracy; labels low-accuracy fixes; falls back to validated cached location or unavailable status | Requires foreground location permission and enabled providers; timeout/provider/OEM behavior needs physical-device testing; no continuous tracking |
-| Shake SOS | Three strong accelerometer peaks while the activity is foreground | Not a lock-screen/background trigger |
-| Volume-down SOS | Five presses in a four-second window while the activity receives key events | Android does not let ordinary apps capture this globally; presses continue to affect system volume |
-| Safe Journey | Local WorkManager check-in reminder, displayed ETA, overdue-state warning, and cancellation | Notification permission denial or a disabled app/channel setting does not block saving the in-app journey ETA; availability is rechecked at save time and by the worker; failed scheduling rolls back the journey record, and check-in commits inactive state before best-effort work cancellation; system reminders remain subject to Android scheduling; the due notification has an ETA-bound one-tap “I'm safe” action; an opt-in second-stage prompt runs ten minutes after the due reminder only if the journey remains active, offering an SMS composer to the saved primary contact for explicit review/send; no automatic messaging, acknowledgement confirmation, live route tracking, or remote monitoring |
-| Medical ID | Locally stored medical details | Not automatically attached to SOS SMS |
-| Safety Tools | Repeating alarm tone, camera flash toggle, simulated incoming call | Alarm/torch depend on device hardware and permissions; simulated call is not a real call |
-| Voice companion | Android speech recognition/TTS, preset safety responses, SOS phrase action, language selector | Not a generative AI model; recognition/TTS availability depends on installed device packs; no background wake word or voice identity verification |
-| Cellular readiness | Reports airplane mode and device SMS/calling hardware capabilities | Does not verify an active SIM, carrier registration, signal strength, or emergency-service reachability |
-| Encrypted local storage | Android Keystore-backed encrypted preferences for core records; explicit deletion also clears dedicated legacy Medical ID and Safe Journey preference files | Legacy values are not migrated; deletion reports failure if a legacy store cannot be cleared |
+| Emergency SOS | Confirmation dialog; configurable 0–30 second manual cancellation countdown; carrier SMS attempts to saved contacts; call attempt to primary contact | Requires runtime permissions, telephony-capable device, SIM and carrier service; no delivery guarantee |
+| Emergency contacts | Stores 1–5 contacts locally and enforces exactly one primary | Users must enter and verify numbers |
+| SMS status/history | Per-recipient multipart sent/delivery callbacks, event IDs, persisted history, configurable retention of 10/25/50/100 | Delivery report is not proof of human reading or acknowledgement |
+| SMS retry | WorkManager retries only parts reported failed by Android, with at most two retries | No retry solely because a delivery receipt is absent; verify with physical SIMs |
+| SOS location | Requests fresh foreground GPS/network fix for up to five seconds; validates coordinates, timestamp and accuracy; labels low-accuracy fixes; falls back to validated cached location | No continuous location tracking; requires permission/provider availability; device testing required |
+| Shake SOS | Three strong accelerometer peaks while activity is foregrounded | Not available as a guaranteed background or lock-screen trigger; threshold requires device tuning |
+| Volume-down SOS | Five volume-down presses within four seconds while activity receives key events | Not globally intercepted; Android may continue changing system volume |
+| Safe Journey | Local ETA reminder, in-app check-in/cancel, overdue display, ETA-bound notification check-in, reboot/app-replacement recovery, optional delayed prompt that opens SMS composer | No route tracking or automatic message; user must review and send guardian SMS; WorkManager/notification/OEM limits apply |
+| Medical ID | Local medical details in encrypted preferences | Not automatically attached to emergency SMS; legacy-store migration and device verification remain |
+| Safety tools | Repeating alarm, camera flash toggle, simulated incoming call | Hardware and permissions vary; simulated call is not a real call |
+| Voice companion | Android speech recognition/TTS, preset responses, SOS phrase action and speech-language selector | Not generative AI; no voice identity verification or background wake word; installed device packs determine availability |
+| Readiness diagnostics | Reports contact setup, permissions, location provider, validated internet, cellular hardware capabilities, battery and power-saver status | Does not verify active SIM registration, signal strength, carrier delivery or emergency-service reachability |
+| Low-battery alert | Optional local notification on Android low-battery broadcast; clears on battery-okay broadcast | Does not send SOS or contact anyone; notification permission/channel required |
+| Encrypted local storage | Keystore-backed encrypted preferences for core safety records; explicit delete-all action clears encrypted records and dedicated legacy Medical ID/Safe Journey stores | Legacy Medical ID/Safe Journey values are not migrated; Keystore failure and deletion behavior need device testing |
+| Accessibility | Descriptive labels on SOS button, safety feature tiles and bottom-navigation icons | Broader TalkBack, font scaling, contrast, touch-target and dialog-announcement audit remains |
 
 ## Navigation
 
-Primary bottom navigation: Home, Journey, SOS, History, Profile.
+Primary bottom navigation: Home, Journey, SOS, History and Profile. Dedicated feature screens include Trusted Contacts, Voice Companion, Medical ID and Safety Tools.
 
-Dedicated feature screens reachable from Home and Profile: Trusted Contacts, AI Voice Companion, Medical ID, and Safety Tools. Medical ID and Safety Tools are separate screens, not embedded inside Profile.
+## Remaining implementation and validation
 
-## Planned work — not yet implemented or verified
-
-- Periodic/continuous location tracking with explicit start/stop controls, retention limits and background-execution review.
-- Cancel PIN/duress PIN and false-trigger safeguards remain planned; the configurable manual-SOS countdown is implemented. Hardware and voice triggers still dispatch immediately.
-- Human acknowledgment workflow distinct from SMS delivery receipts.
-- Automatic journey-delay escalation to selected contacts, guardian acknowledgement tracking, and optional breadcrumb tracking. The current opt-in second-stage prompt runs ten minutes after the due reminder if the journey remains active and only opens a prefilled SMS composer for user review and send.
-- Offline maps and cached nearby hospitals, police stations, pharmacies, and safe places.
-- Optional downloadable on-device speech/AI model packs; no model is bundled yet.
-- Voice enrollment and speaker verification with anti-replay/liveness evaluation; phrase recognition alone is not identity verification.
-- Full UI localization for all 22 scheduled Indian languages, including Urdu RTL; voice locale selection alone is not UI localization.
-- Bluetooth/wearable safety button support with device-specific pairing and reconnection testing.
-- Low-battery, network-loss, and location-loss safety workflows.
-- Fall/impact detection with user confirmation and false-positive controls.
-- Encrypted, consent-based evidence capture with explicit retention/deletion controls; background capture is subject to Android restrictions.
-- Security hardening, migration of remaining legacy preference stores, and automated unit/instrumentation/device tests.
+- Continuous/periodic location tracking with explicit start/stop controls, data minimization, retention and Android background-execution review.
+- Expanded Safe Journey functionality only where safe and consent-based; current implementation is a local ETA reminder and user-reviewed guardian SMS composer, not route tracking or automatic messaging.
+- Broader accessibility audit, including TalkBack traversal, dynamic announcements, large text, contrast and touch targets.
+- Full UI localization, including RTL layout validation. Voice language selection does not mean the app UI is translated.
+- Optional downloadable on-device speech models; no model is bundled, and device availability varies.
+- Additional SOS false-trigger evaluation and physical-device tuning; hardware and voice triggers currently bypass the manual countdown.
+- Offline maps and cached nearby services, subject to data freshness and offline-storage review.
+- Security hardening, legacy preference migration plan, threat review and Keystore failure/recovery UX.
+- Automated instrumentation tests and physical-device/SIM validation.
 
 ## Release verification standard
 
-A release candidate must pass Android unit tests, lint, and debug/release assembly. Device testing must separately verify permission denial, no-SIM/no-service, airplane mode, dual-SIM behavior, SMS multipart callbacks, background restrictions, reboot/force-stop behavior, battery saver, unavailable GPS, camera/flash absence, speech-pack absence, and accessibility. Never test SOS against real contacts without explicit consent and a controlled test plan.
+CI must pass Android unit tests, lint and debug APK assembly. A release candidate also needs a reproducible release build and signing review. Physical-device testing must separately cover permission denial, no SIM/no service, airplane mode, dual-SIM, multipart SMS callbacks, retry behavior, notification denial, reboot, force-stop, battery saver, unavailable GPS, absent camera flash, absent speech packs, accessibility and local-data deletion. Use consenting test numbers and a controlled test plan; do not test SOS against real contacts without explicit consent.
 
 ## Android platform and safety constraints
 
-No third-party app can guarantee interception of hardware buttons while locked or while another app is foreground. Android permission prompts cannot be bypassed. Force-stopping an app prevents its scheduled work from reliably restarting it. Emergency SMS and calls depend on the carrier, device, region, and granted permissions.
+Ordinary apps cannot guarantee interception of hardware buttons while locked or while another app is foreground. Permission prompts cannot be bypassed. Force-stopping an app prevents scheduled work from reliably restarting it. Emergency SMS and calls depend on device, region, carrier and granted permissions. No readiness panel can guarantee successful emergency delivery.

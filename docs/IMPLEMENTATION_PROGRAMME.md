@@ -1,39 +1,37 @@
 # SheSafe 2.0 — Full product implementation programme
 
-This is the shared implementation scope for the complete app. Work is organized across parallel workstreams; individual commits are integration increments, not a reduction of product scope.
+This is the implementation baseline for the complete app. Status describes the current source tree; a committed feature is not automatically device-validated or release-ready.
 
-## Product requirements and implementation tracks
+## Product workstreams
 
-| Workstream | Scope | Current verified state |
+| Workstream | Current implementation | Remaining work / validation |
 |---|---|---|
-| Emergency core | HELP flow, 1–5 contacts, exactly one primary, SMS to every contact, call primary only, unique event ID | Basic foreground flow exists; Android/device validation pending |
-| Messaging reliability | Per-recipient send/delivery callbacks, multipart aggregation, bounded retry queue, duplicate prevention, network/SIM readiness | Callback receiver, local status persistence, and bounded retry worker committed; SIM/device validation pending |
-| Location | Permission-aware fresh location, cached last-known fallback, accuracy/timestamp, location updates, last-known SMS labeling, tracking stop controls | Cached last-known location only |
-| Safety journeys | Safe Journey, ETA/check-ins, missed check-in escalation, unusual route/location-loss alerts, safe zones | Local ETA reminder and in-app check-in/cancel exist; due notification has ETA-bound one-tap check-in; optional second-stage guardian prompt runs ten minutes after the due reminder if still active and opens an SMS composer to the primary contact, requiring explicit user review/send; automatic messaging, acknowledgement tracking, and location tracking remain unimplemented |
-| Background execution | WorkManager scheduling, permitted foreground service, notification, reboot recovery where allowed, force-stop/OEM limitation handling | Not implemented |
-| Trigger engine | In-app HELP, configurable countdown triggers, shake/fall/vehicle heuristics, Bluetooth SOS, widgets/tiles, secret PIN/pattern, volume/power triggers only where OS permits | Manual SOS countdown (0–30 seconds) added; foreground shake and volume triggers exist; broader trigger coverage remains planned |
-| Voice safety | Local phrase detection, owner voice enrollment/verification, anti-replay mitigations, hands-free commands, explicit microphone status | Not implemented |
-| AI Safety Companion | Clearly disclosed simulated companion, scenario modes, multilingual interaction, local speech/TTS where supported, quick-exit and HELP | Not implemented |
-| Language and accessibility | UI localization for all 22 Eighth Schedule languages, Urdu RTL, persisted language selection, accessible touch/contrast/text | English UI only |
-| Guardian and escalation | Guardian mode, two-way human acknowledgement, escalation policy, safe-arrival notices | Opt-in delayed missed-journey prompt runs ten minutes after the due reminder and opens a prefilled SMS composer to the primary contact; no automatic send or acknowledgement tracking |
-| Medical and evidence | Medical ID, consent-gated encrypted local evidence, retention/deletion controls | Not implemented |
-| Safety utilities | Siren/flashlight, fake call, battery/network/GPS readiness, offline safe-place cache/map, readiness test | Not implemented |
-| Privacy and security | Data minimization, encrypted storage, permission rationale, consent, local retention and deletion, threat review | Basic SharedPreferences only; encryption not implemented |
-| QA and release | Unit/instrumentation tests, lint/build, real-device matrix, SIM/carrier tests, Play policy review, signed APK/AAB | No build or device test verified |
+| Emergency core | Local 1–5 contact manager with exactly one primary; manual SOS confirmation and configurable 0–30 second countdown; SMS to saved contacts and call attempt to primary; unique event ID | Physical SIM/carrier tests, permission-denial paths, dual-SIM behavior, and real-device call/SMS verification |
+| Messaging reliability | Per-recipient multipart SMS sent/delivery callbacks; persisted local status; bounded WorkManager retry for failed parts only, up to two retries | Verify callbacks and retry behavior across Android versions, OEMs, SIM configurations, and process/device restarts |
+| Location | Five-second foreground fresh GPS/network request; coordinate, timestamp and accuracy validation; low-accuracy labeling; validated cached-location fallback | Continuous/periodic location tracking is not implemented; test provider timeouts, permission changes and stale fixes on devices |
+| Safe Journey | ETA reminder, in-app check-in/cancel, ETA-bound notification check-in action, reboot/app-replacement reminder recovery, optional ten-minute follow-up notification with a prefilled SMS composer requiring user review/send | No route tracking, live location sharing, automatic SMS, or guardian response tracking; verify scheduling, notification denial, reboot and OEM battery restrictions |
+| Background execution | WorkManager for bounded SMS retry and Safe Journey reminders; boot/package-replacement recovery for active journey reminder | No continuous monitoring service; Android force-stop, power-off and OEM restrictions remain hard limits |
+| Trigger engine | Manual SOS countdown; foreground shake trigger; foreground volume-down sequence trigger; shared duplicate-request guard and hardware cooldown | No background/lock-screen trigger guarantee; test false positives and tune thresholds on physical devices |
+| Voice companion | Android speech recognition/TTS, preset scenario responses, language selector, phrase-based SOS action; uses on-device recognizer only when available | Not generative AI; no voice identity verification or background wake word; test language-pack absence and microphone lifecycle |
+| Language and accessibility | Language selection for speech features; descriptive screen-reader labels for SOS, feature tiles and navigation icons | App UI remains primarily English; full UI localization, RTL review and broader accessibility audit remain |
+| Medical ID | Local blood group, allergies, conditions, medications and notes; encrypted local storage | Not attached to SOS SMS; test encryption migration/failure and deletion on devices |
+| Safety utilities | Repeating alarm, camera-flash control, simulated incoming-call screen, readiness diagnostics and optional low-battery notification | Device hardware/permission testing; readiness indicators cannot guarantee carrier or emergency-service reachability |
+| Privacy and security | Android Keystore-backed encrypted preferences for core safety records; configurable local history retention; delete-all-local-safety-data action | Legacy Medical ID/Safe Journey stores are cleared by deletion but not migrated; complete threat review, migration strategy and device validation remain |
+| QA and release | GitHub Actions runs Android unit tests, lint and debug APK assembly; recent workflow runs pass | Physical-device/SIM matrix, instrumentation tests, release build/signing, Play policy review and release acceptance remain |
 
-## Integration rules
+## Integration and safety rules
 
-1. Emergency actions must be independent per contact: one SMS failure cannot block other recipients.
-2. HELP initiated directly by the user is immediate; suspected-danger triggers use a configurable cancellation countdown.
-3. A carrier send result, carrier delivery report, and human acknowledgement are three distinct states.
-4. Retry only recipients/message parts that have not been confirmed sent; retain the original event ID and use bounded backoff. Never blindly resend a full event.
-5. GPS failure, missing internet, or a failed phone call must not block SMS submission.
-6. Call only the designated primary contact.
-7. Background behavior must use supported Android APIs. No promise of operation after force-stop, power-off, or OEM process termination.
-8. Voice, location, camera, microphone, evidence, and guardian features require explicit permissions and clear user controls.
-9. The AI companion must identify itself as simulated, never as a real person or real phone call.
-10. UI translation coverage and offline speech-model availability are tracked separately; do not claim offline speech in a language without verified model/device support.
+1. SMS submission to one contact must not prevent attempts to other saved contacts.
+2. A direct user SOS follows the configured confirmation/countdown flow; hardware and voice triggers currently dispatch immediately.
+3. Carrier send status and carrier delivery status must not be described as proof that a person read an alert.
+4. Retry only message parts explicitly reported failed by Android callbacks; preserve the event ID and use bounded retries.
+5. Missing GPS or internet must not block the carrier-SMS attempt.
+6. Call only the configured primary contact.
+7. Use supported Android background APIs and describe best-effort behavior honestly. Do not promise operation after force-stop or power-off.
+8. Microphone, location, camera, notification and SMS/call permissions require clear rationale and user control.
+9. The voice companion is a preset-response utility, not a real person or a generative AI service.
+10. Speech locale selection, installed speech models, and translated UI are separate capabilities; never claim one based on another.
 
-## Delivery policy
+## Delivery and release policy
 
-Implement and integrate across workstreams in coordinated batches, commit source to the connected GitHub repository, and keep this matrix current. A source commit is not a successful build. APK release requires a reproducible Android build and test evidence; real emergency behavior requires consenting device/SIM testing. Features that Android, carrier, hardware, or Play policy does not permit must be labeled as unavailable or best-effort rather than represented as guaranteed.
+Implement in coherent feature groups, add focused tests for policy/business logic, and update this matrix with each meaningful milestone. A source commit is not a successful build. A successful CI build is not proof of carrier behavior or emergency readiness. Release requires reproducible build evidence, device/SIM testing with consenting test numbers, privacy/security review, and documented limitations. Features unsupported by Android, hardware, carrier, or distribution policy must be labeled unavailable or best-effort.
