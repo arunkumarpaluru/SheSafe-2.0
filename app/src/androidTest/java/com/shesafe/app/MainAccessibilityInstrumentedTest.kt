@@ -1,6 +1,7 @@
 package com.shesafe.app
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -73,8 +74,12 @@ class MainAccessibilityInstrumentedTest {
     fun permissionCenterUsesDistinctAccessiblePermissionAndRequestLabels() {
         composeRule.onNodeWithText("Profile").performClick()
         composeRule.onNodeWithText("Permission center").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Camera permission").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Precise location permission").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Camera permission")
+            .assertIsDisplayed()
+            .assert(hasStateDescription("Granted") or hasStateDescription("Not granted"))
+        composeRule.onNodeWithContentDescription("Precise location permission")
+            .assertIsDisplayed()
+            .assert(hasStateDescription("Granted") or hasStateDescription("Not granted"))
     }
 
 }
