@@ -97,6 +97,20 @@ class LocationSessionStorageInstrumentedTest {
     }
 
     @Test
+    fun invalidAccuracyIsStoredAsUnknownRatherThanPersisted() {
+        val prefs = SecureStorage.preferences(context)
+        LocationSessionStorage.clear(context)
+        assertTrue(LocationSessionStorage.activate(context))
+
+        val invalidAccuracy = location().apply { accuracy = Float.NaN }
+        assertTrue(LocationSessionStorage.appendIfActive(context, invalidAccuracy))
+
+        val point = JSONArray(prefs.getString("location_session_points", "[]")).getJSONObject(0)
+        assertTrue(point.isNull("accuracyMeters"))
+        LocationSessionStorage.clear(context)
+    }
+
+    @Test
     fun appendEnforcesConfiguredRetentionLimitAndKeepsNewestPoints() {
         val prefs = SecureStorage.preferences(context)
         LocationSessionStorage.clear(context)
