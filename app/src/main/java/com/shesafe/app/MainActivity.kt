@@ -317,7 +317,13 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                 try { SmsRetryWorker.enqueue(this, eventId, c.phone, 0) } catch (_: Exception) {
                     updateRecipientStatus(eventId, c.phone, "sentStatus", "Failed: retry scheduler unavailable")
                 }
-                results += "SMS submission failed for " + c.name + "; bounded retry queued if Android permits."            }        } else results += "SMS permission unavailable; no SMS attempted."        val primary = contacts.firstOrNull { it.primary }        if (primary != null && callAllowed) {
+                results += "SMS submission failed for " + c.name + "; bounded retry queued if Android permits."
+            }
+        } else {
+            results += "SMS permission unavailable; no SMS attempted."
+        }
+        val primary = contacts.firstOrNull { it.primary }
+        if (primary != null && callAllowed) {
             try { startActivity(Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(primary.phone)))); results += "Call initiated to primary contact " + primary.name + "." }
             catch (e: Exception) { results += "Primary call failed: " + (e.message ?: "unknown error") }
         } else if (primary != null) results += "Call permission unavailable; no call placed."
@@ -955,7 +961,8 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 clearPersonalDataConfirm = false
                 if (PrivacyControls.clearAllPersonalData(appContext)) {                    persist(emptyList())
                     SafetyHistoryStore.refresh(appContext)
-                    privacyMessage = "Local safety data deleted from this device."                    result = "Local safety data deleted."
+                    privacyMessage = "Local safety data deleted from this device."
+                    result = "Local safety data deleted."
                 } else {                    privacyMessage = "Could not confirm deletion. Please try again."
                 }
             }) { Text("Delete data") }
