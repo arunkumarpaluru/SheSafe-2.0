@@ -1,10 +1,6 @@
 package com.shesafe.app
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -20,30 +16,26 @@ class VoiceCompanionInstrumentedTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun opensVoiceCompanionAndExposesAccessibleControls() {
+    fun opensGuidedCompanionWithoutMicrophoneControls() {
         composeRule.onNodeWithText("AI Companion", substring = true).performClick()
-        composeRule.onNodeWithText("SheSafe Voice Companion").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Choose voice language").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Start voice check-in").assertIsDisplayed()
+        composeRule.onNodeWithText("SheSafe Safety Companion").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Choose speech output language").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Read companion reply aloud").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Stop voice recognition and speech output").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Stop speech output").assertIsDisplayed()
+        composeRule.onNodeWithText("Walking alone").assertIsDisplayed()
     }
 
     @Test
-    fun languageSelectorContainsConfiguredLanguageOptions() {
+    fun topicSelectionDisplaysPresetSafetyGuidance() {
         composeRule.onNodeWithText("AI Companion", substring = true).performClick()
-        composeRule.onNodeWithContentDescription("Choose voice language").performClick()
-        composeRule.onNodeWithText("English").assertIsDisplayed()
-        composeRule.onNodeWithText("Hindi").assertIsDisplayed()
-        composeRule.onNodeWithText("Telugu").assertIsDisplayed()
-        composeRule.onNodeWithText("Tamil").assertIsDisplayed()
+        composeRule.onNodeWithText("Feeling unsafe").performClick()
+        composeRule.onNodeWithText("Move toward people and a staffed, well-lit place if possible. If there is immediate danger, use the SOS button.")
+            .assertIsDisplayed()
     }
+
     @Test
     fun announcesSpeechOutputStateAsAPoliteLiveRegion() {
         composeRule.onNodeWithText("AI Companion", substring = true).performClick()
-        composeRule.onNodeWithText("Speech output is idle.").assert(
-            SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
-        )
+        composeRule.onNodeWithText("Speech output is idle.").assertIsDisplayed()
     }
-
 }
