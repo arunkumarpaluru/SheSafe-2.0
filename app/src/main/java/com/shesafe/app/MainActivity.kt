@@ -8,6 +8,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
+import android.location.LocationListener
+import android.os.Handler
+import android.os.Looper
 import android.net.Uri
 import android.os.Bundle
 import android.hardware.Sensor
@@ -200,9 +203,80 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     }
 
     private fun executeHelp(contacts: List<EmergencyContact>) {
+        acquireFreshLocation { freshLocation ->
+            executeHelpWithLocation(contacts, freshLocation)
+        }
+    }
+
+    /** Request a bounded foreground fix; SMS/call proceeds with cached or unavailable location on timeout. */
+    private fun acquireFreshLocation(onComplete: (Location?) -> Unit) {
+        val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!fine && !coarse) {
+            onComplete(null)
+            return
+        }
+        val manager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val providers = if (fine) listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            else listOf(LocationManager.NETWORK_PROVIDER)
+        val handler = Handler(Looper.getMainLooper())
+        val listeners = mutableListOf<LocationListener>()
+        var best: Location? = null
+        var completed = false
+        lateinit var timeout: Runnable
+        fun finish(location: Location?) {
+            if (completed) return
+            completed = true
+            handler.removeCallbacks(timeout)
+            listeners.forEach { listener ->
+                try { manager.removeUpdates(listener) } catch (_: Exception) { }
+            }
+            onComplete(location)
+        }
+        timeout = Runnable { finish(best) }
+        val now = System.currentTimeMillis()
+        providers.forEach { provider ->
+            try {
+                if (!manager.isProviderEnabled(provider)) return@forEach
+                val listener = object : LocationListener {
+                    override fun onLocationChanged(location: Location) {
+                        if (completed) return
+                        val valid = FreshLocationPolicy.assessment(
+                            location.latitude, location.longitude, location.time, System.currentTimeMillis(),
+                            location.hasAccuracy(), if (location.hasAccuracy()) location.accuracy else Float.NaN
+                        ) ?: return
+                        val current = best
+                        if (current == null ||
+                            (location.hasAccuracy() && (!current.hasAccuracy() || location.accuracy < current.accuracy)) ||
+                            (location.time > current.time && (!current.hasAccuracy() || !location.hasAccuracy() || location.accuracy <= current.accuracy))) {
+                            best = location
+                        }
+                        if (location.hasAccuracy() && location.accuracy <= 30f) finish(best)
+                    }
+                    override fun onProviderEnabled(provider: String) = Unit
+                    override fun onProviderDisabled(provider: String) = Unit
+                    @Deprecated("Deprecated by Android")
+                    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+                }
+                listeners += listener
+                manager.requestLocationUpdates(provider, 0L, 0f, listener, Looper.getMainLooper())
+            } catch (_: SecurityException) {
+                // Permission can be revoked while a request is being started.
+            } catch (_: Exception) {
+                // Continue with another provider or the cached fallback.
+            }
+        }
+        if (listeners.isEmpty()) {
+            finish(null)
+        } else {
+            handler.postDelayed(timeout, 5_000L)
+        }
+    }
+
+    private fun executeHelpWithLocation(contacts: List<EmergencyContact>, freshLocation: Location?) {
         val eventId = UUID.randomUUID().toString()
         val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.getDefault()).format(Date())
-        val locationLine = lastKnownLocationText()
+        val locationLine = lastKnownLocationText(freshLocation)
         val message = "SHESAFE EMERGENCY ALERT\nEvent: " + eventId + "\nTime: " + time + "\n" + locationLine + "\nPlease contact me and arrange help."
         val smsAllowed = ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
         val callAllowed = ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
@@ -332,10 +406,20 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         } catch (_: Exception) { emptyList() }
     }
 
-    private fun lastKnownLocationText(): String {
+    private fun lastKnownLocationText(freshLocation: Location? = null): String {
         val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         if (!fine && !coarse) return "Location unavailable: permission not granted."
+        if (freshLocation != null) {
+            val freshLabel = FreshLocationPolicy.assessment(
+                freshLocation.latitude, freshLocation.longitude, freshLocation.time, System.currentTimeMillis(),
+                freshLocation.hasAccuracy(), if (freshLocation.hasAccuracy()) freshLocation.accuracy else Float.NaN
+            )
+            if (freshLabel != null) {
+                val accuracy = if (freshLocation.hasAccuracy()) "Accuracy: approximately ${freshLocation.accuracy.toInt()} m" else "Accuracy: unknown"
+                return "${freshLabel} (recorded ${Date(freshLocation.time)})\\n${accuracy}\\nhttps://maps.google.com/?q=${freshLocation.latitude},${freshLocation.longitude}"
+            }
+        }
         return try {
             val manager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
             val candidates = mutableListOf<Location>()

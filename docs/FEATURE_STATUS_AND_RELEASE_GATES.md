@@ -10,7 +10,7 @@ This document separates implemented behavior from planned work. A feature is not
 | Emergency contacts | Stores up to five contacts locally; one primary contact | User must enter and verify numbers |
 | SMS status/history | Records event IDs and Android sent/delivery callbacks | Carrier delivery is not proof that a person read or acknowledged the alert |
 | SMS retry | Bounded WorkManager retry for parts reported failed | Does not retry merely because a delivery receipt is missing |
-| Last known location | Includes cached GPS/network location with age and accuracy when available; rejects invalid coordinates/timestamps and labels stale or low-accuracy fixes | Does not acquire a fresh GPS fix during SOS; may be unavailable |
+| SOS location | Requests a fresh foreground GPS/network fix with a five-second timeout; validates coordinates, timestamp and accuracy; labels low-accuracy fixes; falls back to validated cached location or unavailable status | Requires foreground location permission and enabled providers; timeout/provider/OEM behavior needs physical-device testing; no continuous tracking |
 | Shake SOS | Three strong accelerometer peaks while the activity is foreground | Not a lock-screen/background trigger |
 | Volume-down SOS | Five presses in a four-second window while the activity receives key events | Android does not let ordinary apps capture this globally; presses continue to affect system volume |
 | Safe Journey | Local WorkManager check-in reminder, displayed ETA, overdue-state warning, and cancellation | Notification permission denial or a disabled app/channel setting does not block saving the in-app journey ETA; availability is rechecked at save time and by the worker; failed scheduling rolls back the journey record, and check-in commits inactive state before best-effort work cancellation; system reminders remain subject to Android scheduling; no live route tracking, guardian escalation, or remote monitoring |
@@ -28,7 +28,7 @@ Dedicated feature screens reachable from Home and Profile: Trusted Contacts, AI 
 
 ## Planned work — not yet implemented or verified
 
-- Fresh location acquisition with bounded timeout, age/accuracy labeling, and GPS/network fallback.
+- Periodic/continuous location tracking with explicit start/stop controls, retention limits and background-execution review.
 - Configurable SOS countdown, cancel PIN/duress PIN, and false-trigger safeguards.
 - Human acknowledgment workflow distinct from SMS delivery receipts.
 - Journey delay escalation to selected contacts, explicit arrival confirmation, and optional breadcrumb tracking.
