@@ -1,15 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">షీ సేఫ్ 2.0</string>
-    <string name="pin_gate_title">షీ సేఫ్ 2.0 లాక్ చేయబడింది</string>
-    <string name="pin_gate_prompt">మీ భద్రతా డాష్‌బోర్డ్‌ను తెరవడానికి సాధారణ PIN నమోదు చేయండి.</string>
-    <string name="pin_gate_label">అత్యవసర PIN</string>
-    <string name="pin_gate_unlock">షీ సేఫ్ 2.0 అన్‌లాక్ చేయండి</string>
-    <string name="pin_gate_emergency">అన్‌లాక్ చేయకుండా అత్యవసర SOS</string>
-    <string name="pin_gate_attempts">ఈ సెషన్‌లో విఫల ప్రయత్నాలు: %1$d</string>
-    <string name="pin_gate_locked">PIN నమోదు మరో %1$d సెకన్ల పాటు లాక్ చేయబడింది.</string>
-    <string name="pin_gate_wait">చాలా ప్రయత్నాలు జరిగాయి. మళ్లీ ప్రయత్నించే ముందు వేచి ఉండండి.</string>
-    <string name="pin_gate_invalid">PIN ఆమోదించబడలేదు. మళ్లీ ప్రయత్నించండి.</string>
-    <string name="pin_gate_explanation">యాప్ లాక్‌లో ఉన్నప్పటికీ అత్యవసర SOS అందుబాటులో ఉంటుంది. కాన్ఫిగర్ చేసిన డ్యూరెస్ PIN సాధారణ SOS ప్రక్రియను ప్రారంభించి యాప్‌ను తెరుస్తుంది. SOS పరిచయాలు, Android అనుమతులు, క్యారియర్ మరియు పరికర లభ్యతపై ఆధారపడి ఉంటుంది.</string>
     <string name="sos_sms_body">షీ సేఫ్ అత్యవసర హెచ్చరిక\nసంఘటన: %1$s\nసమయం: %2$s\n%3$s\nదయచేసి నన్ను సంప్రదించి సహాయం ఏర్పాటు చేయండి.</string>
 </resources>
