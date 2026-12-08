@@ -72,15 +72,26 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && event?.repeatCount == 0) {
-            val now = System.currentTimeMillis()
+            val now = android.os.SystemClock.elapsedRealtime()
             while (volumeDownPresses.isNotEmpty() && now - volumeDownPresses.first() > 4000L) {
                 volumeDownPresses.removeFirst()
             }
             volumeDownPresses.addLast(now)
-            if (volumeDownPresses.size >= 5 && now - lastVolumeTrigger > 20000L) {
-                lastVolumeTrigger = now
+            if (volumeDownPresses.size >= 5) {
+                val firstPress = volumeDownPresses.first()
                 volumeDownPresses.clear()
-                triggerHardwareSos(now, "Volume SOS trigger activated.")
+                if (EmergencyTriggerPolicy.shouldTriggerGesture(
+                        eventCount = 5,
+                        firstEventMillis = firstPress,
+                        nowMillis = now,
+                        requiredEventCount = 5,
+                        windowMillis = 4000L,
+                        lastTriggerMillis = lastVolumeTrigger,
+                        cooldownMillis = 20000L
+                    )) {
+                    lastVolumeTrigger = now
+                    triggerHardwareSos(now, "Volume SOS trigger activated.")
+                }
             }
             return super.onKeyDown(keyCode, event)
         }
@@ -119,15 +130,26 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             event.values[1] * event.values[1] +
             event.values[2] * event.values[2]
         )
-        val now = System.currentTimeMillis()
+        val now = android.os.SystemClock.elapsedRealtime()
         if (magnitude < 16.5f || now - lastShakePeak < 350L) return
         lastShakePeak = now
         while (shakeTimes.isNotEmpty() && now - shakeTimes.first() > 2500L) shakeTimes.removeFirst()
         shakeTimes.addLast(now)
-        if (shakeTimes.size >= 3 && now - lastShakeTrigger > 15000L) {
-            lastShakeTrigger = now
+        if (shakeTimes.size >= 3) {
+            val firstPeak = shakeTimes.first()
             shakeTimes.clear()
-            runOnUiThread { triggerHardwareSos(now, "Shake SOS triggered. Sending emergency alert.") }
+            if (EmergencyTriggerPolicy.shouldTriggerGesture(
+                    eventCount = 3,
+                    firstEventMillis = firstPeak,
+                    nowMillis = now,
+                    requiredEventCount = 3,
+                    windowMillis = 2500L,
+                    lastTriggerMillis = lastShakeTrigger,
+                    cooldownMillis = 15000L
+                )) {
+                lastShakeTrigger = now
+                runOnUiThread { triggerHardwareSos(now, "Shake SOS triggered. Sending emergency alert.") }
+            }
         }
     }
 

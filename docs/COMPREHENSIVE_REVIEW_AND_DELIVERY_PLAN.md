@@ -54,6 +54,12 @@ Required physical-device checks:
 - Review SMS/call permission disclosures and Google Play policy eligibility before distribution.
 - Review third-party dependency versions and update strategy, including the current AndroidX Security Crypto alpha dependency.
 
+### P1 — SOS trigger and accessibility hardening
+
+This branch moves hardware gesture windows and cooldown calculations to Android's monotonic elapsed clock, so wall-clock changes do not extend or shorten gesture timing. The volume-button and shake triggers now pass through a shared policy that requires the full gesture count within its configured time window and an expired cooldown. Completed gestures are cleared even when the cooldown blocks activation, preventing leftover presses/peaks from carrying into a later attempt.
+
+Unit tests cover incomplete gestures, expired windows, cooldown boundaries, and non-monotonic event timestamps. UI instrumentation coverage asserts that the SOS entry point has an explicit accessibility description, that manual SOS opens a confirmation dialog before sending, and that the permission center exposes individual request actions.
+
 ### P1 — Emergency-flow reliability
 
 Use consenting test contacts and a controlled test SIM plan:

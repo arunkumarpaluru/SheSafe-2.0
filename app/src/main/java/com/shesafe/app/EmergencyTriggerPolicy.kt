@@ -5,4 +5,22 @@ object EmergencyTriggerPolicy {
     fun shouldTrigger(nowMillis: Long, lastTriggerMillis: Long, cooldownMillis: Long): Boolean =
         cooldownMillis >= 0L && nowMillis >= lastTriggerMillis &&
             (lastTriggerMillis <= 0L || nowMillis - lastTriggerMillis >= cooldownMillis)
+
+    /** Requires a complete, recent gesture and an expired cooldown before an SOS can fire. */
+    fun shouldTriggerGesture(
+        eventCount: Int,
+        firstEventMillis: Long,
+        nowMillis: Long,
+        requiredEventCount: Int,
+        windowMillis: Long,
+        lastTriggerMillis: Long,
+        cooldownMillis: Long
+    ): Boolean =
+        requiredEventCount > 0 &&
+            eventCount >= requiredEventCount &&
+            firstEventMillis >= 0L &&
+            windowMillis >= 0L &&
+            nowMillis >= firstEventMillis &&
+            nowMillis - firstEventMillis <= windowMillis &&
+            shouldTrigger(nowMillis, lastTriggerMillis, cooldownMillis)
 }
