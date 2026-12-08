@@ -6,7 +6,7 @@ This document separates implemented behavior from planned work. A feature is not
 
 | Capability | Current behavior | Important boundary |
 |---|---|---|
-| Emergency SOS | Sends SMS to saved contacts and attempts a call to the primary contact | Requires SIM/carrier service and runtime permissions; no guarantee of delivery |
+| Emergency SOS | Sends SMS to saved contacts and attempts a call to the primary contact; manual SOS supports a configurable 0–30 second cancellation countdown | Requires SIM/carrier service and runtime permissions; no guarantee of delivery |
 | Emergency contacts | Stores up to five contacts locally; one primary contact | User must enter and verify numbers |
 | SMS status/history | Records event IDs and Android sent/delivery callbacks | Carrier delivery is not proof that a person read or acknowledged the alert |
 | SMS retry | Bounded WorkManager retry for parts reported failed | Does not retry merely because a delivery receipt is missing |
@@ -29,7 +29,7 @@ Dedicated feature screens reachable from Home and Profile: Trusted Contacts, AI 
 ## Planned work — not yet implemented or verified
 
 - Periodic/continuous location tracking with explicit start/stop controls, retention limits and background-execution review.
-- Configurable SOS countdown, cancel PIN/duress PIN, and false-trigger safeguards.
+- Cancel PIN/duress PIN and false-trigger safeguards remain planned; the configurable manual-SOS countdown is implemented. Hardware and voice triggers still dispatch immediately.
 - Human acknowledgment workflow distinct from SMS delivery receipts.
 - Journey delay escalation to selected contacts, explicit arrival confirmation, and optional breadcrumb tracking.
 - Offline maps and cached nearby hospitals, police stations, pharmacies, and safe places.
