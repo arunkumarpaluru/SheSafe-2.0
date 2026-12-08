@@ -909,6 +909,7 @@ private fun SafeJourneyCard() {
     var minutes by remember { mutableStateOf("30") }
     var active by remember { mutableStateOf(SafeJourneyStore.active(context)) }
     var journeyMessage by remember { mutableStateOf<String?>(null) }
+    val reminderStatus = JourneyReminderStatusPolicy.assess(active, SafeJourneyStore.eta(context), System.currentTimeMillis())
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted || android.os.Build.VERSION.SDK_INT < 33) {
             val value = minutes.toIntOrNull()?.coerceIn(1, 1440) ?: 30
@@ -925,6 +926,11 @@ private fun SafeJourneyCard() {
             journeyMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             if (active) {
                 Text("Journey reminder active for: " + SafeJourneyStore.destination(context))
+                when (reminderStatus) {
+                    JourneyReminderStatusPolicy.Status.SCHEDULED -> Text("Check-in is scheduled for " + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(SafeJourneyStore.eta(context))), style = MaterialTheme.typography.bodySmall)
+                    JourneyReminderStatusPolicy.Status.DUE -> Text("Scheduled check-in time has passed. Android may delay notifications; check in now or use HELP if you need assistance.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    JourneyReminderStatusPolicy.Status.INACTIVE -> Unit
+                }
                 Button(onClick = {
                     val cleared = SafeJourneyStore.checkIn(context)
                     if (cleared) active = false

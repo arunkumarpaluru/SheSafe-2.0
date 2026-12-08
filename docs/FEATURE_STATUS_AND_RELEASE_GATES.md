@@ -13,7 +13,7 @@ This document separates implemented behavior from planned work. A feature is not
 | Last known location | Includes cached GPS/network location with age and accuracy when available; rejects invalid coordinates/timestamps and labels stale or low-accuracy fixes | Does not acquire a fresh GPS fix during SOS; may be unavailable |
 | Shake SOS | Three strong accelerometer peaks while the activity is foreground | Not a lock-screen/background trigger |
 | Volume-down SOS | Five presses in a four-second window while the activity receives key events | Android does not let ordinary apps capture this globally; presses continue to affect system volume |
-| Safe Journey | Local WorkManager check-in reminder and cancellation | No live route tracking, guardian escalation, or remote monitoring |
+| Safe Journey | Local WorkManager check-in reminder, displayed ETA, overdue-state warning, and cancellation | Notification timing remains subject to Android scheduling; no live route tracking, guardian escalation, or remote monitoring |
 | Medical ID | Locally stored medical details | Not automatically attached to SOS SMS |
 | Safety Tools | Repeating alarm tone, camera flash toggle, simulated incoming call | Alarm/torch depend on device hardware and permissions; simulated call is not a real call |
 | Voice companion | Android speech recognition/TTS, preset safety responses, SOS phrase action, language selector | Not a generative AI model; recognition/TTS availability depends on installed device packs; no background wake word or voice identity verification |
