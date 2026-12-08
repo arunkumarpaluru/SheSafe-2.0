@@ -75,6 +75,24 @@ object SafeJourneyStore {
         }
     }
 
+    /** Rebuilds only the pending local ETA reminder after reboot or package replacement. */
+    internal fun restorePendingReminder(context: Context, now: Long = System.currentTimeMillis()): Boolean {
+        val prefs = SecureStorage.preferences(context)
+        val isActive = prefs.getBoolean(ACTIVE_KEY, false)
+        val storedEta = prefs.getLong(ETA_KEY, 0L)
+        if (!JourneyReminderRecoveryPolicy.shouldRestore(isActive, storedEta)) return false
+
+        val cleanDestination = prefs.getString(DESTINATION_KEY, "your destination")
+            ?.ifBlank { "your destination" } ?: "your destination"
+        return try {
+            val request = OneTimeWorkRequestBuilder<JourneyCheckInWorker>()
+                .setInputData(Data.Builder().putString("destination", cleanDestination).putLong("journey_eta", storedEta).build())
+                .setInitialDelay((storedEta - now).coerceAtLeast(0L), TimeUnit.MILLISECONDS)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, androidx.work.ExistingWorkPolicy.REPLACE, request)
+            true
+        } catch (_: Exception) { false }
+    }
     fun checkIn(context: Context, expectedEta: Long? = null): Boolean {
         val prefs = SecureStorage.preferences(context)
         if (expectedEta != null && prefs.getLong(ETA_KEY, 0L) != expectedEta) return false
