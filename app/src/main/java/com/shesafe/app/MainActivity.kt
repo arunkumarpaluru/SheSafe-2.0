@@ -587,6 +587,10 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     var contactError by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf(SafetyResultStore.lastResult) }
     var confirm by remember { mutableStateOf(false) }
+    var countdownSeconds by remember { mutableIntStateOf(runCatching { SecureStorage.preferences(appContext).getInt("sos_countdown_seconds", 0) }.getOrDefault(0)) }
+    var countdownInput by remember { mutableStateOf(countdownSeconds.toString()) }
+    var countdownRemaining by remember { mutableIntStateOf(0) }
+    var countdownActive by remember { mutableStateOf(false) }
     var clearPersonalDataConfirm by remember { mutableStateOf(false) }
     var privacyMessage by remember { mutableStateOf<String?>(null) }
     var contactsExpanded by remember { mutableStateOf(true) }
@@ -852,6 +856,30 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         OutlinedButton(onClick = { selectedTab = 5 }, modifier = Modifier.fillMaxWidth()) { Text("Open AI Voice Companion") }
                         OutlinedButton(onClick = { selectedTab = 8 }, modifier = Modifier.fillMaxWidth()) { Text("Open Offline Emergency Guide") }
                         HorizontalDivider()
+                        Text("SOS countdown", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
+                        Text("Add a short cancellation window before a manual SOS sends messages or places the primary-contact call. Hardware and voice triggers remain immediate.", style = MaterialTheme.typography.bodySmall, color = muted)
+                        OutlinedTextField(
+                            value = countdownInput,
+                            onValueChange = { countdownInput = it.filter(Char::isDigit).take(2) },
+                            label = { Text("Countdown seconds (0–30)") },
+                            supportingText = { Text("0 sends immediately; choose 5–30 seconds for a cancellation window.") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Button(
+                            onClick = {
+                                val seconds = countdownInput.toIntOrNull()
+                                if (seconds != null && seconds in 0..30) {
+                                    val saved = runCatching { SecureStorage.preferences(appContext).edit().putInt("sos_countdown_seconds", seconds).commit() }.getOrDefault(false)
+                                    if (saved) {
+                                        countdownSeconds = seconds
+                                        privacyMessage = "SOS countdown saved."
+                                    } else privacyMessage = "Could not save SOS countdown."
+                                } else privacyMessage = "Enter a value from 0 to 30 seconds."
+                            },
+                            enabled = countdownInput.toIntOrNull()?.let { it in 0..30 } == true,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Save SOS countdown") }
                         Text("Privacy and data controls", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
                         Text("Delete locally stored emergency contacts, medical details, event history and Safe Journey reminder data. This cannot be undone.", style = MaterialTheme.typography.bodySmall, color = muted)
                         OutlinedButton(onClick = { clearPersonalDataConfirm = true }, modifier = Modifier.fillMaxWidth()) { Text("Delete all local safety data") }
@@ -889,9 +917,40 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
         onDismissRequest = { confirm = false },
         title = { Text("Send emergency alert?") },
         text = { Text("This attempts carrier SMS to every saved contact and calls your primary contact. Use test numbers only until fully tested.") },
-        confirmButton = { TextButton(onClick = { confirm = false; onHelp(contacts); result = SafetyResultStore.lastResult; SafetyHistoryStore.refresh(appContext) }) { Text("Continue") } },
+        confirmButton = { TextButton(onClick = {
+            confirm = false
+            if (countdownSeconds <= 0) {
+                onHelp(contacts)
+                result = SafetyResultStore.lastResult
+                SafetyHistoryStore.refresh(appContext)
+            } else {
+                countdownRemaining = countdownSeconds
+                countdownActive = true
+            }
+        }) { Text(if (countdownSeconds == 0) "Send now" else "Start countdown") } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } }
     )
+    if (countdownActive) AlertDialog(
+        onDismissRequest = { countdownActive = false; countdownRemaining = 0 },
+        title = { Text("SOS starts in $countdownRemaining seconds") },
+        text = { Text("Cancel now if this was accidental. No SMS or call has been started yet.") },
+        confirmButton = { TextButton(onClick = { countdownActive = false; countdownRemaining = 0; result = "SOS cancelled before sending. No alert was sent." }) { Text("Cancel SOS") } },
+        dismissButton = {}
+    )
+    LaunchedEffect(countdownActive) {
+        if (countdownActive) {
+            while (countdownRemaining > 0) {
+                kotlinx.coroutines.delay(1000)
+                countdownRemaining -= 1
+            }
+            if (countdownActive) {
+                countdownActive = false
+                onHelp(contacts)
+                result = SafetyResultStore.lastResult
+                SafetyHistoryStore.refresh(appContext)
+            }
+        }
+    }
     LaunchedEffect(SafetyResultStore.lastResult, permissionRevision) { result = SafetyResultStore.lastResult }
 }
 
