@@ -260,7 +260,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
             Text("A private guided safety check-in. This version uses Android speech recognition and preset safety responses; it is not a generative AI model or a real human caller.", style = MaterialTheme.typography.bodySmall)
             Text("Voice language", style = MaterialTheme.typography.titleSmall)
             Box {
-                OutlinedButton(onClick = { languageMenu = true }, modifier = Modifier.fillMaxWidth().semantics { androidx.compose.ui.semantics.contentDescription = "Choose voice language" }) {
+                OutlinedButton(onClick = { languageMenu = true }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Choose voice language" }) {
                     Text(selectedLanguageName + "  ·  " + selectedLanguage, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 DropdownMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
@@ -298,11 +298,11 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
                         } else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                     },
                     enabled = !listening,
-                    modifier = Modifier.weight(1f).semantics { androidx.compose.ui.semantics.contentDescription = if (listening) "Speech recognition listening" else "Start voice check-in" }
+                    modifier = Modifier.weight(1f).semantics { contentDescription = if (listening) "Speech recognition listening" else "Start voice check-in" }
                 ) { Text(if (listening) "Listening…" else "Listen") }
                 OutlinedButton(
                     onClick = { speakReply(reply) },
-                    modifier = Modifier.weight(1f).semantics { androidx.compose.ui.semantics.contentDescription = "Read companion reply aloud" }
+                    modifier = Modifier.weight(1f).semantics { contentDescription = "Read companion reply aloud" }
                 ) { Text("Speak reply") }
             }
             OutlinedButton(
@@ -314,7 +314,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
                     speaking = false
                     status = "Voice session paused."
                 },
-                modifier = Modifier.fillMaxWidth().semantics { androidx.compose.ui.semantics.contentDescription = "Stop voice recognition and speech output" }
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Stop voice recognition and speech output" }
             ) { Text("Stop voice session") }
             Text("Safety tip: use the direct SOS button if you need immediate help; voice recognition may fail or be unavailable.", style = MaterialTheme.typography.labelSmall)
         }
