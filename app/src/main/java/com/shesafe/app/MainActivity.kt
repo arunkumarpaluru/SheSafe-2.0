@@ -519,7 +519,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             )
             if (freshLabel != null) {
                 val accuracy = if (freshLocation.hasAccuracy()) "Accuracy: approximately ${freshLocation.accuracy.toInt()} m" else "Accuracy: unknown"
-                return "${freshLabel} (recorded ${Date(freshLocation.time)})\\n${accuracy}\\nhttps://maps.google.com/?q=${freshLocation.latitude},${freshLocation.longitude}"
+                return "${freshLabel} (recorded ${Date(freshLocation.time)})\n${accuracy}\nhttps://maps.google.com/?q=${freshLocation.latitude},${freshLocation.longitude}"
             }
         }
         return try {
@@ -543,7 +543,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             ) ?: return "Location unavailable: cached coordinates or timestamp are invalid."
             val ageMinutes = CachedLocationPolicy.ageMinutes(best.time, now)
             val accuracy = if (hasAccuracy) "Accuracy: approximately ${best.accuracy.toInt()} m" else "Accuracy: unknown"
-            "$label (recorded ${Date(best.time)}; age ${ageMinutes} min)\\n$accuracy\\nhttps://maps.google.com/?q=${best.latitude},${best.longitude}"
+            "$label (recorded ${Date(best.time)}; age ${ageMinutes} min)\n$accuracy\nhttps://maps.google.com/?q=${best.latitude},${best.longitude}"
         } catch (_: SecurityException) {
             "Location unavailable: permission denied."
         } catch (_: Exception) {
