@@ -17,7 +17,7 @@ This document separates implemented behavior from planned work. A feature is not
 | Medical ID | Locally stored medical details | Not automatically attached to SOS SMS |
 | Safety Tools | Repeating alarm tone, camera flash toggle, simulated incoming call | Alarm/torch depend on device hardware and permissions; simulated call is not a real call |
 | Voice companion | Android speech recognition/TTS, preset safety responses, SOS phrase action, language selector | Not a generative AI model; recognition/TTS availability depends on installed device packs; no background wake word or voice identity verification |
-| Encrypted local storage | Android Keystore-backed encrypted preferences for core records | Existing legacy stores may require migration review |
+| Encrypted local storage | Android Keystore-backed encrypted preferences for core records; explicit deletion also clears dedicated legacy Medical ID and Safe Journey preference files | Legacy values are not migrated; deletion reports failure if a legacy store cannot be cleared |
 
 ## Navigation
 
@@ -39,7 +39,7 @@ Dedicated feature screens reachable from Home and Profile: Trusted Contacts, AI 
 - Low-battery, network-loss, and location-loss safety workflows.
 - Fall/impact detection with user confirmation and false-positive controls.
 - Encrypted, consent-based evidence capture with explicit retention/deletion controls; background capture is subject to Android restrictions.
-- Security hardening, migration of all legacy preference stores, and automated unit/instrumentation/device tests.
+- Security hardening, migration of remaining legacy preference stores, and automated unit/instrumentation/device tests.
 
 ## Release verification standard
 

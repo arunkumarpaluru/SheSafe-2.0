@@ -5,14 +5,17 @@ import android.content.Context
 import androidx.work.WorkManager
 
 /**
- * Explicit local-data deletion controls. Deletion is committed to encrypted storage
- * before dependent reminders are cancelled. Queued SMS work finds no event to retry.
+ * Explicit local-data deletion controls. Encrypted and dedicated legacy stores are
+ * cleared before dependent reminders are cancelled. Queued SMS work finds no event
+ * to retry after the encrypted history has been deleted.
  */
 object PrivacyControls {
+    private val LEGACY_PERSONAL_DATA_STORES = listOf("medical_id_local", "safe_journey")
+
     fun clearAllPersonalData(context: Context): Boolean {
         val appContext = context.applicationContext
         val prefs = try { SecureStorage.preferences(appContext) } catch (_: Exception) { return false }
-        val deleted = try {
+        val encryptedDeleted = try {
             prefs.edit()
                 .remove("contacts")
                 .remove("event_history")
@@ -22,12 +25,24 @@ object PrivacyControls {
                 .remove("journey_eta")
                 .commit()
         } catch (_: Exception) { false }
-        if (!deleted) return false
+        if (!encryptedDeleted) return false
+
+        // These files were used by older Medical ID and Safe Journey implementations.
+        // They are dedicated feature stores, so clearing them cannot erase unrelated settings.
+        var legacyDeleted = true
+        LEGACY_PERSONAL_DATA_STORES.forEach { storeName ->
+            val cleared = try {
+                appContext.getSharedPreferences(storeName, Context.MODE_PRIVATE)
+                    .edit().clear().commit()
+            } catch (_: Exception) { false }
+            if (!cleared) legacyDeleted = false
+        }
+
         try { WorkManager.getInstance(appContext).cancelUniqueWork("shesafe-safe-journey-checkin") } catch (_: Exception) { }
         try {
             val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.cancel(4202)
         } catch (_: Exception) { }
-        return true
+        return legacyDeleted
     }
 }
