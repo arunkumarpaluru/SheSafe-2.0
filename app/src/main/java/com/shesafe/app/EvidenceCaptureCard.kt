@@ -3,6 +3,8 @@ package com.shesafe.app
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.media.MediaRecorder
+import android.media.MediaPlayer
+import android.media.MediaDataSource
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
@@ -32,6 +34,23 @@ import androidx.compose.ui.unit.dp
 import java.text.DateFormat
 import java.util.Date
 
+/** Supplies decrypted audio directly from memory; no plaintext playback file is created. */
+private class WipingAudioDataSource(private val data: ByteArray) : MediaDataSource() {
+    override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
+        if (position >= data.size) return -1
+        if (position < 0 || offset < 0 || size < 0 || offset + size > buffer.size) return -1
+        val count = minOf(size, data.size - position.toInt())
+        System.arraycopy(data, position.toInt(), buffer, offset, count)
+        return count
+    }
+
+    override fun getSize(): Long = data.size.toLong()
+
+    override fun close() {
+        data.fill(0)
+    }
+}
+
 @Composable
 fun EvidenceCaptureCard() {
     val context = LocalContext.current
@@ -41,7 +60,61 @@ fun EvidenceCaptureCard() {
     var recording by remember { mutableStateOf(false) }
     var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
     var temporaryAudio by remember { mutableStateOf<File?>(null) }
+    var audioPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    var playingFile by remember { mutableStateOf<String?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    fun stopPlayback() {
+        val player = audioPlayer
+        audioPlayer = null
+        playingFile = null
+        if (player != null) {
+            runCatching { player.stop() }
+            runCatching { player.reset() }
+            runCatching { player.release() }
+        }
+    }
+
+    fun playAudio(file: File) {
+        stopPlayback()
+        val plain = EvidenceVault.loadAudio(context, file)
+        if (plain == null) {
+            status = "This audio could not be decrypted. Check device security state."
+            return
+        }
+        val source = WipingAudioDataSource(plain)
+        try {
+            val player = MediaPlayer()
+            player.setDataSource(source)
+            player.setOnCompletionListener {
+                runCatching { it.release() }
+                source.close()
+                if (audioPlayer === it) {
+                    audioPlayer = null
+                    playingFile = null
+                }
+                status = "Audio playback finished."
+            }
+            player.setOnErrorListener { mp, _, _ ->
+                runCatching { mp.release() }
+                source.close()
+                if (audioPlayer === mp) {
+                    audioPlayer = null
+                    playingFile = null
+                }
+                status = "Audio playback failed."
+                true
+            }
+            player.prepare()
+            player.start()
+            audioPlayer = player
+            playingFile = file.name
+            status = "Playing decrypted audio from memory. No plaintext file was created."
+        } catch (_: Exception) {
+            source.close()
+            status = "Could not play this encrypted audio recording."
+        }
+    }
 
     fun stopAudioCapture(save: Boolean) {
         val activeRecorder = recorder
@@ -54,10 +127,14 @@ fun EvidenceCaptureCard() {
                 val file = temporaryAudio
                 if (save && file != null && file.exists()) {
                     val bytes = file.readBytes()
-                    status = if (EvidenceVault.saveAudio(context, bytes)) {
-                        "Audio evidence encrypted and saved privately on this device."
-                    } else {
-                        "Could not encrypt or save audio. The temporary recording was discarded."
+                    try {
+                        status = if (EvidenceVault.saveAudio(context, bytes)) {
+                            "Audio evidence encrypted and saved privately on this device."
+                        } else {
+                            "Could not encrypt or save audio. The temporary recording was discarded."
+                        }
+                    } finally {
+                        bytes.fill(0)
                     }
                     items = EvidenceVault.list(context)
                 }
@@ -107,15 +184,19 @@ fun EvidenceCaptureCard() {
 
     DisposableEffect(lifecycleOwner, recording) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP && recording) {
-                stopAudioCapture(save = true)
-                status = "Recording stopped when SheSafe left the foreground."
+            if (event == Lifecycle.Event.ON_STOP) {
+                if (recording) {
+                    stopAudioCapture(save = true)
+                    status = "Recording stopped when SheSafe left the foreground."
+                }
+                stopPlayback()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             if (recording) stopAudioCapture(save = false)
+            stopPlayback()
         }
     }
     val capture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
@@ -171,32 +252,38 @@ fun EvidenceCaptureCard() {
             status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             Text("Saved evidence: ${items.size}", style = MaterialTheme.typography.titleMedium)
             items.forEach { item ->
+                val isAudio = item.file.name.startsWith("evidence_audio_")
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        "${if (item.file.name.startsWith("evidence_audio_")) "Audio" else "Photo"} • " +
+                        "${if (isAudio) "Audio" else "Photo"} • " +
                             DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.capturedAt)),
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall
                     )
-                    if (!item.file.name.startsWith("evidence_audio_")) {
+                    if (isAudio) {
+                        OutlinedButton(onClick = {
+                            if (playingFile == item.file.name) stopPlayback() else playAudio(item.file)
+                        }) { Text(if (playingFile == item.file.name) "Stop" else "Play") }
+                    } else {
                         OutlinedButton(onClick = {
                             preview = EvidenceVault.loadPhoto(context, item.file)
                             status = if (preview == null) "This photo could not be decrypted. Check device security state." else "Private photo opened."
                         }) { Text("View") }
                     }
                     OutlinedButton(onClick = {
+                        if (playingFile == item.file.name) stopPlayback()
                         if (EvidenceVault.delete(context, item.file)) {
                             items = EvidenceVault.list(context)
                             if (items.none { it.file == item.file }) status = "Evidence item deleted."
-                        } else status = "Could not delete this evidence photo."
+                        } else status = "Could not delete this evidence item."
                     }) { Text("Delete") }
                 }
             }
             Text(
-                "Photos and audio are captured only after an explicit user action and stored encrypted in app-private, non-backed-up storage. Audio stops when the app leaves the foreground. Nothing is uploaded or sent. Audio playback is not yet available in the app. This is not a guarantee of legal admissibility; follow local recording laws and prioritize personal safety.",
+                "Photos and audio are captured only after an explicit user action and stored encrypted in app-private, non-backed-up storage. Audio playback decrypts into memory only and stops when the app leaves the foreground. Nothing is uploaded or sent. This is not a guarantee of legal admissibility; follow local recording laws and prioritize personal safety.",
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
             )
