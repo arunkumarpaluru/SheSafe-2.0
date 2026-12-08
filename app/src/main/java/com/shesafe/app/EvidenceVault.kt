@@ -23,6 +23,7 @@ object EvidenceVault {
 
     @Synchronized
     fun savePhoto(context: Context, bitmap: Bitmap): Boolean {
+        var temporary: File? = null
         return try {
             val output = ByteArrayOutputStream()
             if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 88, output)) return false
@@ -33,7 +34,7 @@ object EvidenceVault {
                 val encrypted = cipher.doFinal(plain)
                 try {
                     val file = File(directory(context), "evidence_${System.currentTimeMillis()}.enc")
-                    val temporary = File(directory(context), file.name + ".tmp")
+                    temporary = File(directory(context), file.name + ".tmp")
                     temporary.outputStream().use { stream ->
                         stream.write(cipher.iv.size)
                         stream.write(cipher.iv)
@@ -43,7 +44,10 @@ object EvidenceVault {
                     if (!temporary.renameTo(file)) {
                         temporary.delete()
                         false
-                    } else true
+                    } else {
+                        temporary = null
+                        true
+                    }
                 } finally {
                     encrypted.fill(0)
                 }
@@ -51,20 +55,25 @@ object EvidenceVault {
                 plain.fill(0)
                 output.reset()
             }
-        } catch (_: Exception) { false }
+        } catch (_: Exception) {
+            false
+        } finally {
+            temporary?.delete()
+        }
     }
 
 
     @Synchronized
     fun saveAudio(context: Context, audioBytes: ByteArray): Boolean {
         if (audioBytes.isEmpty()) return false
+        var temporary: File? = null
         return try {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
             val encrypted = cipher.doFinal(audioBytes)
             try {
                 val file = File(directory(context), "evidence_audio_${System.currentTimeMillis()}.enc")
-                val temporary = File(directory(context), file.name + ".tmp")
+                temporary = File(directory(context), file.name + ".tmp")
                 temporary.outputStream().use { stream ->
                     stream.write(cipher.iv.size)
                     stream.write(cipher.iv)
@@ -74,11 +83,18 @@ object EvidenceVault {
                 if (!temporary.renameTo(file)) {
                     temporary.delete()
                     false
-                } else true
+                } else {
+                    temporary = null
+                    true
+                }
             } finally {
                 encrypted.fill(0)
             }
-        } catch (_: Exception) { false }
+        } catch (_: Exception) {
+            false
+        } finally {
+            temporary?.delete()
+        }
     }
 
     @Synchronized
@@ -139,18 +155,21 @@ object EvidenceVault {
     /** Deletes every encrypted evidence file and its dedicated Keystore key. */
     @Synchronized
     fun clearAll(context: Context): Boolean {
-        val folder = directory(context)
-        val files = folder.listFiles() ?: return false
+        val folder = File(context.noBackupFilesDir, "evidence_vault")
         var deleted = true
-        files.filter { it.isFile }.forEach { file ->
-            if (!file.delete()) deleted = false
+        val files = folder.listFiles()
+        if (files != null) {
+            files.filter { it.isFile }.forEach { file ->
+                if (!file.delete()) deleted = false
+            }
+        } else if (folder.exists()) {
+            deleted = false
         }
         if (!deleted) return false
         return try {
             val store = KeyStore.getInstance(STORE).apply { load(null) }
             if (store.containsAlias(KEY_ALIAS)) store.deleteEntry(KEY_ALIAS)
-            folder.delete()
-            true
+            if (folder.exists() && !folder.delete() && folder.listFiles()?.isNotEmpty() == true) false else true
         } catch (_: Exception) {
             false
         }
