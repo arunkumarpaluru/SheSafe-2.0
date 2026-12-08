@@ -35,4 +35,43 @@ class EmergencyPermissionPolicyTest {
             EmergencyPermissionPolicy.missingCriticalPermissions(false, true, "SEND_SMS", "CALL_PHONE")
         )
     }
+
+    @Test fun unrelatedPermissionRequestDoesNotReportSmsOrCallDenials() {
+        assertEquals(
+            emptyList<String>(),
+            EmergencyPermissionPolicy.deniedCriticalPermissions(
+                requestedPermissions = listOf("CAMERA"),
+                smsGranted = false,
+                callGranted = false,
+                smsPermission = "SEND_SMS",
+                callPermission = "CALL_PHONE"
+            )
+        )
+    }
+
+    @Test fun reportsOnlyTheDeniedCriticalPermissionThatWasRequested() {
+        assertEquals(
+            listOf("CALL_PHONE"),
+            EmergencyPermissionPolicy.deniedCriticalPermissions(
+                requestedPermissions = listOf("CALL_PHONE"),
+                smsGranted = false,
+                callGranted = false,
+                smsPermission = "SEND_SMS",
+                callPermission = "CALL_PHONE"
+            )
+        )
+    }
+
+    @Test fun reportsBothDeniedCriticalPermissionsWhenBothWereRequested() {
+        assertEquals(
+            listOf("SEND_SMS", "CALL_PHONE"),
+            EmergencyPermissionPolicy.deniedCriticalPermissions(
+                requestedPermissions = listOf("SEND_SMS", "CALL_PHONE"),
+                smsGranted = false,
+                callGranted = false,
+                smsPermission = "SEND_SMS",
+                callPermission = "CALL_PHONE"
+            )
+        )
+    }
 }
