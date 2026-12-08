@@ -29,6 +29,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -286,9 +288,14 @@ fun EvidenceCaptureCard() {
                         style = MaterialTheme.typography.bodySmall
                     )
                     if (isAudio) {
-                        OutlinedButton(onClick = {
-                            if (activeAudioFile == item.file) stopAudioPlayback() else playAudio(item)
-                        }) {
+                        OutlinedButton(
+                            onClick = { if (activeAudioFile == item.file) stopAudioPlayback() else playAudio(item) },
+                            modifier = Modifier.semantics {
+                                contentDescription = if (activeAudioFile == item.file) {
+                                    if (audioLoading) "Loading audio evidence" else "Stop audio evidence playback"
+                                } else "Play audio evidence"
+                            }
+                        ) {
                             Text(
                                 when {
                                     activeAudioFile == item.file && audioLoading -> "Loading…"
@@ -298,18 +305,24 @@ fun EvidenceCaptureCard() {
                             )
                         }
                     } else {
-                        OutlinedButton(onClick = {
-                            preview = EvidenceVault.loadPhoto(context, item.file)
-                            status = if (preview == null) "This photo could not be decrypted. Check device security state." else "Private photo opened."
-                        }) { Text("View") }
+                        OutlinedButton(
+                            onClick = {
+                                preview = EvidenceVault.loadPhoto(context, item.file)
+                                status = if (preview == null) "This photo could not be decrypted. Check device security state." else "Private photo opened."
+                            },
+                            modifier = Modifier.semantics { contentDescription = "View evidence photo" }
+                        ) { Text("View") }
                     }
-                    OutlinedButton(onClick = {
+                    OutlinedButton(
+                        onClick = {
                         if (activeAudioFile == item.file) stopAudioPlayback()
                         if (EvidenceVault.delete(context, item.file)) {
                             items = EvidenceVault.list(context)
                             if (items.none { it.file == item.file }) status = "Evidence item deleted."
                         } else status = "Could not delete this evidence item."
-                    }) { Text("Delete") }
+                    },
+                        modifier = Modifier.semantics { contentDescription = "Delete evidence item" }
+                    ) { Text("Delete") }
                 }
             }
             Text(
