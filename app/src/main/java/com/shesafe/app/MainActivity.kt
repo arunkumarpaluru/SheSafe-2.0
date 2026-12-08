@@ -336,7 +336,8 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             .put("recipients", JSONArray().also { array -> recipients.forEach { array.put(it) } })
             .put("result", result)
         history.put(event)
-        while (history.length() > 100) history.remove(0)
+        val retentionLimit = HistoryRetentionPolicy.normalize(prefs.getInt("history_retention_limit", 100))
+        while (history.length() > retentionLimit) history.remove(0)
         prefs.edit().putString("event_history", history.toString()).commit()
     }
 
@@ -554,9 +555,14 @@ private fun updateSmsRecipient(context: Context, eventId: String, phone: String,
 private object SafetyHistoryStore {
     var events by mutableStateOf<List<EmergencyEvent>>(emptyList())
     fun refresh(context: Context) {
-        val raw = SecureStorage.preferences(context).getString("event_history", "[]") ?: "[]"
+        val prefs = SecureStorage.preferences(context)
+        val raw = prefs.getString("event_history", "[]") ?: "[]"
         events = try {
             val array = JSONArray(raw)
+            val retentionLimit = HistoryRetentionPolicy.normalize(prefs.getInt("history_retention_limit", 100))
+            var trimmed = false
+            while (array.length() > retentionLimit) { array.remove(0); trimmed = true }
+            if (trimmed) prefs.edit().putString("event_history", array.toString()).commit()
             (0 until array.length()).map { i ->
                 val item = array.getJSONObject(i)
                 val recipients = item.optJSONArray("recipients")
@@ -590,6 +596,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     var confirm by remember { mutableStateOf(false) }
     var countdownSeconds by remember { mutableIntStateOf(runCatching { SecureStorage.preferences(appContext).getInt("sos_countdown_seconds", 0) }.getOrDefault(0)) }
     var lowBatteryAlertsEnabled by remember { mutableStateOf(runCatching { SecureStorage.preferences(appContext).getBoolean("low_battery_alerts_enabled", false) }.getOrDefault(false)) }
+    var historyRetentionLimit by remember { mutableIntStateOf(runCatching { HistoryRetentionPolicy.normalize(SecureStorage.preferences(appContext).getInt("history_retention_limit", 100)) }.getOrDefault(100)) }
     var countdownInput by remember { mutableStateOf(countdownSeconds.toString()) }
     var countdownRemaining by remember { mutableIntStateOf(0) }
     var countdownActive by remember { mutableStateOf(false) }
@@ -898,6 +905,25 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                             enabled = countdownInput.toIntOrNull()?.let { it in 0..30 } == true,
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("Save SOS countdown") }
+                        Text("Emergency history retention", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
+                        Text("Choose the maximum number of recent SOS events kept on this device. Older entries are deleted when the limit is reduced.", style = MaterialTheme.typography.bodySmall, color = muted)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(10, 25, 50, 100).forEach { limit ->
+                                FilterChip(
+                                    selected = historyRetentionLimit == limit,
+                                    onClick = {
+                                        val saved = runCatching { SecureStorage.preferences(appContext).edit().putInt("history_retention_limit", limit).commit() }.getOrDefault(false)
+                                        if (saved) {
+                                            historyRetentionLimit = limit
+                                            SafetyHistoryStore.refresh(appContext)
+                                            privacyMessage = "Emergency history retention set to $limit events."
+                                        } else privacyMessage = "Could not save history retention setting."
+                                    },
+                                    label = { Text(limit.toString()) }
+                                )
+                            }
+                        }
+                        Text("Current limit: $historyRetentionLimit events. This setting affects only local history; it does not change SMS delivery or active Safe Journey reminders.", color = muted, style = MaterialTheme.typography.bodySmall)
                         Text("Privacy and data controls", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
                         Text("Delete locally stored emergency contacts, medical details, event history and Safe Journey reminder data. This cannot be undone.", style = MaterialTheme.typography.bodySmall, color = muted)
                         OutlinedButton(onClick = { clearPersonalDataConfirm = true }, modifier = Modifier.fillMaxWidth()) { Text("Delete all local safety data") }

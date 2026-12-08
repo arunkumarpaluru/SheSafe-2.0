@@ -10,7 +10,7 @@ Offline-first Android personal-safety application.
 - Exactly one primary contact.
 - HELP workflow attempts a separate carrier SMS for each saved contact and initiates a call to the primary contact only, subject to runtime permissions and device/Android restrictions. SMS/call permission prompts do not block the alert on optional location permission; the SOS flow requests a fresh foreground GPS/network fix for up to five seconds, validates its coordinates, timestamp and accuracy, labels low-accuracy fixes, then falls back to a validated cached location or clearly reports when location is unavailable. If contacts change while a permission prompt is open, the latest saved contact list is used.
 - Emergency event ID and timestamp included in the message.
-- Local emergency history screen retaining up to 100 recent events.
+- Local emergency history screen with configurable retention of 10, 25, 50, or 100 recent events; lowering the limit removes the oldest local entries first.
 - Per-recipient SMS sent and delivery callbacks using Android `PendingIntent` broadcasts, including multipart-message part aggregation.
 - Separate statuses for sent-to-carrier and delivered-to-recipient-device; a delivery report is not proof that a person read or acknowledged the message.
 - Callback results are persisted locally and refresh the visible history while the app process is active.
@@ -55,6 +55,10 @@ GitHub Actions workflow `.github/workflows/android-build.yml` runs unit tests, A
 
 Planned work is being delivered in feature-group commits rather than one change per small task. Remaining candidate areas include optional guardian escalation, missed-journey escalation, foreground/background monitoring within Android limits, reboot recovery, periodic location updates, discreet SOS UI, additional accessibility/localization, offline speech/AI packs, privacy/retention controls, and broader device QA. These are not implemented by this roadmap note. Features that initiate messages/calls, collect location, record evidence, or monitor in the background require explicit user controls, permission review, failure-state handling, and physical-device testing before being described as operational.
 
+
+## Emergency history retention
+
+The Profile screen lets users retain the latest 10, 25, 50, or 100 SOS history events on-device. Reducing the limit deletes the oldest entries first. The default remains 100. This affects local history only and does not change emergency messaging or Safe Journey scheduling.
 
 ## Local data deletion controls
 

@@ -26,6 +26,7 @@ object PrivacyControls {
                 .remove("journey_guardian_prompt_enabled")
                 .remove("sos_countdown_seconds")
                 .remove("low_battery_alerts_enabled")
+                .remove("history_retention_limit")
                 .commit()
         } catch (_: Exception) { false }
         if (!encryptedDeleted) return false
