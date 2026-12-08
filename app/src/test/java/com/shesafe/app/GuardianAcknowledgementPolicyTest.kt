@@ -1,0 +1,38 @@
+package com.shesafe.app
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GuardianAcknowledgementPolicyTest {
+    @Test fun acceptsOnlyPhoneNumbersAssociatedWithTheEvent() {
+        assertTrue(GuardianAcknowledgementPolicy.isEventRecipient("+91 98765-43210", listOf("+919876543210")))
+        assertFalse(GuardianAcknowledgementPolicy.isEventRecipient("+91 98765-43211", listOf("+919876543210")))
+    }
+
+    @Test fun rejectsBlankPhoneAndBlankReply() {
+        val recipients = listOf("+919876543210")
+        assertFalse(GuardianAcknowledgementPolicy.isValidReply("", "I'm safe", recipients))
+        assertFalse(GuardianAcknowledgementPolicy.isValidReply("+919876543210", "  ", recipients))
+    }
+
+    @Test fun rejectsRepliesLongerThanFiveHundredCharacters() {
+        assertFalse(
+            GuardianAcknowledgementPolicy.isValidReply(
+                "+919876543210",
+                "x".repeat(501),
+                listOf("+919876543210")
+            )
+        )
+    }
+
+    @Test fun acceptsBoundedReplyFromAnEventRecipient() {
+        assertTrue(
+            GuardianAcknowledgementPolicy.isValidReply(
+                "+919876543210",
+                "I'm safe and have received your alert.",
+                listOf("+919876543210")
+            )
+        )
+    }
+}
