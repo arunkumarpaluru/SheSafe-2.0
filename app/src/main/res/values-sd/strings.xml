@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SHE SAFE 2.0</string>
+    <string name="sos_sms_body">شي سيف هنگامي اطلاع
+واقعي: %1$s
+وقت: %2$s
+%3$s
+مهرباني ڪري مون سان رابطو ڪريو ۽ مدد جو بندوبست ڪريو.</string>
+</resources>
