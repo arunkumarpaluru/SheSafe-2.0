@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // All location sessions and bearer-token records are accessed only by
+    // authenticated callable/HTTPS Cloud Functions using the Admin SDK.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
