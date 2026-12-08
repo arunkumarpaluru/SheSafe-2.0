@@ -1,6 +1,6 @@
 # SheSafe 2.0
 
-Offline-first Android personal-safety application.
+Offline-first Android personal-safety application. The app opens directly without an in-app PIN, duress PIN, or PIN lockout.
 
 **Current status:** early development build with the core contact manager and carrier-SMS/primary-call workflow implemented. This is not an emergency-certified or emergency-ready product. Do not rely on it as your only safety measure.
 
@@ -22,7 +22,7 @@ Offline-first Android personal-safety application.
 - A local readiness panel reports saved-contact count, SMS/call permission state, location permission/provider availability, Android-validated internet connectivity (distinguishing unvalidated and captive-portal networks), cellular hardware and airplane-mode status, and Android-reported battery percentage, including low-battery and power-saver warnings. Unsupported battery readings are shown as unknown rather than misreported as 0%. These are diagnostics, not guarantees of emergency delivery.
 - Optional low-battery notifications can be enabled in Profile. Android's low-battery broadcast shows a local warning only while opted in; the battery-okay broadcast clears it. It never sends an SOS or contacts anyone. Notifications still depend on Android notification permission and channel settings.
 - Safe Journey supports a locally scheduled arrival check-in reminder with a destination label, bounded ETA input, WorkManager scheduling, an ETA display, and an overdue warning when the scheduled time has passed; the user can check in or cancel in-app. Notification denial or a disabled notification channel does not block saving the journey; notification availability is checked again when saving and by the worker, and the UI explains that the ETA remains visible when a system reminder cannot be shown. Failed WorkManager scheduling rolls back the full active journey record; check-in commits inactive state before best-effort work cancellation. After device reboot or app replacement, the app restores the still-active ETA reminder from encrypted local state; it does not resume tracking or contact anyone. The due notification now includes an “I'm safe” action that checks in without opening the app; its action is bound to the scheduled journey ETA so an old notification cannot clear a newer journey. An optional, per-journey guardian prompt schedules a second notification ten minutes after the due reminder if the journey is still active. It offers a prefilled SMS composer to the saved primary contact; the user must review and tap Send. No SMS is sent automatically, and no response is interpreted as consent. Checking in cancels the delayed prompt.
-- Emergency Medical ID supports a local profile for blood group, allergies, conditions, medications, and emergency notes, with an on-screen summary. Medical ID, contacts, emergency history, Safe Journey state, and retry queue data now use AndroidX EncryptedSharedPreferences with an Android Keystore-backed master key.
+- Emergency Medical ID supports a local profile for blood group, allergies, conditions, medications, and emergency notes, with an on-screen summary. Medical ID, contacts, emergency history, Safe Journey state, and retry queue data use AndroidX EncryptedSharedPreferences with an Android Keystore-backed master key. App-level PIN/duress-PIN gating has been removed; Android device lock remains the user's device-level protection.
 
 ## Not yet implemented
 Automatic guardian messaging and background safety monitoring, continuous location tracking, voice owner verification, all 22 UI translations, offline speech recognition, AI companion conversations, fall/vehicle detection, maps, and release QA. These are planned, not working features.
@@ -61,6 +61,10 @@ Planned work is being delivered in feature-group commits rather than one change 
 ## Emergency history retention
 
 The Profile screen lets users retain the latest 10, 25, 50, or 100 SOS history events on-device. Reducing the limit deletes the oldest entries first. The default remains 100. This affects local history only and does not change emergency messaging or Safe Journey scheduling.
+
+## App lock status
+
+The app does not implement an in-app PIN gate, duress PIN, or PIN lockout. This does not disable Android's device lock or the app's encrypted local storage.
 
 ## Local data deletion controls
 
