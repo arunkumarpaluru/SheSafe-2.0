@@ -151,15 +151,14 @@ class JourneyCheckInWorker(context: Context, params: WorkerParameters) : Worker(
 
             // Guardian escalation is opt-in. The action opens the user's SMS composer;
             // it never sends a message automatically or treats non-response as consent.
-            if (inputData.getBoolean("guardian_escalation", false)) {
-                val primaryPhone = try {
-                    val contacts = org.json.JSONArray(prefs.getString("contacts", "[]") ?: "[]")
-                    (0 until contacts.length()).map { contacts.getJSONObject(it) }
-                        .firstOrNull { it.optBoolean("primary", false) }
-                        ?.optString("phone")
-                        ?.takeIf { it.isNotBlank() }
-                } catch (_: Exception) { null }
-                if (primaryPhone != null) {
+            val primaryPhone = try {
+                val contacts = org.json.JSONArray(prefs.getString("contacts", "[]") ?: "[]")
+                (0 until contacts.length()).map { contacts.getJSONObject(it) }
+                    .firstOrNull { it.optBoolean("primary", false) }
+                    ?.optString("phone")
+                    ?.takeIf { it.isNotBlank() }
+            } catch (_: Exception) { null }
+            if (JourneyGuardianEscalationPolicy.shouldOffer(inputData.getBoolean("guardian_escalation", false), primaryPhone)) {
                     val smsIntent = Intent(Intent.ACTION_SENDTO, android.net.Uri.fromParts("smsto", primaryPhone, null)).apply {
                         putExtra("sms_body", "SheSafe Safe Journey check-in was missed for $destination. Please contact me to confirm I'm safe.")
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
