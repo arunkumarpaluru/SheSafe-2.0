@@ -36,6 +36,11 @@ object LocationSessionStorage {
             .commit()
     }
 
+    /** Atomically enables a user-started session against concurrent privacy clearing. */
+    @Synchronized
+    fun activate(context: Context): Boolean =
+        SecureStorage.preferences(context).edit().putBoolean("location_session_active", true).commit()
+
     /** Stops future callback writes before deleting retained coordinates. */
     @Synchronized
     fun clear(context: Context): Boolean =
