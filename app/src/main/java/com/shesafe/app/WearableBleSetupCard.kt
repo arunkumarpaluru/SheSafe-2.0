@@ -28,6 +28,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import androidx.core.content.ContextCompat
 
 private data class NearbyBleDevice(val device: BluetoothDevice, val label: String, val rssi: Int)
@@ -110,6 +111,17 @@ fun WearableBleSetupCard() {
             status = "Android denied BLE scanning. Check the Bluetooth permissions in Settings."
         } catch (_: Exception) {
             status = "Could not start BLE scanning on this device."
+        }
+    }
+
+    // Keep BLE discovery bounded so the scanner cannot remain active indefinitely.
+    LaunchedEffect(scanning) {
+        if (scanning) {
+            delay(15_000L)
+            if (scanning) {
+                stopScan()
+                status = "BLE scan stopped automatically after 15 seconds. Tap Scan to search again."
+            }
         }
     }
 
