@@ -65,8 +65,8 @@ class LocationSharingService : Service(), LocationListener {
             return START_NOT_STICKY
         }
         startForeground(NOTIFICATION_ID, buildNotification())
-        val sessionPrefs = runCatching { SecureStorage.preferences(this) }.getOrNull()
-        if (sessionPrefs == null || !sessionPrefs.edit().putBoolean("location_session_active", true).commit()) {
+        val sessionActivated = runCatching { LocationSessionStorage.activate(this) }.getOrDefault(false)
+        if (!sessionActivated) {
             stopSession()
             return START_NOT_STICKY
         }
@@ -114,9 +114,7 @@ class LocationSharingService : Service(), LocationListener {
     private fun stopSession() {
         active = false
         runCatching { locationManager?.removeUpdates(this) }
-        runCatching {
-            SecureStorage.preferences(this).edit().putBoolean("location_session_active", false).commit()
-        }
+        runCatching { LocationSessionStorage.clear(this) }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -155,11 +153,7 @@ class LocationSharingService : Service(), LocationListener {
     override fun onDestroy() {
         active = false
         runCatching { locationManager?.removeUpdates(this) }
-        runCatching {
-            SecureStorage.preferences(this).edit()
-                .putBoolean("location_session_active", false)
-                .commit()
-        }
+        runCatching { LocationSessionStorage.clear(this) }
         super.onDestroy()
     }
 
