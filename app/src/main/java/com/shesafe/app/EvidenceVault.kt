@@ -26,16 +26,27 @@ object EvidenceVault {
         return try {
             val output = ByteArrayOutputStream()
             if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 88, output)) return false
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
-            val encrypted = cipher.doFinal(output.toByteArray())
-            val file = File(directory(context), "evidence_${System.currentTimeMillis()}.enc")
-            file.outputStream().use { stream ->
-                stream.write(cipher.iv.size)
-                stream.write(cipher.iv)
-                stream.write(encrypted)
+            val plain = output.toByteArray()
+            try {
+                val cipher = Cipher.getInstance(TRANSFORMATION)
+                cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+                val encrypted = cipher.doFinal(plain)
+                val file = File(directory(context), "evidence_${System.currentTimeMillis()}.enc")
+                val temporary = File(directory(context), file.name + ".tmp")
+                temporary.outputStream().use { stream ->
+                    stream.write(cipher.iv.size)
+                    stream.write(cipher.iv)
+                    stream.write(encrypted)
+                    stream.flush()
+                }
+                if (!temporary.renameTo(file)) {
+                    temporary.delete()
+                    false
+                } else true
+            } finally {
+                plain.fill(0)
+                output.reset()
             }
-            true
         } catch (_: Exception) { false }
     }
 
@@ -86,17 +97,16 @@ object EvidenceVault {
 
     @Synchronized
     fun loadPhoto(context: Context, file: File): Bitmap? {
+        // Reuse the canonical-path check used by audio playback so a caller cannot
+        // supply an arbitrary .enc file outside the private evidence directory.
+        val plain = decryptFile(context, file) ?: return null
         return try {
-            val bytes = file.readBytes()
-            val ivSize = bytes.firstOrNull()?.toInt()?.and(0xff) ?: return null
-            if (ivSize !in 12..16 || bytes.size <= ivSize + 1) return null
-            val iv = bytes.copyOfRange(1, 1 + ivSize)
-            val encrypted = bytes.copyOfRange(1 + ivSize, bytes.size)
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(128, iv))
-            val plain = cipher.doFinal(encrypted)
             BitmapFactory.decodeByteArray(plain, 0, plain.size)
-        } catch (_: Exception) { null }
+        } catch (_: Exception) {
+            null
+        } finally {
+            plain.fill(0)
+        }
     }
 
     fun list(context: Context): List<EvidenceItem> =
