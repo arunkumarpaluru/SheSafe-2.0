@@ -1097,16 +1097,30 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
         }) { Text(if (countdownSeconds == 0) "Send now" else "Start countdown") } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } }
     )
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     fun cancelCountdown() {
         countdownActive = false
         countdownRemaining = 0
-        result = "SOS cancelled before sending. No alert was sent."
+        result = "SOS cancelled because the app left the foreground. No alert was sent."
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP && countdownActive) {
+                cancelCountdown()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     if (countdownActive) AlertDialog(
         onDismissRequest = { cancelCountdown() },
         title = { Text("SOS starts in $countdownRemaining seconds", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) },
         text = { Text("Cancel now if this was accidental. No SMS or call has been started yet.") },
-        confirmButton = { TextButton(onClick = { cancelCountdown() }) { Text("Cancel SOS") } },
+        confirmButton = { TextButton(onClick = {
+            countdownActive = false
+            countdownRemaining = 0
+            result = "SOS cancelled before sending. No alert was sent."
+        }) { Text("Cancel SOS") } },
         dismissButton = {}
     )
     LaunchedEffect(countdownActive) {
@@ -1117,9 +1131,13 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
             }
             if (countdownActive) {
                 countdownActive = false
-                onHelp(contacts)
-                result = SafetyResultStore.lastResult
-                SafetyHistoryStore.refresh(appContext)
+                if (lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+                    onHelp(contacts)
+                    result = SafetyResultStore.lastResult
+                    SafetyHistoryStore.refresh(appContext)
+                } else {
+                    result = "SOS cancelled because the app left the foreground. No alert was sent."
+                }
             }
         }
     }
