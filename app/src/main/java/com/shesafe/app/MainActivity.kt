@@ -56,6 +56,10 @@ data class EmergencyContact(val id: String, val name: String, val phone: String,
 data class EmergencyEvent(val id: String, val time: String, val result: String, val contactCount: Int, val recipients: List<String>)
 
 class MainActivity : ComponentActivity(), SensorEventListener {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.wrap(newBase))
+    }
+
     companion object {
         private const val HARDWARE_SOS_COOLDOWN_MS = 15000L
         private const val HELP_DUPLICATE_COOLDOWN_MS = 3000L
@@ -881,6 +885,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
 
             if (selectedTab == 4) {
                 item { PageHeading("Profile & settings", "Manage device permissions, medical details and safety tools.") }
+                item { AppLanguageSettingsCard() }
                 item {
                     Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
