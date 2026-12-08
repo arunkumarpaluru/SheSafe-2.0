@@ -20,6 +20,7 @@ object PrivacyControls {
                 .remove("contacts")
                 .remove("event_history")
                 .remove("medical_profile")
+                .remove("medical_id_include_in_sos")
                 .remove("journey_active")
                 .remove("journey_destination")
                 .remove("journey_eta")
