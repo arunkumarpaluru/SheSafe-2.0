@@ -1,0 +1,112 @@
+package com.shesafe.app
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import android.util.Base64
+
+@Composable
+fun AppPinGate(
+    onDuressTriggered: () -> Unit,
+    onEmergency: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    val context = LocalContext.current
+    val prefs = remember { runCatching { SecureStorage.preferences(context) }.getOrNull() }
+    val normalConfigured = prefs?.contains("emergency_pin_hash") == true
+    var unlocked by remember { mutableStateOf(!normalConfigured) }
+    var pin by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var attempts by remember { mutableIntStateOf(0) }
+
+    fun verify(prefix: String, candidate: CharArray): Boolean {
+        val store = prefs ?: return false
+        return try {
+            val salt = store.getString("${prefix}_pin_salt", null) ?: return false
+            val hash = store.getString("${prefix}_pin_hash", null) ?: return false
+            EmergencyPinSecurity.verify(
+                candidate,
+                EmergencyPinSecurity.PinVerifier(
+                    Base64.decode(salt, Base64.NO_WRAP),
+                    Base64.decode(hash, Base64.NO_WRAP)
+                )
+            )
+        } catch (_: Exception) { false }
+    }
+
+    if (unlocked) {
+        content()
+    } else {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text("SheSafe is locked", style = MaterialTheme.typography.headlineMedium)
+            Text("Enter your regular PIN to open your safety dashboard.")
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = pin,
+                        onValueChange = { pin = it.filter(Char::isDigit).take(12); error = null },
+                        label = { Text("Emergency PIN") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(
+                        onClick = {
+                            val candidate = pin.toCharArray()
+                            try {
+                                when {
+                                    verify("emergency", candidate) -> {
+                                        unlocked = true
+                                        pin = ""
+                                        error = null
+                                    }
+                                    verify("duress", candidate) -> {
+                                        unlocked = true
+                                        pin = ""
+                                        error = null
+                                        onDuressTriggered()
+                                    }
+                                    else -> {
+                                        attempts += 1
+                                        pin = ""
+                                        error = "PIN not accepted. Try again."
+                                    }
+                                }
+                            } finally { candidate.fill('\u0000') }
+                        },
+                        enabled = pin.length in EmergencyPinSecurity.MIN_PIN_LENGTH..EmergencyPinSecurity.MAX_PIN_LENGTH,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Unlock SheSafe") }
+                    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    Text("Failed attempts this session: $attempts", style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            Button(onClick = onEmergency, modifier = Modifier.fillMaxWidth()) {
+                Text("Emergency SOS without unlocking")
+            }
+            Text(
+                "The emergency SOS action remains available while the app is locked. A configured duress PIN triggers the normal SOS workflow and opens the app. SOS still depends on contacts, Android permissions, carrier and device availability.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+    }
+}
