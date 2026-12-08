@@ -70,5 +70,11 @@ object EmergencyPinLockoutPolicy {
         else if (nowMillis < 0L && state.lockedUntilMillis > Long.MAX_VALUE + nowMillis) Long.MAX_VALUE
         else state.lockedUntilMillis - nowMillis
 
+    /** Ceiling division without overflowing when remainingMillis is Long.MAX_VALUE. */
+    fun remainingLockoutSeconds(state: State, nowMillis: Long): Long {
+        val remaining = remainingLockoutMillis(state, nowMillis)
+        return remaining / 1_000L + if (remaining % 1_000L == 0L) 0L else 1L
+    }
+
     fun recordSuccess(): State = State(0, 0L)
 }
