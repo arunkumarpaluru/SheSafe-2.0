@@ -4,13 +4,19 @@ import java.util.Locale
 
 /** Pure phrase classification and preset replies used by the voice companion. */
 object VoiceCompanionPolicy {
+    private fun normalize(input: String): String =
+        input.lowercase(Locale.ROOT)
+            .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
     fun isEmergencyPhrase(input: String): Boolean {
-        val text = input.lowercase(Locale.ROOT).trim()
-        return text.contains("help me") || text == "help" || text.contains("emergency")
+        val text = normalize(input)
+        return text == "help" || text.contains("help me") || Regex("\\bemergency\\b").containsMatchIn(text)
     }
 
     fun responseFor(input: String): String {
-        val text = input.lowercase(Locale.ROOT).trim()
+        val text = normalize(input)
         return when {
             isEmergencyPhrase(text) ->
                 "I heard your emergency request. I am starting your SheSafe emergency actions now."

@@ -9,6 +9,16 @@ class VoiceCompanionPolicyTest {
             .forEach { assertEquals("Expected emergency phrase: $it", true, VoiceCompanionPolicy.isEmergencyPhrase(it)) }
     }
 
+    @Test fun recognizesEmergencyPhrasesWithPunctuationAndRepeatedWhitespace() {
+        listOf("HELP!", "Help, please!", "  help   me!! ", "Emergency!!!", "I need help me, now.")
+            .forEach { assertEquals("Expected emergency phrase: $it", true, VoiceCompanionPolicy.isEmergencyPhrase(it)) }
+    }
+
+    @Test fun doesNotMatchEmergencyWordsInsideUnrelatedWords() {
+        listOf("helpful", "helpfulness", "emergencies", "I am safe at home")
+            .forEach { assertEquals("Unexpected emergency phrase: $it", false, VoiceCompanionPolicy.isEmergencyPhrase(it)) }
+    }
+
     @Test fun doesNotTreatOrdinarySafetyCheckInAsEmergency() {
         listOf("I am safe", "I am alone", "I arrived home", "Please call my guardian")
             .forEach { assertEquals("Unexpected emergency phrase: $it", false, VoiceCompanionPolicy.isEmergencyPhrase(it)) }
