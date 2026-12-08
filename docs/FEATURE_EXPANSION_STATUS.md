@@ -1,0 +1,44 @@
+# Feature expansion status
+
+This file distinguishes shipped app behavior from proposed work. A feature is not considered complete merely because a settings screen or local prototype exists.
+
+## Current app behavior
+
+| Suggested feature | Current status | What is actually available |
+|---|---|---|
+| SOS escalation | Not implemented | SOS contacts are alerted through the existing flow; there is no authenticated guardian acknowledgement or timed escalation chain. |
+| Remote live location | Not implemented | A user-started foreground session stores recent GPS points locally. The user can open an SMS composer with one point-in-time map link and must press Send. |
+| Advanced fake call | Partially implemented | Simulated call UI now supports a custom caller label and a 0–60 second in-app delay. It is not a real call and the scheduled UI is not guaranteed if the app is closed or Android stops the process. |
+| Evidence quick capture | Implemented with limits | User-started photo/audio capture is stored in the encrypted local evidence vault. No automatic or covert recording. |
+| Silent SOS | Not implemented | SOS is not guaranteed to be silent; device, permission and carrier feedback may be visible. |
+| Siren and flashlight | Partially implemented | Local alarm tone and steady torch controls exist. Flash strobe patterns are not implemented. |
+| Smart journey monitoring | Partially implemented | Local ETA reminders and check-in controls exist. Guardian escalation opens a prefilled composer and requires user confirmation; no automatic remote alert. |
+| Nearby emergency services | Not implemented as discovery | Users can save their own offline emergency-service entries. The app does not discover or verify nearby services automatically. |
+| Full multilingual UI | Not implemented | Language selection and localized SOS message resources exist; many screens and some medical-message labels remain English. Native-speaker review is required. |
+| Voice SOS | Not implemented | Safety Companion uses text-to-speech only. There is no always-listening wake phrase or background speech recognition. |
+| AI Safety Assistant | Not implemented | No AI model or remote AI service is connected. |
+| Offline safety guide | Implemented as local guidance | The app includes locally available emergency guidance and a user-maintained emergency-resource list; it is not an offline map or verified directory. |
+| Customizable shake / hardware trigger | Partially implemented | Shake and Volume Up + Down chord triggers operate only while the Activity is active and receiving events. |
+| Trusted contact groups | Not implemented | The app currently supports a limited saved-contact list with one primary contact, not named groups. |
+| Medical ID | Implemented with opt-in | Medical details can be included in SOS SMS only when the user enables that option. |
+
+## Work requiring external infrastructure or device validation
+
+### Secure remote live location and SOS escalation
+Requires a backend with authenticated guardian accounts or one-time access tokens, TLS, short-lived location access, revocation, retention limits, abuse prevention, and server-side authorization. A static map URL sent by SMS is not live tracking. Carrier SMS delivery receipts do not prove a guardian read or acknowledged an alert.
+
+### AI assistant
+Requires a selected AI provider, privacy disclosure, network handling, cost controls, abuse/safety evaluation, and a clear offline fallback. It must never delay SOS or present generated guidance as emergency dispatch.
+
+### Voice activation
+Requires explicit microphone opt-in, a visible foreground service notification, battery management, lock-screen/background behavior testing across OEMs, and clear recording/privacy controls. Android does not guarantee continuous microphone availability.
+
+### Nearby service discovery and maps
+Requires a reliable maps/places data source and location/network permission handling. Emergency numbers and facility listings must be regionally verified and must not imply dispatch integration.
+
+### Multilingual UI
+Requires translating every user-facing screen, accessibility label, notification, error, permission explanation and medical/SOS field, then native-speaker review. Existing SOS translations alone are not full localization.
+
+## Release gate
+
+Run unit tests, lint and debug APK assembly in GitHub Actions. Then test on physical Android devices and real carrier SIMs: SOS send/fallback, SMS delivery callbacks, calls, location accuracy, background/foreground transitions, notification behavior, battery saver, denied permissions, reboot recovery, and emergency stop controls. Do not describe the app as emergency-certified or guarantee delivery, tracking, recording, or voice activation.
