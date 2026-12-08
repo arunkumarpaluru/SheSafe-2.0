@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 
 @Composable
 fun VoiceCompanionCard(onEmergency: () -> Unit) {
@@ -57,6 +58,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
     val selectedLanguageName = languages.firstOrNull { it.second == selectedLanguage }?.first ?: "English"
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     var ttsReady by remember { mutableStateOf(false) }
+    val voiceEffectActive = remember { AtomicBoolean(false) }
 
     fun respond(input: String): String {
         if (VoiceCompanionPolicy.isEmergencyPhrase(input)) onEmergency()
@@ -162,25 +164,30 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
     }
 
     DisposableEffect(Unit) {
+        voiceEffectActive.set(true)
         val engine = TextToSpeech(context) { result ->
-            mainHandler.post {
-                ttsReady = result == TextToSpeech.SUCCESS
-                if (result != TextToSpeech.SUCCESS) {
-                    status = "Text-to-speech could not initialize on this device."
+            if (voiceEffectActive.get()) {
+                mainHandler.post {
+                    if (voiceEffectActive.get()) {
+                        ttsReady = result == TextToSpeech.SUCCESS
+                        if (result != TextToSpeech.SUCCESS) {
+                            status = "Text-to-speech could not initialize on this device."
+                        }
+                    }
                 }
             }
         }
         tts = engine
         engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {
-                mainHandler.post {
-                    if (utteranceId == activeUtteranceId) speaking = true
+                if (voiceEffectActive.get()) mainHandler.post {
+                    if (voiceEffectActive.get() && utteranceId == activeUtteranceId) speaking = true
                 }
             }
 
             override fun onDone(utteranceId: String?) {
-                mainHandler.post {
-                    if (utteranceId == activeUtteranceId) {
+                if (voiceEffectActive.get()) mainHandler.post {
+                    if (voiceEffectActive.get() && utteranceId == activeUtteranceId) {
                         activeUtteranceId = null
                         speaking = false
                     }
@@ -189,8 +196,8 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
 
             @Deprecated("Deprecated in Android API")
             override fun onError(utteranceId: String?) {
-                mainHandler.post {
-                    if (utteranceId == activeUtteranceId) {
+                if (voiceEffectActive.get()) mainHandler.post {
+                    if (voiceEffectActive.get() && utteranceId == activeUtteranceId) {
                         activeUtteranceId = null
                         speaking = false
                         status = "Text-to-speech stopped before the reply finished."
@@ -199,8 +206,8 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
             }
 
             override fun onError(utteranceId: String?, errorCode: Int) {
-                mainHandler.post {
-                    if (utteranceId == activeUtteranceId) {
+                if (voiceEffectActive.get()) mainHandler.post {
+                    if (voiceEffectActive.get() && utteranceId == activeUtteranceId) {
                         activeUtteranceId = null
                         speaking = false
                         status = "Text-to-speech could not finish the reply (code $errorCode)."
@@ -217,6 +224,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
             status = "No speech recognition service is installed on this device."
         }
         onDispose {
+            voiceEffectActive.set(false)
             recognitionGeneration += 1
             recognitionSessionActive = false
             try { recognizer?.cancel(); recognizer?.destroy() } catch (_: Exception) { }
@@ -224,6 +232,9 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
             recognitionSessionActive = false
             recognizer = null
             tts = null
+            ttsReady = false
+            speaking = false
+            activeUtteranceId = null
         }
     }
 
