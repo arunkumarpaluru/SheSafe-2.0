@@ -76,4 +76,49 @@ class LocationSessionStorageInstrumentedTest {
         assertFalse(LocationSessionStorage.appendIfActive(context, location()))
         assertFalse(prefs.contains("location_session_points"))
     }
+    @Test
+    fun invalidCoordinatesAreRejectedWithoutChangingStoredHistory() {
+        val prefs = SecureStorage.preferences(context)
+        LocationSessionStorage.clear(context)
+        prefs.edit().putBoolean("location_session_active", true).commit()
+
+        val invalidLocations = listOf(
+            location().apply { latitude = Double.NaN },
+            location().apply { longitude = Double.POSITIVE_INFINITY },
+            location().apply { latitude = 90.01 },
+            location().apply { longitude = -180.01 }
+        )
+        invalidLocations.forEach { invalid ->
+            assertFalse(LocationSessionStorage.appendIfActive(context, invalid))
+        }
+        assertFalse(prefs.contains("location_session_points"))
+        assertFalse(prefs.contains("location_session_last_fix"))
+        LocationSessionStorage.clear(context)
+    }
+
+    @Test
+    fun appendEnforcesConfiguredRetentionLimitAndKeepsNewestPoints() {
+        val prefs = SecureStorage.preferences(context)
+        LocationSessionStorage.clear(context)
+        prefs.edit()
+            .putBoolean("location_session_active", true)
+            .putInt("location_session_retention", 10)
+            .commit()
+
+        repeat(12) { index ->
+            val point = location().apply {
+                latitude = 10.0 + index
+                time = System.currentTimeMillis() - index
+            }
+            assertTrue(LocationSessionStorage.appendIfActive(context, point))
+        }
+
+        val points = JSONArray(prefs.getString("location_session_points", "[]"))
+        assertEquals(10, points.length())
+        assertEquals(12.0, points.getJSONObject(0).getDouble("latitude"), 0.0)
+        assertEquals(21.0, points.getJSONObject(9).getDouble("latitude"), 0.0)
+        LocationSessionStorage.clear(context)
+        prefs.edit().remove("location_session_retention").commit()
+    }
+
 }
