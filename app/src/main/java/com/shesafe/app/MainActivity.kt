@@ -317,8 +317,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                 try { SmsRetryWorker.enqueue(this, eventId, c.phone, 0) } catch (_: Exception) {
                     updateRecipientStatus(eventId, c.phone, "sentStatus", "Failed: retry scheduler unavailable")
                 }
-                results += "SMS submission failed for " + c.name + "; bounded retry queued if Android permits."
-            }
+                results += "SMS submission failed for " + c.name + "; bounded retry queued if Android permits."            }
         } else results += "SMS permission unavailable; no SMS attempted."
         val primary = contacts.firstOrNull { it.primary }
         if (primary != null && callAllowed) {
@@ -614,7 +613,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
 
     val pageBg = Color(0xFFFFF5F8)
     val ink = Color(0xFF351326)
-    val muted = Color(0xFF896779)
+    val muted = Color(0xFF684B5A)
     val pink = Color(0xFFE91E63)
     val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
 
@@ -636,12 +635,11 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         icon = {
                             Text(
                                 icon,
-                                modifier = Modifier.semantics { contentDescription = "$label tab" },
-                                fontSize = if (index == 2) 22.sp else 20.sp,
-                                fontWeight = FontWeight.Bold
+                                
+                                fontSize = if (index == 2) 22.sp else 20.sp,                                fontWeight = FontWeight.Bold
                             )
                         },
-                        label = { Text(label, fontSize = 10.sp) },
+                        label = { Text(label, style = MaterialTheme.typography.labelSmall) },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = pink, selectedTextColor = pink, indicatorColor = Color(0xFFFFE0EB))
                     )
                 }
@@ -957,8 +955,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
         onDismissRequest = { clearPersonalDataConfirm = false },
         title = { Text("Delete all local safety data?") },
         text = { Text("This permanently deletes saved emergency contacts, Medical ID, emergency history and Safe Journey details on this device. Pending journey reminders will be cancelled. This does not contact anyone.") },
-        confirmButton = {
-            TextButton(onClick = {
+        confirmButton = {            TextButton(onClick = {
                 clearPersonalDataConfirm = false
                 if (PrivacyControls.clearAllPersonalData(appContext)) {
                     persist(emptyList())
@@ -1017,14 +1014,14 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
 private fun PageHeading(title: String, subtitle: String) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Color(0xFF351326))
-        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color(0xFF896779))
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color(0xFF684B5A))
     }
 }
 
 @Composable
 private fun FeatureTile(icon: String, title: String, subtitle: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Card(
-        modifier = modifier.height(112.dp).semantics {
+        modifier = modifier.heightIn(min = 112.dp).semantics(mergeDescendants = true) {
             contentDescription = "$title. $subtitle"
         },
         shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
