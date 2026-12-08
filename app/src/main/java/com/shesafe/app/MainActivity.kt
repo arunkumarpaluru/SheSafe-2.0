@@ -1051,6 +1051,7 @@ private fun SafeJourneyCard() {
     var destination by remember { mutableStateOf(SafeJourneyStore.destination(context)) }
     var minutes by remember { mutableStateOf("30") }
     var active by remember { mutableStateOf(SafeJourneyStore.active(context)) }
+    var notifyGuardian by remember { mutableStateOf(SafeJourneyStore.guardianEscalationEnabled(context)) }
     var journeyMessage by remember { mutableStateOf<String?>(null) }
     val reminderStatus = JourneyReminderStatusPolicy.assess(active, SafeJourneyStore.eta(context), System.currentTimeMillis())
     fun notificationsEnabledNow(): Boolean {
@@ -1070,7 +1071,7 @@ private fun SafeJourneyCard() {
             journeyMessage = "Enter a check-in time between 1 and 1440 minutes."
             return
         }
-        active = SafeJourneyStore.start(context, destination.ifBlank { "your destination" }, value)
+        active = SafeJourneyStore.start(context, destination.ifBlank { "your destination" }, value, notifyGuardian)
         journeyMessage = JourneyNotificationPolicy.startMessage(active, notificationsEnabledNow())
     }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
@@ -1080,7 +1081,18 @@ private fun SafeJourneyCard() {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Safe Journey", style = MaterialTheme.typography.titleLarge)
-            Text("Set an arrival check-in reminder. This reminder does not automatically contact guardians or emergency services.", style = MaterialTheme.typography.bodySmall)
+            Text("Set an arrival check-in reminder. Guardian notification is optional and always requires your confirmation.", style = MaterialTheme.typography.bodySmall)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Offer guardian notification if check-in is missed")
+                    Text("Adds a Notify guardian action to the due reminder. It opens your SMS composer; no message is sent automatically.", style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(checked = notifyGuardian, onCheckedChange = { notifyGuardian = it }, enabled = !active)
+            }
             if (!notificationsEnabled) Text("Notifications are disabled. You can still save and view the journey ETA here, but Android may not show the reminder notification.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(destination, { destination = it }, label = { Text("Destination (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(4) }, label = { Text("Check-in after minutes (1–1440)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
