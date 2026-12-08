@@ -45,6 +45,26 @@ object EvidenceVault {
     }
 
 
+
+    /**
+     * Removes interrupted plaintext audio recordings and incomplete encrypted writes.
+     * Call when the evidence screen is opened, before the user starts a new recording.
+     */
+    @Synchronized
+    fun cleanupTemporaryFiles(context: Context): Boolean {
+        var success = true
+        val cachedAudio = context.cacheDir.listFiles()
+            ?.filter { it.isFile && it.name.startsWith("evidence_audio_") && it.name.endsWith(".m4a") }
+            ?: emptyList()
+        cachedAudio.forEach { if (!it.delete()) success = false }
+
+        val interruptedWrites = directory(context).listFiles()
+            ?.filter { it.isFile && it.name.endsWith(".tmp") }
+            ?: emptyList()
+        interruptedWrites.forEach { if (!it.delete()) success = false }
+        return success
+    }
+
     @Synchronized
     fun saveAudio(context: Context, audioBytes: ByteArray): Boolean {
         if (audioBytes.isEmpty()) return false
