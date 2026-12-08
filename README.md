@@ -23,7 +23,7 @@ Offline-first Android personal-safety application.
 - Emergency Medical ID supports a local profile for blood group, allergies, conditions, medications, and emergency notes, with an on-screen summary. Medical ID, contacts, emergency history, Safe Journey state, and retry queue data now use AndroidX EncryptedSharedPreferences with an Android Keystore-backed master key.
 
 ## Not yet implemented
-Automatic guardian messaging and background safety monitoring, continuous location tracking, voice owner verification, all 22 UI translations, offline speech, AI companion conversations, fall/vehicle detection, evidence capture, wearables, maps, and release QA. These are planned, not working features.
+Automatic guardian messaging and background safety monitoring, continuous location tracking, voice owner verification, all 22 UI translations, offline speech, AI companion conversations, fall/vehicle detection, evidence capture, maps, and release QA. These are planned, not working features.
 
 ## Build
 Open this repository in Android Studio. Use JDK 17 and Android SDK 35. Sync Gradle and build the app debug variant. Install on a test phone and use consenting test numbers only. SMS/call behavior requires a telephony-capable device/SIM and permissions. Distribution through Google Play may have additional SMS permission restrictions.
@@ -53,7 +53,7 @@ GitHub Actions workflow `.github/workflows/android-build.yml` runs unit tests, A
 
 ## Roadmap and validation boundary
 
-Planned work is being delivered in feature-group commits rather than one change per small task. Remaining candidate areas include optional guardian escalation, missed-journey escalation, foreground/background monitoring within Android limits, reboot recovery, periodic location updates, discreet SOS UI, local emergency PIN, two-way human acknowledgement, additional accessibility/localization, offline speech/AI packs, Bluetooth/wearable triggers, privacy/retention controls, and broader device QA. These are not implemented by this roadmap note. Features that initiate messages/calls, collect location, record evidence, or monitor in the background require explicit user controls, permission review, failure-state handling, and physical-device testing before being described as operational.
+Planned work is being delivered in feature-group commits rather than one change per small task. Remaining candidate areas include optional guardian escalation, missed-journey escalation, foreground/background monitoring within Android limits, reboot recovery, periodic location updates, discreet SOS UI, local emergency PIN, two-way human acknowledgement, additional accessibility/localization, offline speech/AI packs, privacy/retention controls, and broader device QA. These are not implemented by this roadmap note. Features that initiate messages/calls, collect location, record evidence, or monitor in the background require explicit user controls, permission review, failure-state handling, and physical-device testing before being described as operational.
 
 
 ## Local data deletion controls
