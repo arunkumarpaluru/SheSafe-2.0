@@ -55,6 +55,20 @@ class LocationSessionStorageInstrumentedTest {
     }
 
     @Test
+    fun deactivatePreservesHistoryAndBlocksFurtherCallbacks() {
+        val prefs = SecureStorage.preferences(context)
+        LocationSessionStorage.clear(context)
+        assertTrue(LocationSessionStorage.activate(context))
+        assertTrue(LocationSessionStorage.appendIfActive(context, location()))
+        assertTrue(LocationSessionStorage.deactivate(context))
+
+        assertTrue(prefs.contains("location_session_points"))
+        assertFalse(prefs.getBoolean("location_session_active", false))
+        assertFalse(LocationSessionStorage.appendIfActive(context, location()))
+        LocationSessionStorage.clear(context)
+    }
+
+    @Test
     fun inactiveSessionRejectsLocationCallback() {
         val prefs = SecureStorage.preferences(context)
         LocationSessionStorage.clear(context)
