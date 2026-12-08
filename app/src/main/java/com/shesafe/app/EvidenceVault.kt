@@ -86,15 +86,8 @@ object EvidenceVault {
 
     @Synchronized
     fun loadPhoto(context: Context, file: File): Bitmap? {
+        val plain = decryptFile(context, file) ?: return null
         return try {
-            val bytes = file.readBytes()
-            val ivSize = bytes.firstOrNull()?.toInt()?.and(0xff) ?: return null
-            if (ivSize !in 12..16 || bytes.size <= ivSize + 1) return null
-            val iv = bytes.copyOfRange(1, 1 + ivSize)
-            val encrypted = bytes.copyOfRange(1 + ivSize, bytes.size)
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(128, iv))
-            val plain = cipher.doFinal(encrypted)
             BitmapFactory.decodeByteArray(plain, 0, plain.size)
         } catch (_: Exception) { null }
     }
@@ -103,6 +96,35 @@ object EvidenceVault {
         directory(context).listFiles()?.filter { it.isFile && it.name.endsWith(".enc") }
             ?.sortedByDescending { it.lastModified() }
             ?.map { EvidenceItem(it, it.lastModified()) } ?: emptyList()
+
+    /**
+     * Deletes encrypted evidence, interrupted encrypted writes, and plaintext temporary
+     * audio recordings. The Keystore key is removed only after all evidence files are gone.
+     */
+    @Synchronized
+    fun clearAll(context: Context): Boolean {
+        var deleted = true
+        val evidenceDirectory = directory(context)
+        evidenceDirectory.listFiles()?.filter { it.isFile }?.forEach { file ->
+            if (!file.delete()) deleted = false
+        }
+        context.cacheDir.listFiles()
+            ?.filter { it.isFile && it.name.startsWith("evidence_audio_") && it.name.endsWith(".m4a") }
+            ?.forEach { file -> if (!file.delete()) deleted = false }
+
+        val remainingEvidence = evidenceDirectory.listFiles()?.any { it.isFile } == true
+        val remainingTemporaryAudio = context.cacheDir.listFiles()
+            ?.any { it.isFile && it.name.startsWith("evidence_audio_") && it.name.endsWith(".m4a") } == true
+        if (deleted && !remainingEvidence && !remainingTemporaryAudio) {
+            try {
+                val store = KeyStore.getInstance(STORE).apply { load(null) }
+                if (store.containsAlias(KEY_ALIAS)) store.deleteEntry(KEY_ALIAS)
+            } catch (_: Exception) {
+                deleted = false
+            }
+        }
+        return deleted && !remainingEvidence && !remainingTemporaryAudio
+    }
 
     fun delete(context: Context, file: File): Boolean {
         val safeParent = directory(context).canonicalFile
