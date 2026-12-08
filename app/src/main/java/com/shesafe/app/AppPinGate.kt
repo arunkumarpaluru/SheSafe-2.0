@@ -81,7 +81,7 @@ fun AppPinGate(
                                 val state = EmergencyPinLockoutPolicy.State(attempts, lockedUntil)
                                 val remaining = EmergencyPinLockoutPolicy.remainingLockoutMillis(state, now)
                                 if (remaining > 0L) {
-                                    error = "PIN entry is locked for " + ((remaining + 999L) / 1000L) + " more seconds."
+                                    error = "PIN entry is locked for " + EmergencyPinLockoutPolicy.remainingLockoutSeconds(state, now) + " more seconds."
                                 } else {
                                     val candidate = pin.toCharArray()
                                     try {
