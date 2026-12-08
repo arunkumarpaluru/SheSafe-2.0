@@ -17,8 +17,6 @@ import android.os.Bundle
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import org.json.JSONArray
-import org.json.JSONObject
 
 /**
  * User-started foreground location session. Location points stay on-device in
