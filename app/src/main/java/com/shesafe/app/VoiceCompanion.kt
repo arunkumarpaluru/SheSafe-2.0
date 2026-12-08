@@ -19,6 +19,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import java.util.Locale
@@ -179,7 +182,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
             Text("Language selection requests this locale from Android. Recognition and speech output are available only if the device has a compatible language pack/voice installed.", style = MaterialTheme.typography.labelSmall)
             Text("You said: $transcript", style = MaterialTheme.typography.bodyMedium)
             Text("Companion: $reply", style = MaterialTheme.typography.bodyMedium)
-            Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+            Text(status, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = {
