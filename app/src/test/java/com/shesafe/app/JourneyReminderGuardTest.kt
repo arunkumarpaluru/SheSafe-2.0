@@ -73,3 +73,17 @@ class JourneyEscalationPolicyTest {
         assertFalse(JourneyEscalationPolicy.shouldPrompt(true, 222222L, 111111L, true))
     }
 }
+
+
+class JourneyReminderRecoveryPolicyTest {
+    @Test fun restoresOnlyActiveJourneyWithPositiveEta() {
+        assertTrue(JourneyReminderRecoveryPolicy.shouldRestore(true, 123456L))
+    }
+    @Test fun doesNotRestoreCancelledJourney() {
+        assertFalse(JourneyReminderRecoveryPolicy.shouldRestore(false, 123456L))
+    }
+    @Test fun doesNotRestoreMissingOrInvalidEta() {
+        assertFalse(JourneyReminderRecoveryPolicy.shouldRestore(true, 0L))
+        assertFalse(JourneyReminderRecoveryPolicy.shouldRestore(true, -1L))
+    }
+}
