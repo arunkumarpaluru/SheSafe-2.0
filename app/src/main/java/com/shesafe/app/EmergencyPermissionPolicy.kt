@@ -11,9 +11,7 @@ object EmergencyPermissionPolicy {
         if (!smsGranted) add(smsPermission)
         if (!callGranted) add(callPermission)
     }
-}
 
- 
     /** Reports only denied SOS permissions that were part of the completed permission request. */
     fun deniedCriticalPermissions(
         requestedPermissions: Collection<String>,
@@ -25,3 +23,4 @@ object EmergencyPermissionPolicy {
         if (smsPermission in requestedPermissions && !smsGranted) add(smsPermission)
         if (callPermission in requestedPermissions && !callGranted) add(callPermission)
     }
+}
