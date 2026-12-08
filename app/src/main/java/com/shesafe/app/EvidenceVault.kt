@@ -31,18 +31,22 @@ object EvidenceVault {
                 val cipher = Cipher.getInstance(TRANSFORMATION)
                 cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
                 val encrypted = cipher.doFinal(plain)
-                val file = File(directory(context), "evidence_${System.currentTimeMillis()}.enc")
-                val temporary = File(directory(context), file.name + ".tmp")
-                temporary.outputStream().use { stream ->
-                    stream.write(cipher.iv.size)
-                    stream.write(cipher.iv)
-                    stream.write(encrypted)
-                    stream.flush()
+                try {
+                    val file = File(directory(context), "evidence_${System.currentTimeMillis()}.enc")
+                    val temporary = File(directory(context), file.name + ".tmp")
+                    temporary.outputStream().use { stream ->
+                        stream.write(cipher.iv.size)
+                        stream.write(cipher.iv)
+                        stream.write(encrypted)
+                        stream.flush()
+                    }
+                    if (!temporary.renameTo(file)) {
+                        temporary.delete()
+                        false
+                    } else true
+                } finally {
+                    encrypted.fill(0)
                 }
-                if (!temporary.renameTo(file)) {
-                    temporary.delete()
-                    false
-                } else true
             } finally {
                 plain.fill(0)
                 output.reset()
@@ -58,18 +62,22 @@ object EvidenceVault {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
             val encrypted = cipher.doFinal(audioBytes)
-            val file = File(directory(context), "evidence_audio_${System.currentTimeMillis()}.enc")
-            val temporary = File(directory(context), file.name + ".tmp")
-            temporary.outputStream().use { stream ->
-                stream.write(cipher.iv.size)
-                stream.write(cipher.iv)
-                stream.write(encrypted)
-                stream.flush()
+            try {
+                val file = File(directory(context), "evidence_audio_${System.currentTimeMillis()}.enc")
+                val temporary = File(directory(context), file.name + ".tmp")
+                temporary.outputStream().use { stream ->
+                    stream.write(cipher.iv.size)
+                    stream.write(cipher.iv)
+                    stream.write(encrypted)
+                    stream.flush()
+                }
+                if (!temporary.renameTo(file)) {
+                    temporary.delete()
+                    false
+                } else true
+            } finally {
+                encrypted.fill(0)
             }
-            if (!temporary.renameTo(file)) {
-                temporary.delete()
-                false
-            } else true
         } catch (_: Exception) { false }
     }
 
@@ -85,13 +93,21 @@ object EvidenceVault {
             val candidate = file.canonicalFile
             if (candidate.parentFile != safeParent || !candidate.name.endsWith(".enc")) return null
             val bytes = candidate.readBytes()
-            val ivSize = bytes.firstOrNull()?.toInt()?.and(0xff) ?: return null
-            if (ivSize !in 12..16 || bytes.size <= ivSize + 1) return null
-            val iv = bytes.copyOfRange(1, 1 + ivSize)
-            val encrypted = bytes.copyOfRange(1 + ivSize, bytes.size)
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(128, iv))
-            cipher.doFinal(encrypted)
+            var iv: ByteArray? = null
+            var encrypted: ByteArray? = null
+            try {
+                val ivSize = bytes.firstOrNull()?.toInt()?.and(0xff) ?: return null
+                if (ivSize !in 12..16 || bytes.size <= ivSize + 1) return null
+                iv = bytes.copyOfRange(1, 1 + ivSize)
+                encrypted = bytes.copyOfRange(1 + ivSize, bytes.size)
+                val cipher = Cipher.getInstance(TRANSFORMATION)
+                cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(128, iv))
+                cipher.doFinal(encrypted)
+            } finally {
+                bytes.fill(0)
+                iv?.fill(0)
+                encrypted?.fill(0)
+            }
         } catch (_: Exception) { null }
     }
 
