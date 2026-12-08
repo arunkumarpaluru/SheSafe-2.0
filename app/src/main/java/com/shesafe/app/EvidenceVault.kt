@@ -141,7 +141,11 @@ object EvidenceVault {
         val plain = decryptFile(context, file) ?: return null
         return try {
             BitmapFactory.decodeByteArray(plain, 0, plain.size)
-        } catch (_: Exception) { null }
+        } catch (_: Exception) {
+            null
+        } finally {
+            plain.fill(0)
+        }
     }
 
     fun list(context: Context): List<EvidenceItem> =
