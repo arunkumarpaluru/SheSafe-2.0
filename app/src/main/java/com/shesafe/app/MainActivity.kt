@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.BroadcastReceiver
 import android.app.PendingIntent
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
@@ -59,6 +60,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     companion object {
         private const val HARDWARE_SOS_COOLDOWN_MS = 15000L
         private const val HELP_DUPLICATE_COOLDOWN_MS = 3000L
+        private const val KEY_COMPLETED_PERMISSION_REQUESTS = "completed_permission_requests"
     }
     private var permissionRevision by androidx.compose.runtime.mutableIntStateOf(0)
     private var sensorManager: SensorManager? = null
@@ -108,21 +110,37 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         val helpAfterPermissionRequest = pendingHelp
         pendingHelp = null
         helpAfterPermissionRequest?.invoke()
-        EmergencyPermissionPolicy.deniedCriticalPermissions(
+        val deniedPermissions = EmergencyPermissionPolicy.deniedCriticalPermissions(
             requestedPermissions = grants.keys,
             smsGranted = smsGranted,
             callGranted = callGranted,
             smsPermission = Manifest.permission.SEND_SMS,
             callPermission = Manifest.permission.CALL_PHONE
-        ).forEach { deniedPermission ->
+        )
+        val permanentDenialLabels = mutableListOf<String>()
+        deniedPermissions.forEach { deniedPermission ->
             val label = when (deniedPermission) {
                 Manifest.permission.SEND_SMS -> "SMS"
                 Manifest.permission.CALL_PHONE -> "Phone call"
-                else -> return@forEach
+                else -> deniedPermission.substringAfterLast('.')
             }
-            val message = EmergencyPermissionPolicy.permissionRecoveryMessage(label)
-            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+            val wasRequestedBefore = permissionRequestPreferences()
+                .getStringSet(KEY_COMPLETED_PERMISSION_REQUESTS, emptySet())
+                ?.contains(deniedPermission) == true
+            val permanentlyDenied = EmergencyPermissionPolicy.shouldOfferAppSettingsRecovery(
+                permissionGranted = ContextCompat.checkSelfPermission(this, deniedPermission) == PackageManager.PERMISSION_GRANTED,
+                wasRequestedBefore = wasRequestedBefore,
+                shouldShowRationale = shouldShowRequestPermissionRationale(deniedPermission)
+            )
+            Toast.makeText(
+                this,
+                EmergencyPermissionPolicy.permissionRecoveryMessage(label),
+                Toast.LENGTH_LONG
+            ).show()
+            if (permanentlyDenied) permanentDenialLabels += label
         }
+        recordCompletedPermissionRequests(grants.keys)
+        if (permanentDenialLabels.isNotEmpty()) showPermissionSettingsRecovery(permanentDenialLabels.distinct())
     }
 
     override fun onResume() {
@@ -193,6 +211,41 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                 }
             }
         }
+    }
+
+    private fun permissionRequestPreferences() = getSharedPreferences("permission_request_history", MODE_PRIVATE)
+
+    private fun recordCompletedPermissionRequests(permissions: Collection<String>) {
+        val existing = permissionRequestPreferences()
+            .getStringSet(KEY_COMPLETED_PERMISSION_REQUESTS, emptySet())
+            .orEmpty()
+            .toMutableSet()
+        existing.addAll(permissions)
+        permissionRequestPreferences().edit()
+            .putStringSet(KEY_COMPLETED_PERMISSION_REQUESTS, existing)
+            .apply()
+    }
+
+    private fun showPermissionSettingsRecovery(permissionLabels: List<String>) {
+        val intent = Intent(
+            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:" + packageName)
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Permission needs attention")
+            .setMessage(
+                permissionLabels.joinToString(" and ") +
+                    " permission is still denied. Android is not offering another permission prompt. Open app settings and enable it under Permissions."
+            )
+            .setNegativeButton("Not now", null)
+            .setPositiveButton("Open app settings") { _, _ ->
+                try {
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    Toast.makeText(this, "Open Android Settings > Apps > SheSafe > Permissions.", Toast.LENGTH_LONG).show()
+                }
+            }
+            .show()
     }
 
     private fun requestSingleFeaturePermission(permission: String) {
