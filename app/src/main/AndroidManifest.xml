@@ -18,7 +18,7 @@
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <application android:allowBackup="false" android:label="SheSafe 2.0" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@style/AppTheme">
+    <application android:allowBackup="false" android:label="@string/app_name" android:localeConfig="@xml/locales_config" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@style/AppTheme">
         <service android:name=".LocationSharingService" android:exported="false" android:foregroundServiceType="location" />
         <receiver android:name=".SmsStatusReceiver" android:enabled="true" android:exported="false" />
         <receiver android:name=".JourneyCheckInActionReceiver" android:enabled="true" android:exported="false" />
