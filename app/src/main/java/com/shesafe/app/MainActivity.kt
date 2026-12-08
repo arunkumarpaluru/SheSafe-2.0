@@ -631,7 +631,14 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     NavigationBarItem(
                         selected = selectedTab == index,
                         onClick = { selectedTab = index },
-                        icon = { Text(icon, fontSize = if (index == 2) 22.sp else 20.sp, fontWeight = FontWeight.Bold) },
+                        icon = {
+                            Text(
+                                icon,
+                                modifier = Modifier.semantics { contentDescription = "$label tab" },
+                                fontSize = if (index == 2) 22.sp else 20.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
                         label = { Text(label, fontSize = 10.sp) },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = pink, selectedTextColor = pink, indicatorColor = Color(0xFFFFE0EB))
                     )
