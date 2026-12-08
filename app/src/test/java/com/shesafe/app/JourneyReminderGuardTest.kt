@@ -54,3 +54,22 @@ class JourneyGuardianEscalationPolicyTest {
         assertTrue(JourneyGuardianEscalationPolicy.shouldOffer(true, "+911234567890"))
     }
 }
+
+
+class JourneyEscalationPolicyTest {
+    @Test fun promptsOnlyWhenEnabledForCurrentActiveJourney() {
+        assertTrue(JourneyEscalationPolicy.shouldPrompt(true, 123456L, 123456L, true))
+    }
+
+    @Test fun doesNotPromptWhenOptInWasDisabled() {
+        assertFalse(JourneyEscalationPolicy.shouldPrompt(true, 123456L, 123456L, false))
+    }
+
+    @Test fun doesNotPromptAfterCheckIn() {
+        assertFalse(JourneyEscalationPolicy.shouldPrompt(false, 123456L, 123456L, true))
+    }
+
+    @Test fun doesNotPromptForReplacedJourney() {
+        assertFalse(JourneyEscalationPolicy.shouldPrompt(true, 222222L, 111111L, true))
+    }
+}
