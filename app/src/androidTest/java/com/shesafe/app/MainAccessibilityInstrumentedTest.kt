@@ -96,6 +96,13 @@ class MainAccessibilityInstrumentedTest {
             .assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Make Mira primary contact")
             .assertIsDisplayed()
+            .performClick()
+        composeRule.onNodeWithContentDescription("Asha, +919876543210")
+            .assert(hasStateDescription("Not primary contact"))
+        composeRule.onNodeWithContentDescription("Mira, +919876543211")
+            .assert(hasStateDescription("Primary contact"))
+        composeRule.onNodeWithContentDescription("Make Asha primary contact")
+            .assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Remove Mira from trusted contacts")
             .assertIsDisplayed()
     }
