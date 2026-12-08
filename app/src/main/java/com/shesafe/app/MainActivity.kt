@@ -106,8 +106,20 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         permissionRevision++
         pendingHelp?.invoke()
         pendingHelp = null
-        if (!smsGranted) Toast.makeText(this, "SMS permission denied.", Toast.LENGTH_LONG).show()
-        if (!callGranted) Toast.makeText(this, "Call permission denied.", Toast.LENGTH_LONG).show()
+        EmergencyPermissionPolicy.deniedCriticalPermissions(
+            requestedPermissions = grants.keys,
+            smsGranted = smsGranted,
+            callGranted = callGranted,
+            smsPermission = Manifest.permission.SEND_SMS,
+            callPermission = Manifest.permission.CALL_PHONE
+        ).forEach { deniedPermission ->
+            val message = when (deniedPermission) {
+                Manifest.permission.SEND_SMS -> "SMS permission denied."
+                Manifest.permission.CALL_PHONE -> "Call permission denied."
+                else -> return@forEach
+            }
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+        }
     }
 
     override fun onResume() {
