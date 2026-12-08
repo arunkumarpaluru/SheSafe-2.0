@@ -1,0 +1,31 @@
+# Firebase live location setup
+
+This repository now contains a Firebase backend scaffold for time-limited SOS and Safe Journey location sharing.
+
+## Firebase project setup required
+
+1. Create a Firebase project in the Firebase Console.
+2. Register an Android app with package name `com.shesafe.app`.
+3. Download `google-services.json` and place it at `app/google-services.json`. The file contains project/app identifiers, not a server credential; still avoid committing it if you prefer to keep environment configuration outside the repository.
+4. Enable Firebase Authentication and the Anonymous sign-in provider for the initial device-owner identity.
+5. Create a Cloud Firestore database.
+6. Install Firebase CLI, authenticate, select the project, and deploy:
+   `firebase deploy --only functions,firestore:rules,hosting`
+7. Set billing/plan requirements as shown in Firebase Console. Cloud Functions deployment may require the Blaze plan and a linked billing account. Set budget alerts before enabling live tracking.
+8. Add Android Firebase Auth and Cloud Functions SDK dependencies and Google Services Gradle plugin after the Firebase project config is available.
+
+## Security model
+
+- The Android app authenticates as the session owner.
+- Callable functions create, update and revoke sessions. Owner identity is checked server-side.
+- Random 256-bit bearer tokens are sent to guardians; only SHA-256 hashes are stored.
+- Firestore client rules deny all direct reads and writes. Only trusted server functions use the Admin SDK.
+- Guardian viewer links expire after 5–1440 minutes (default 60) and can be revoked by the owner.
+- Viewer endpoint returns only the latest point, never the route history.
+- Viewer responses are marked live, stale, or waiting. A stale fix is not presented as current.
+- Stop sharing revokes the session and its tokens.
+- Do not put service-account JSON or Admin SDK credentials in the Android app or Git repository.
+
+## Important integration status
+
+This is backend source/configuration scaffolding, not a deployed service. The Android location service still stores fixes locally only until Firebase project registration, SDK wiring, session-link delivery, and foreground service integration are completed and tested. The viewer URL will not work until Hosting and Functions are deployed to the same Firebase project.
