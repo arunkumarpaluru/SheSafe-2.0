@@ -1011,7 +1011,9 @@ private fun PageHeading(title: String, subtitle: String) {
 @Composable
 private fun FeatureTile(icon: String, title: String, subtitle: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Card(
-        modifier = modifier.height(112.dp),
+        modifier = modifier.height(112.dp).semantics {
+            contentDescription = "$title. $subtitle"
+        },
         shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = if (enabled) Color.White else Color(0xFFF4EDF0)),
         onClick = onClick,
