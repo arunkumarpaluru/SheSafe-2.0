@@ -72,14 +72,22 @@ class LocationSharingService : Service(), LocationListener {
         }
         active = true
         runCatching {
-            val manager = locationManager ?: return@runCatching
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-                if (manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                    manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 30_000L, 25f, this)
-                }
-            } else if (manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                manager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 30_000L, 25f, this)
+            val manager = locationManager ?: error("Location service is unavailable")
+            val hasFine = ContextCompat.checkSelfPermission(
+                this, Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+            val hasCoarse = ContextCompat.checkSelfPermission(
+                this, Manifest.permission.ACCESS_COARSE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+
+            val provider = when {
+                hasFine && manager.isProviderEnabled(LocationManager.GPS_PROVIDER) ->
+                    LocationManager.GPS_PROVIDER
+                hasCoarse && manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) ->
+                    LocationManager.NETWORK_PROVIDER
+                else -> error("No permitted location provider is currently available")
             }
+            manager.requestLocationUpdates(provider, 30_000L, 25f, this)
         }.onFailure {
             stopSession()
         }
