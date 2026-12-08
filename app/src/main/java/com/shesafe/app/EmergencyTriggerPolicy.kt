@@ -15,6 +15,10 @@ object EmergencyTriggerPolicy {
     ): Boolean = !permissionRequestPending &&
         shouldTrigger(nowMillis, lastRequestMillis, cooldownMillis)
 
+    /** A countdown may dispatch only while it is active and the app is still foregrounded. */
+    fun shouldDispatchCountdownSos(countdownActive: Boolean, appStarted: Boolean): Boolean =
+        countdownActive && appStarted
+
     /** Requires a complete, recent gesture and an expired cooldown before an SOS can fire. */
     fun shouldTriggerGesture(
         eventCount: Int,
