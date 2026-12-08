@@ -78,12 +78,17 @@ class LocationSharingService : Service(), LocationListener {
                 this, Manifest.permission.ACCESS_COARSE_LOCATION
             ) == PackageManager.PERMISSION_GRANTED
 
-            val provider = when {
-                hasFine && manager.isProviderEnabled(LocationManager.GPS_PROVIDER) ->
-                    LocationManager.GPS_PROVIDER
-                hasCoarse && manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) ->
-                    LocationManager.NETWORK_PROVIDER
-                else -> error("No permitted location provider is currently available")
+            val provider = when (
+                LocationProviderPolicy.select(
+                    hasFinePermission = hasFine,
+                    gpsEnabled = manager.isProviderEnabled(LocationManager.GPS_PROVIDER),
+                    hasCoarsePermission = hasCoarse,
+                    networkEnabled = manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+                )
+            ) {
+                LocationProviderPolicy.Provider.GPS -> LocationManager.GPS_PROVIDER
+                LocationProviderPolicy.Provider.NETWORK -> LocationManager.NETWORK_PROVIDER
+                null -> error("No permitted location provider is currently available")
             }
             manager.requestLocationUpdates(provider, 30_000L, 25f, this)
         }.onFailure {
