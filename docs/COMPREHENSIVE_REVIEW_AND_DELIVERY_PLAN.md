@@ -36,6 +36,8 @@ The manifest declares SMS, calling, foreground/background location, camera, micr
 
 Android's current guidance emphasizes permission minimization, in-context requests, transparency, and foreground-first location access. Foreground services must declare the correct service type and satisfy the platform's runtime prerequisites.
 
+The permission center now exposes a separate request action for each runtime permission instead of launching a combined request for unrelated features. SOS continues to request its SMS and calling permissions together only after the user confirms an SOS. Emulator CI is configured to use software rendering and disable Linux hardware acceleration after the first API 35 runner attempt timed out before the emulator became available; the next workflow run must confirm whether this resolves startup.
+
 References:
 - https://developer.android.com/quality/privacy-and-security
 - https://developer.android.com/privacy-and-security/security-tips
