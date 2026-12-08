@@ -9,6 +9,7 @@ import android.net.NetworkCapabilities
 import android.os.BatteryManager
 import android.os.PowerManager
 import android.os.Build
+import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,6 +52,10 @@ object SafetyReadiness {
         } catch (_: Exception) { -1 }
         val messagingHardware = context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_MESSAGING)
         val callingHardware = context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_CALLING)
+        val airplaneMode = try {
+            Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1
+        } catch (_: Exception) { false }
+        val cellularStatus = CellularReadinessPolicy.assess(airplaneMode, messagingHardware, callingHardware)
         val accelerometer = try { (context.getSystemService(Context.SENSOR_SERVICE) as android.hardware.SensorManager).getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER) != null } catch (_: Exception) { false }
         val microphone = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         val camera = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -69,7 +74,7 @@ object SafetyReadiness {
                 else -> "Provider enabled; a fresh fix is not guaranteed"
             }),
             ReadinessItem("Internet", networkStatus.label, networkStatus.detail),
-            ReadinessItem("SMS hardware", if (messagingHardware) "Available" else "Unavailable", if (messagingHardware) "This device advertises carrier SMS hardware support" else "No telephony messaging feature detected; SMS alerts may not work"),
+            ReadinessItem("Cellular readiness", cellularStatus.label, cellularStatus.detail),
             ReadinessItem("Calling hardware", if (callingHardware) "Available" else "Unavailable", if (callingHardware) "Device advertises telephony calling support" else "No telephony calling feature detected; emergency calls may not work"),
             ReadinessItem("Shake trigger", if (accelerometer) "Available" else "Unavailable", if (accelerometer) "Accelerometer detected; shake trigger is active only while the app is foregrounded" else "No accelerometer detected; shake SOS is unavailable"),
             ReadinessItem("Microphone", if (microphone) "Granted" else "Not granted", if (microphone) "Voice companion can request microphone access while in use" else "Grant only if you plan to use voice features"),

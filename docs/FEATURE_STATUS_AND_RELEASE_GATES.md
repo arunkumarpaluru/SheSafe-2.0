@@ -17,7 +17,7 @@ This document separates implemented behavior from planned work. A feature is not
 | Medical ID | Locally stored medical details | Not automatically attached to SOS SMS |
 | Safety Tools | Repeating alarm tone, camera flash toggle, simulated incoming call | Alarm/torch depend on device hardware and permissions; simulated call is not a real call |
 | Voice companion | Android speech recognition/TTS, preset safety responses, SOS phrase action, language selector | Not a generative AI model; recognition/TTS availability depends on installed device packs; no background wake word or voice identity verification |
-| Encrypted local storage | Android Keystore-backed encrypted preferences for core records; explicit deletion also clears dedicated legacy Medical ID and Safe Journey preference files | Legacy values are not migrated; deletion reports failure if a legacy store cannot be cleared |
+| Cellular readiness | Reports airplane mode and device SMS/calling hardware capabilities | Does not verify an active SIM, carrier registration, signal strength, or emergency-service reachability |\n| Encrypted local storage | Android Keystore-backed encrypted preferences for core records; explicit deletion also clears dedicated legacy Medical ID and Safe Journey preference files | Legacy values are not migrated; deletion reports failure if a legacy store cannot be cleared |
 
 ## Navigation
 
