@@ -215,6 +215,8 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     }
 
     private fun runHelp(contacts: List<EmergencyContact>) {
+        // Every SOS path also sounds a local audible and vibration alarm.
+        SosAlarmController.start(this)
         if (contacts.isEmpty()) { Toast.makeText(this, "Add an emergency contact first.", Toast.LENGTH_LONG).show(); return }
         val now = android.os.SystemClock.elapsedRealtime()
         if (lastHelpRequest != 0L && !EmergencyTriggerPolicy.shouldTrigger(now, lastHelpRequest, HELP_DUPLICATE_COOLDOWN_MS)) {
