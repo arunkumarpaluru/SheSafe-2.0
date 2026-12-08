@@ -17,6 +17,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.DateFormat
@@ -103,7 +106,7 @@ fun OfflineEmergencyResourcesCard() {
                 },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Save offline resource") }
-            status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+            status?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
             Text("Saved resources: ${resources.size}/100", style = MaterialTheme.typography.titleMedium)
             resources.forEach { item ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -114,13 +117,13 @@ fun OfflineEmergencyResourcesCard() {
                         if (item.phone.isNotBlank()) OutlinedButton(onClick = {
                             runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(item.phone)))) }
                                 .onFailure { status = "Could not open the phone dialer." }
-                        }) { Text("Call") }
+                        }, modifier = Modifier.semantics { contentDescription = "Call ${item.name}" }) { Text("Call") }
                         if (item.latitude != null && item.longitude != null) OutlinedButton(onClick = {
                             val uri = Uri.parse("geo:${item.latitude},${item.longitude}?q=${item.latitude},${item.longitude}(${Uri.encode(item.name)})")
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
                                 .onFailure { status = "No map application is available." }
-                        }) { Text("Map") }
-                        OutlinedButton(onClick = { persist(resources.filterNot { it.id == item.id }) }) { Text("Delete") }
+                        }, modifier = Modifier.semantics { contentDescription = "Open map for ${item.name}" }) { Text("Map") }
+                        OutlinedButton(onClick = { persist(resources.filterNot { it.id == item.id }) }, modifier = Modifier.semantics { contentDescription = "Delete ${item.name} from offline emergency resources" }) { Text("Delete") }
                     }
                 }
             }

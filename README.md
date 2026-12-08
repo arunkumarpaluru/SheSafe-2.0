@@ -49,6 +49,10 @@ Medical ID fields are stored in the app encrypted preferences backed by Android 
 ## Local data encryption
 The app now uses AndroidX EncryptedSharedPreferences backed by an Android Keystore master key for emergency contacts, event history, retry state, Medical ID, and Safe Journey state. Existing values in the legacy `safety_local` preferences file are copied into the encrypted preferences and cleared only after the encrypted write commits. Older separate Medical ID/Safe Journey preference files are dedicated legacy stores and are included in the explicit delete-all-local-safety-data cleanup; their values are not migrated. If Keystore-backed encryption cannot initialize, the app does not intentionally fall back to plaintext storage; this failure mode still needs device testing and recovery UX.
 
+## Physical-device QA
+
+A manual checklist covers SOS permission denial and recovery, foreground countdown cancellation, SMS/call/location behavior, evidence-vault privacy, local-data deletion, and TalkBack/device variation. Run and record these cases on physical test devices before release: [Physical-device QA checklist](docs/PHYSICAL_DEVICE_QA_CHECKLIST.md). The checklist is a test plan; it does not imply the cases have passed.
+
 ## Automated Android build
 GitHub Actions workflow `.github/workflows/android-build.yml` runs unit tests, Android lint and debug APK assembly on pushes and pull requests, then stores the debug APK as a workflow artifact when all steps succeed.
 
@@ -64,4 +68,4 @@ The Profile screen lets users retain the latest 10, 25, 50, or 100 SOS history e
 
 ## Local data deletion controls
 
-The Profile screen provides an explicit delete-all-local-safety-data action. After confirmation, it removes encrypted emergency contacts, emergency history, Medical ID, and Safe Journey state, clears the dedicated legacy `medical_id_local` and `safe_journey` preference stores, then attempts to cancel the scheduled Safe Journey notification. If a legacy store cannot be cleared, the action reports incomplete deletion. This action does not send an alert. SMS retry work already queued will find no matching event record and should exit without resending. Verify deletion and cancellation on a physical device before release.
+The Profile screen provides an explicit delete-all-local-safety-data action. After confirmation, it removes encrypted emergency contacts, emergency history, Medical ID, Safe Journey state, and retained live-location points; deletes encrypted evidence files and interrupted temporary evidence recordings; removes the evidence Keystore key after evidence files are deleted; clears the dedicated legacy `medical_id_local` and `safe_journey` preference stores; then attempts to stop the location session and cancel scheduled Safe Journey notifications. If any required store or evidence file cannot be cleared, the action reports incomplete deletion. This action does not send an alert. SMS retry work already queued will find no matching event record and should exit without resending. Verify deletion, service shutdown and cancellation on a physical device before release.

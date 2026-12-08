@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.BroadcastReceiver
 import android.app.PendingIntent
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
@@ -59,6 +60,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     companion object {
         private const val HARDWARE_SOS_COOLDOWN_MS = 15000L
         private const val HELP_DUPLICATE_COOLDOWN_MS = 3000L
+        private const val KEY_COMPLETED_PERMISSION_REQUESTS = "completed_permission_requests"
     }
     private var permissionRevision by androidx.compose.runtime.mutableIntStateOf(0)
     private var sensorManager: SensorManager? = null
@@ -72,15 +74,26 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && event?.repeatCount == 0) {
-            val now = System.currentTimeMillis()
+            val now = android.os.SystemClock.elapsedRealtime()
             while (volumeDownPresses.isNotEmpty() && now - volumeDownPresses.first() > 4000L) {
                 volumeDownPresses.removeFirst()
             }
             volumeDownPresses.addLast(now)
-            if (volumeDownPresses.size >= 5 && now - lastVolumeTrigger > 20000L) {
-                lastVolumeTrigger = now
+            if (volumeDownPresses.size >= 5) {
+                val firstPress = volumeDownPresses.first()
                 volumeDownPresses.clear()
-                triggerHardwareSos(now, "Volume SOS trigger activated.")
+                if (EmergencyTriggerPolicy.shouldTriggerGesture(
+                        eventCount = 5,
+                        firstEventMillis = firstPress,
+                        nowMillis = now,
+                        requiredEventCount = 5,
+                        windowMillis = 4000L,
+                        lastTriggerMillis = lastVolumeTrigger,
+                        cooldownMillis = 20000L
+                    )) {
+                    lastVolumeTrigger = now
+                    triggerHardwareSos(now, "Volume SOS trigger activated.")
+                }
             }
             return super.onKeyDown(keyCode, event)
         }
@@ -90,17 +103,55 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
     private var pendingHelp: (() -> Unit)? = null
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
-        val smsGranted = grants[Manifest.permission.SEND_SMS] == true || ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
-        val callGranted = grants[Manifest.permission.CALL_PHONE] == true || ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
         permissionRevision++
-        pendingHelp?.invoke()
+        // Clear the one-shot action before invoking it so exceptions cannot leave SOS locked.
+        val helpAfterPermissionRequest = pendingHelp
         pendingHelp = null
-        if (!smsGranted) Toast.makeText(this, "SMS permission denied.", Toast.LENGTH_LONG).show()
-        if (!callGranted) Toast.makeText(this, "Call permission denied.", Toast.LENGTH_LONG).show()
+        helpAfterPermissionRequest?.invoke()
+        val deniedPermissions = grants.keys.filter { permission ->
+            ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED
+        }
+        val permanentDenialLabels = mutableListOf<String>()
+        deniedPermissions.forEach { deniedPermission ->
+            val label = when (deniedPermission) {
+                Manifest.permission.SEND_SMS -> "SMS"
+                Manifest.permission.CALL_PHONE -> "Phone call"
+                Manifest.permission.ACCESS_FINE_LOCATION -> "Precise location"
+                Manifest.permission.CAMERA -> "Camera"
+                Manifest.permission.ACTIVITY_RECOGNITION -> "Motion detection"
+                Manifest.permission.POST_NOTIFICATIONS -> "Notifications"
+                Manifest.permission.BLUETOOTH_SCAN -> "Bluetooth scan"
+                Manifest.permission.BLUETOOTH_CONNECT -> "Bluetooth connect"
+                else -> "Requested"
+            }
+            val wasRequestedBefore = permissionRequestPreferences()
+                .getStringSet(KEY_COMPLETED_PERMISSION_REQUESTS, emptySet())
+                ?.contains(deniedPermission) == true
+            val permanentlyDenied = EmergencyPermissionPolicy.shouldOfferAppSettingsRecovery(
+                permissionGranted = ContextCompat.checkSelfPermission(this, deniedPermission) == PackageManager.PERMISSION_GRANTED,
+                wasRequestedBefore = wasRequestedBefore,
+                shouldShowRationale = shouldShowRequestPermissionRationale(deniedPermission)
+            )
+            val recoveryMessage = if (
+                deniedPermission == Manifest.permission.SEND_SMS ||
+                deniedPermission == Manifest.permission.CALL_PHONE
+            ) {
+                EmergencyPermissionPolicy.permissionRecoveryMessage(label)
+            } else {
+                "$label permission was denied. You can review it later in Profile & settings > Permission center."
+            }
+            Toast.makeText(this, recoveryMessage, Toast.LENGTH_LONG).show()
+            if (permanentlyDenied) permanentDenialLabels += label
+        }
+        recordCompletedPermissionRequests(grants.keys)
+        if (permanentDenialLabels.isNotEmpty()) showPermissionSettingsRecovery(permanentDenialLabels.distinct())
     }
 
     override fun onResume() {
         super.onResume()
+        // Permissions can change in Android Settings while this activity is paused.
+        // Bump the snapshot so the permission center recomposes with current grants.
+        permissionRevision++
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
         sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
             sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
@@ -119,15 +170,26 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             event.values[1] * event.values[1] +
             event.values[2] * event.values[2]
         )
-        val now = System.currentTimeMillis()
+        val now = android.os.SystemClock.elapsedRealtime()
         if (magnitude < 16.5f || now - lastShakePeak < 350L) return
         lastShakePeak = now
         while (shakeTimes.isNotEmpty() && now - shakeTimes.first() > 2500L) shakeTimes.removeFirst()
         shakeTimes.addLast(now)
-        if (shakeTimes.size >= 3 && now - lastShakeTrigger > 15000L) {
-            lastShakeTrigger = now
+        if (shakeTimes.size >= 3) {
+            val firstPeak = shakeTimes.first()
             shakeTimes.clear()
-            runOnUiThread { triggerHardwareSos(now, "Shake SOS triggered. Sending emergency alert.") }
+            if (EmergencyTriggerPolicy.shouldTriggerGesture(
+                    eventCount = 3,
+                    firstEventMillis = firstPeak,
+                    nowMillis = now,
+                    requiredEventCount = 3,
+                    windowMillis = 2500L,
+                    lastTriggerMillis = lastShakeTrigger,
+                    cooldownMillis = 15000L
+                )) {
+                lastShakeTrigger = now
+                runOnUiThread { triggerHardwareSos(now, "Shake SOS triggered. Sending emergency alert.") }
+            }
         }
     }
 
@@ -149,27 +211,68 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                     onDuressTriggered = { runHelp(readContacts()) },
                     onEmergency = { runHelp(readContacts()) }
                 ) {
-                    SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestFeaturePermissions, ::requestBackgroundLocation, permissionRevision)
+                    SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestSingleFeaturePermission, ::requestBackgroundLocation, permissionRevision)
                 }
             }
         }
     }
 
-    private fun requestFeaturePermissions() {
-        val requested = mutableListOf(
+    private fun permissionRequestPreferences() = getSharedPreferences("permission_request_history", MODE_PRIVATE)
+
+    private fun recordCompletedPermissionRequests(permissions: Collection<String>) {
+        val existing = permissionRequestPreferences()
+            .getStringSet(KEY_COMPLETED_PERMISSION_REQUESTS, emptySet())
+            .orEmpty()
+            .toMutableSet()
+        existing.addAll(permissions)
+        permissionRequestPreferences().edit()
+            .putStringSet(KEY_COMPLETED_PERMISSION_REQUESTS, existing)
+            .apply()
+    }
+
+    private fun showPermissionSettingsRecovery(permissionLabels: List<String>) {
+        val intent = Intent(
+            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:" + packageName)
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Permission needs attention")
+            .setMessage(
+                permissionLabels.joinToString(" and ") +
+                    " permission is still denied. Android is not offering another permission prompt. Open app settings and enable it under Permissions."
+            )
+            .setNegativeButton("Not now", null)
+            .setPositiveButton("Open app settings") { _, _ ->
+                try {
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    Toast.makeText(this, "Open Android Settings > Apps > SheSafe > Permissions.", Toast.LENGTH_LONG).show()
+                }
+            }
+            .show()
+    }
+
+    private fun requestSingleFeaturePermission(permission: String) {
+        val supported = when (permission) {
             Manifest.permission.SEND_SMS,
             Manifest.permission.CALL_PHONE,
             Manifest.permission.ACCESS_FINE_LOCATION,
             Manifest.permission.CAMERA,
-            Manifest.permission.ACTIVITY_RECOGNITION
-        )
-        if (android.os.Build.VERSION.SDK_INT >= 33) requested += Manifest.permission.POST_NOTIFICATIONS
-        if (android.os.Build.VERSION.SDK_INT >= 31) requested += Manifest.permission.BLUETOOTH_CONNECT
-        val missing = requested.distinct().filter {
-            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+            Manifest.permission.ACTIVITY_RECOGNITION -> true
+            Manifest.permission.POST_NOTIFICATIONS -> android.os.Build.VERSION.SDK_INT >= 33
+            Manifest.permission.BLUETOOTH_SCAN,
+            Manifest.permission.BLUETOOTH_CONNECT -> android.os.Build.VERSION.SDK_INT >= 31
+            else -> false
         }
-        if (missing.isEmpty()) Toast.makeText(this, "All requested feature permissions are already granted.", Toast.LENGTH_LONG).show()
-        else permissionLauncher.launch(missing.toTypedArray())
+        if (!supported) {
+            Toast.makeText(this, "This permission is not available on this Android version.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(this, "Permission is already granted.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        permissionLauncher.launch(arrayOf(permission))
     }
 
     private fun requestBackgroundLocation() {
@@ -191,7 +294,12 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     private fun runHelp(contacts: List<EmergencyContact>) {
         if (contacts.isEmpty()) { Toast.makeText(this, "Add an emergency contact first.", Toast.LENGTH_LONG).show(); return }
         val now = android.os.SystemClock.elapsedRealtime()
-        if (lastHelpRequest != 0L && !EmergencyTriggerPolicy.shouldTrigger(now, lastHelpRequest, HELP_DUPLICATE_COOLDOWN_MS)) {
+        if (!EmergencyTriggerPolicy.shouldStartHelpRequest(
+                nowMillis = now,
+                lastRequestMillis = lastHelpRequest,
+                cooldownMillis = HELP_DUPLICATE_COOLDOWN_MS,
+                permissionRequestPending = pendingHelp != null
+            )) {
             Toast.makeText(this, "A recent SOS request is already being processed. Please wait before triggering again.", Toast.LENGTH_LONG).show()
             return
         }
@@ -529,7 +637,12 @@ class SmsStatusReceiver : BroadcastReceiver() {
                 val values = (0 until partCount).map { partStatuses.optString(it, "Pending") }
                 val aggregate = SmsStatusPolicy.aggregate(values, isDelivery)
                 recipient.put(if (isDelivery) "deliveryStatus" else "sentStatus", aggregate)
-                if (!isDelivery && !success && currentAttempt < SmsRetryWorker.MAX_RETRIES) {
+                if (SmsRetryPolicy.shouldRetryAfterCallback(
+                        isDelivery = isDelivery,
+                        success = success,
+                        retryCount = currentAttempt,
+                        maxRetries = SmsRetryWorker.MAX_RETRIES
+                    )) {
                     shouldRetry = true
                     retryNumber = currentAttempt
                 }
@@ -600,7 +713,7 @@ private fun SheSafeTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<EmergencyContact>) -> Unit, onHelp: (List<EmergencyContact>) -> Unit, loadHistory: () -> List<EmergencyEvent>, onRequestPermissions: () -> Unit, onRequestBackgroundLocation: () -> Unit, permissionRevision: Int) {
+private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<EmergencyContact>) -> Unit, onHelp: (List<EmergencyContact>) -> Unit, loadHistory: () -> List<EmergencyEvent>, onRequestPermission: (String) -> Unit, onRequestBackgroundLocation: () -> Unit, permissionRevision: Int) {
     var contacts by remember { mutableStateOf(load()) }
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
@@ -701,6 +814,23 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 }
             }
 
+            item {
+                Card(
+                    Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
+                        contentDescription = "Emergency action status"
+                        stateDescription = result
+                        liveRegion = LiveRegionMode.Polite
+                    },
+                    shape = cardShape,
+                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Emergency action status", color = ink, fontWeight = FontWeight.Bold)
+                        Text(result, color = muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+
             if (selectedTab == 0) {
                 item {
                     Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
@@ -769,16 +899,31 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             contacts.forEach { c ->
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f)) {
+                                    Column(
+                                        Modifier.weight(1f).semantics(mergeDescendants = true) {
+                                            contentDescription = "${c.name}, ${c.phone}"
+                                            stateDescription = if (c.primary) "Primary contact" else "Not primary contact"
+                                        }
+                                    ) {
                                         Text(c.name, fontWeight = FontWeight.Bold, color = ink)
                                         Text(c.phone, style = MaterialTheme.typography.bodySmall, color = muted)
                                         if (c.primary) Text("PRIMARY CONTACT", color = pink, style = MaterialTheme.typography.labelSmall)
                                     }
-                                    if (!c.primary) TextButton(onClick = { persist(contacts.map { it.copy(primary = it.id == c.id) }) }) { Text("Make primary") }
-                                    TextButton(onClick = {
-                                        val left = contacts.filterNot { it.id == c.id }
-                                        persist(if (left.isNotEmpty() && left.none { it.primary }) left.mapIndexed { i, v -> v.copy(primary = i == 0) } else left)
-                                    }) { Text("Remove") }
+                                    if (!c.primary) TextButton(
+                                        onClick = { persist(contacts.map { it.copy(primary = it.id == c.id) }) },
+                                        modifier = Modifier.semantics {
+                                            contentDescription = "Make ${c.name} primary contact"
+                                        }
+                                    ) { Text("Make primary") }
+                                    TextButton(
+                                        onClick = {
+                                            val left = contacts.filterNot { it.id == c.id }
+                                            persist(if (left.isNotEmpty() && left.none { it.primary }) left.mapIndexed { i, v -> v.copy(primary = i == 0) } else left)
+                                        },
+                                        modifier = Modifier.semantics {
+                                            contentDescription = "Remove ${c.name} from trusted contacts"
+                                        }
+                                    ) { Text("Remove") }
                                 }
                                 HorizontalDivider(color = Color(0xFFF4DCE6))
                             }
@@ -862,12 +1007,27 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                 (if (android.os.Build.VERSION.SDK_INT >= 31) listOf("Bluetooth scan" to Manifest.permission.BLUETOOTH_SCAN, "Bluetooth connect" to Manifest.permission.BLUETOOTH_CONNECT) else emptyList())
                             permissionChecks.forEach { (label, permission) ->
                                 val granted = ContextCompat.checkSelfPermission(appContext, permission) == PackageManager.PERMISSION_GRANTED
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(label, color = ink)
-                                    Text(if (granted) "Granted" else "Not granted", color = if (granted) Color(0xFF16833C) else Color(0xFFD34A62), style = MaterialTheme.typography.labelMedium)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(
+                                        Modifier.weight(1f).semantics(mergeDescendants = true) {
+                                            contentDescription = "$label permission"
+                                            stateDescription = if (granted) "Granted" else "Not granted"
+                                        }
+                                    ) {
+                                        Text(label, color = ink)
+                                        Text(if (granted) "Granted" else "Not granted", color = if (granted) Color(0xFF16833C) else Color(0xFFD34A62), style = MaterialTheme.typography.labelMedium)
+                                    }
+                                    if (!granted) {
+                                        TextButton(
+                                            onClick = { onRequestPermission(permission) },
+                                            modifier = Modifier.semantics {
+                                                contentDescription = "Request $label permission"
+                                            }
+                                        ) { Text("Request") }
+                                    }
                                 }
                             }
-                            Button(onClick = onRequestPermissions, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = pink)) { Text("Request feature permissions") }
+                            Text("Permissions are requested individually, when you choose them. SOS requests SMS and calling permissions only when you confirm an SOS.", color = muted, style = MaterialTheme.typography.bodySmall)
                             OutlinedButton(onClick = onRequestBackgroundLocation, modifier = Modifier.fillMaxWidth()) { Text("Set up background location") }
                         }
                     }
@@ -997,11 +1157,30 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
         }) { Text(if (countdownSeconds == 0) "Send now" else "Start countdown") } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } }
     )
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    fun cancelCountdown() {
+        countdownActive = false
+        countdownRemaining = 0
+        result = "SOS cancelled because the app left the foreground. No alert was sent."
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP && countdownActive) {
+                cancelCountdown()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     if (countdownActive) AlertDialog(
-        onDismissRequest = { countdownActive = false; countdownRemaining = 0 },
+        onDismissRequest = { cancelCountdown() },
         title = { Text("SOS starts in $countdownRemaining seconds", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) },
         text = { Text("Cancel now if this was accidental. No SMS or call has been started yet.") },
-        confirmButton = { TextButton(onClick = { countdownActive = false; countdownRemaining = 0; result = "SOS cancelled before sending. No alert was sent." }) { Text("Cancel SOS") } },
+        confirmButton = { TextButton(onClick = {
+            countdownActive = false
+            countdownRemaining = 0
+            result = "SOS cancelled before sending. No alert was sent."
+        }) { Text("Cancel SOS") } },
         dismissButton = {}
     )
     LaunchedEffect(countdownActive) {
@@ -1011,10 +1190,18 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 countdownRemaining -= 1
             }
             if (countdownActive) {
+                val mayDispatch = EmergencyTriggerPolicy.shouldDispatchCountdownSos(
+                    countdownActive = countdownActive,
+                    appStarted = lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+                )
                 countdownActive = false
-                onHelp(contacts)
-                result = SafetyResultStore.lastResult
-                SafetyHistoryStore.refresh(appContext)
+                if (mayDispatch) {
+                    onHelp(contacts)
+                    result = SafetyResultStore.lastResult
+                    SafetyHistoryStore.refresh(appContext)
+                } else {
+                    result = "SOS cancelled because the app left the foreground. No alert was sent."
+                }
             }
         }
     }
