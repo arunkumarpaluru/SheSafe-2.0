@@ -41,7 +41,7 @@ object LocationSessionStorage {
     fun activate(context: Context): Boolean =
         SecureStorage.preferences(context).edit().putBoolean("location_session_active", true).commit()
 
-    /** Stops collection while preserving captured history for review. */
+    /** Stops collection while retaining the user's already captured history. */
     @Synchronized
     fun deactivate(context: Context): Boolean =
         SecureStorage.preferences(context).edit().putBoolean("location_session_active", false).commit()
