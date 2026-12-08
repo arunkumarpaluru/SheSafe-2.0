@@ -45,6 +45,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
     var languageMenu by remember { mutableStateOf(false) }
     val selectedLanguageName = languages.firstOrNull { it.second == selectedLanguage }?.first ?: "English"
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
+    var ttsReady by remember { mutableStateOf(false) }
 
     fun respond(input: String): String {
         val text = input.lowercase(Locale.ROOT)
@@ -84,12 +85,21 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
         } else status = "Microphone permission was not granted."
     }
 
+    LaunchedEffect(ttsReady, selectedLanguage) {
+        if (ttsReady) {
+            val availability = tts?.setLanguage(Locale.forLanguageTag(selectedLanguage))
+                ?: TextToSpeech.LANG_NOT_SUPPORTED
+            if (availability < TextToSpeech.LANG_AVAILABLE) {
+                status = "Text-to-speech voice unavailable for $selectedLanguageName on this device."
+            }
+        }
+    }
+
     DisposableEffect(Unit) {
         val engine = TextToSpeech(context) { result ->
-            if (result == TextToSpeech.SUCCESS) {
-                val ttsLocale = Locale.forLanguageTag(selectedLanguage)
-                val availability = tts?.setLanguage(ttsLocale) ?: TextToSpeech.LANG_NOT_SUPPORTED
-                if (availability < TextToSpeech.LANG_AVAILABLE) status = "Text-to-speech voice unavailable for $selectedLanguageName on this device."
+            ttsReady = result == TextToSpeech.SUCCESS
+            if (result != TextToSpeech.SUCCESS) {
+                status = "Text-to-speech could not initialize on this device."
             }
         }
         tts = engine
@@ -179,7 +189,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
                             try {
                                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, selectedLanguage)
+                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, selectedLanguage)
                                     putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
                                     putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
                                 }
