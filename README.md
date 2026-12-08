@@ -47,3 +47,8 @@ The app now uses AndroidX EncryptedSharedPreferences backed by an Android Keysto
 
 ## Automated Android build
 GitHub Actions workflow `.github/workflows/android-build.yml` runs unit tests, Android lint and debug APK assembly on pushes and pull requests, then stores the debug APK as a workflow artifact when all steps succeed.
+
+
+## Roadmap and validation boundary
+
+Planned work is being delivered in feature-group commits rather than one change per small task. Remaining candidate areas include optional guardian escalation, missed-journey escalation, foreground/background monitoring within Android limits, reboot recovery, fresh and periodic location updates, discreet SOS UI, local emergency PIN, two-way human acknowledgement, additional accessibility/localization, offline speech/AI packs, Bluetooth/wearable triggers, privacy/retention controls, and broader device QA. These are not implemented by this roadmap note. Features that initiate messages/calls, collect location, record evidence, or monitor in the background require explicit user controls, permission review, failure-state handling, and physical-device testing before being described as operational.

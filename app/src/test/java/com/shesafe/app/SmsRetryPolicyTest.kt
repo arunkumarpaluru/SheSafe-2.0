@@ -91,7 +91,8 @@ class SmsRetryPolicyTest {
 
     @Test fun callbackIdentityAcceptsValidFirstAndRetrySegments() {
         assertEquals(true, SmsRetryPolicy.isValidCallback(0, 3, 0))
-        assertEquals(true, SmsRetryPolicy.isValidCallback(2, 3, 2, 1))
+        assertEquals(true, SmsRetryPolicy.isValidCallback(2, 3, 1, 1))
+        assertEquals(false, SmsRetryPolicy.isValidCallback(2, 3, 2, 1))
     }
 
     @Test fun initialSendAndDeliveryCallbacksUseAttemptZero() {
