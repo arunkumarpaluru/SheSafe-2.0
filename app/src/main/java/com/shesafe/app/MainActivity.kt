@@ -321,13 +321,25 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         val eventId = UUID.randomUUID().toString()
         val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.getDefault()).format(Date())
         val locationLine = lastKnownLocationText(freshLocation)
-        val primaryMessage = getString(R.string.sos_sms_body, eventId, time, locationLine)
+        val medicalLine = if (MedicalIdStore.includeInSos(this)) {
+            val profile = MedicalIdStore.load(this)
+            listOf(
+                "MEDICAL ID",
+                profile.bloodGroup.takeIf { it.isNotBlank() }?.let { "Blood group: $it" },
+                profile.allergies.takeIf { it.isNotBlank() }?.let { "Allergies: $it" },
+                profile.conditions.takeIf { it.isNotBlank() }?.let { "Conditions: $it" },
+                profile.medications.takeIf { it.isNotBlank() }?.let { "Medications: $it" },
+                profile.emergencyNote.takeIf { it.isNotBlank() }?.let { "Medical note: $it" }
+            ).filterNotNull().joinToString("\\n")
+        } else ""
+        val locationAndMedical = listOf(locationLine, medicalLine).filter { it.isNotBlank() }.joinToString("\\n\\n")
+        val primaryMessage = getString(R.string.sos_sms_body, eventId, time, locationAndMedical)
         val secondaryTag = AppLocaleManager.secondaryLanguage(this)
         val secondaryMessage = if (secondaryTag.isNotBlank() &&
             secondaryTag != AppLocaleManager.selectedLanguage(this) &&
             secondaryTag != Locale.getDefault().toLanguageTag()) {
             AppLocaleManager.contextForLanguage(this, secondaryTag)
-                .getString(R.string.sos_sms_body, eventId, time, locationLine)
+                .getString(R.string.sos_sms_body, eventId, time, locationAndMedical)
         } else ""
         val message = if (secondaryMessage.isNotBlank()) "$primaryMessage\n\n$secondaryMessage" else primaryMessage
         val smsAllowed = ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
@@ -1290,6 +1302,7 @@ private fun MedicalIdCard() {
     var note by remember { mutableStateOf("") }
     var expanded by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
+    var includeInSos by remember { mutableStateOf(MedicalIdStore.includeInSos(context)) }
     LaunchedEffect(Unit) {
         val profile = MedicalIdStore.load(context)
         blood = profile.bloodGroup
