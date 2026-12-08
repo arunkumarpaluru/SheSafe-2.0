@@ -5,6 +5,8 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
 import android.bluetooth.BluetoothProfile
+import android.bluetooth.BluetoothGattCharacteristic
+import java.util.UUID
 import android.bluetooth.BluetoothManager
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
@@ -40,6 +42,8 @@ fun WearableBleSetupCard() {
     var scanning by remember { mutableStateOf(false) }
     var connectedDevice by remember { mutableStateOf<String?>(null) }
     var gatt by remember { mutableStateOf<BluetoothGatt?>(null) }
+    var discoveredServices by remember { mutableStateOf<List<String>>(emptyList()) }
+    var batteryPercent by remember { mutableStateOf<Int?>(null) }
 
     fun requiredPermissions(): Array<String> = if (Build.VERSION.SDK_INT >= 31) {
         arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
@@ -123,7 +127,12 @@ fun WearableBleSetupCard() {
                 override fun onConnectionStateChange(g: BluetoothGatt, statusCode: Int, newState: Int) {
                     if (newState == BluetoothProfile.STATE_CONNECTED && statusCode == BluetoothGatt.GATT_SUCCESS) {
                         connectedDevice = item.label
-                        status = "Connected to ${item.label}. No wearable SOS protocol has been configured yet."
+                        status = "Connected to ${item.label}. Discovering supported GATT services…"
+                        discoveredServices = emptyList()
+                        batteryPercent = null
+                        try { g.discoverServices() } catch (_: SecurityException) {
+                            status = "Connected, but Android denied GATT service discovery."
+                        }
                     } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                         connectedDevice = null
                         status = "Wearable disconnected."
@@ -132,6 +141,43 @@ fun WearableBleSetupCard() {
                         connectedDevice = null
                         status = "Wearable connection failed (code $statusCode)."
                         g.close()
+                    }
+                }
+
+                override fun onServicesDiscovered(g: BluetoothGatt, statusCode: Int) {
+                    if (statusCode != BluetoothGatt.GATT_SUCCESS) {
+                        status = "Connected, but GATT service discovery failed (code $statusCode)."
+                        return
+                    }
+                    val services = g.services.orEmpty()
+                    discoveredServices = services.map { it.uuid.toString() }
+                    val batteryService = g.getService(UUID.fromString("0000180f-0000-1000-8000-00805f9b34fb"))
+                    val batteryLevel = batteryService?.getCharacteristic(
+                        UUID.fromString("00002a19-0000-1000-8000-00805f9b34fb")
+                    )
+                    if (batteryLevel == null) {
+                        status = "Connected. Found ${services.size} GATT services; standard Battery Service is not exposed."
+                    } else {
+                        try {
+                            if (!g.readCharacteristic(batteryLevel)) {
+                                status = "Connected. Battery characteristic found, but read could not be started."
+                            } else {
+                                status = "Connected. Reading standard battery characteristic…"
+                            }
+                        } catch (_: SecurityException) {
+                            status = "Connected. Battery characteristic found, but Android denied the read."
+                        }
+                    }
+                }
+
+                @Deprecated("Deprecated by Android; retained for API 30 compatibility")
+                override fun onCharacteristicRead(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic, statusCode: Int) {
+                    if (characteristic.uuid == UUID.fromString("00002a19-0000-1000-8000-00805f9b34fb")) {
+                        batteryPercent = if (statusCode == BluetoothGatt.GATT_SUCCESS) {
+                            characteristic.value?.firstOrNull()?.toInt()?.and(0xff)?.takeIf { it in 0..100 }
+                        } else null
+                        status = if (batteryPercent != null) "Connected. Standard battery level read successfully."
+                            else "Connected, but the wearable battery level could not be read."
                     }
                 }
             }, BluetoothDevice.TRANSPORT_LE)
@@ -163,6 +209,11 @@ fun WearableBleSetupCard() {
             }
             Text(status, style = MaterialTheme.typography.bodySmall)
             connectedDevice?.let { Text("Connected: $it", color = MaterialTheme.colorScheme.primary) }
+            batteryPercent?.let { Text("Wearable battery: $it%", style = MaterialTheme.typography.bodyMedium) }
+            if (discoveredServices.isNotEmpty()) {
+                Text("Discovered GATT services (${discoveredServices.size})", style = MaterialTheme.typography.titleSmall)
+                discoveredServices.forEach { uuid -> Text(uuid, style = MaterialTheme.typography.labelSmall) }
+            }
             if (nearby.isEmpty()) {
                 Text("No BLE devices discovered yet.", style = MaterialTheme.typography.bodySmall)
             } else {
@@ -177,7 +228,7 @@ fun WearableBleSetupCard() {
                 }
             }
             Text(
-                "Foundation only: accessory-specific GATT services, battery characteristics, SOS button/gesture decoding, secure device identity and reconnect policy are not implemented. Test only with devices you own or have permission to connect.",
+                "The app now lists discovered GATT services and reads the standard Bluetooth Battery Service when the accessory exposes it. Accessory-specific SOS button/gesture decoding, secure device identity, automatic reconnect and vendor-specific battery protocols are not implemented. Test only with devices you own or have permission to connect.",
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
             )
