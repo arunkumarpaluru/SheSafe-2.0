@@ -40,3 +40,20 @@ class BatteryReadinessPolicyTest {
         assertEquals("Off", PowerSaverReadinessPolicy.assess(false).label)
     }
 }
+
+class LowBatteryAlertPolicyTest {
+    @Test fun lowBatteryBroadcastRequiresExplicitOptIn() {
+        assertTrue(LowBatteryAlertPolicy.shouldNotify(true, android.content.Intent.ACTION_BATTERY_LOW))
+        assertFalse(LowBatteryAlertPolicy.shouldNotify(false, android.content.Intent.ACTION_BATTERY_LOW))
+    }
+
+    @Test fun unrelatedBroadcastNeverShowsWarning() {
+        assertFalse(LowBatteryAlertPolicy.shouldNotify(true, android.content.Intent.ACTION_BATTERY_OKAY))
+        assertFalse(LowBatteryAlertPolicy.shouldNotify(true, "com.example.UNRELATED"))
+    }
+
+    @Test fun batteryOkayClearsExistingWarning() {
+        assertTrue(LowBatteryAlertPolicy.shouldClear(android.content.Intent.ACTION_BATTERY_OKAY))
+        assertFalse(LowBatteryAlertPolicy.shouldClear(android.content.Intent.ACTION_BATTERY_LOW))
+    }
+}
