@@ -70,6 +70,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
                 try {
                     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, selectedLanguage)
                         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
                         putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
                     }
@@ -178,6 +179,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
                             try {
                                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, selectedLanguage)
                                     putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
                                     putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
                                 }
