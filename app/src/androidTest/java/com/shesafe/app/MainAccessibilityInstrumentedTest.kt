@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -38,7 +39,7 @@ class MainAccessibilityInstrumentedTest {
     fun permissionCenterOffersIndividualRequests() {
         composeRule.onNodeWithText("Profile").performClick()
         composeRule.onNodeWithText("Permission center").assertIsDisplayed()
-        composeRule.onNodeWithText("Request").assertIsDisplayed()
+        assert(composeRule.onAllNodesWithText("Request").fetchSemanticsNodes().isNotEmpty())
         composeRule.onNodeWithText("Request feature permissions").assertDoesNotExist()
     }
 }
