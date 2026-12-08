@@ -38,4 +38,24 @@ class EmergencyTriggerPolicyTest {
     @Test fun helpCooldownRejectsClockRollback() {
         assertEquals(false, EmergencyTriggerPolicy.shouldTrigger(49999L, 50000L, 3000L))
     }
+
+    @Test fun volumeGestureRequiresFivePressesWithinFourSeconds() {
+        assertEquals(true, EmergencyTriggerPolicy.shouldTriggerGesture(5, 1000L, 4800L, 5, 4000L, 0L, 20000L))
+        assertEquals(false, EmergencyTriggerPolicy.shouldTriggerGesture(4, 1000L, 2000L, 5, 4000L, 0L, 20000L))
+        assertEquals(false, EmergencyTriggerPolicy.shouldTriggerGesture(5, 1000L, 5001L, 5, 4000L, 0L, 20000L))
+    }
+
+    @Test fun shakeGestureRequiresThreePeaksWithinWindow() {
+        assertEquals(true, EmergencyTriggerPolicy.shouldTriggerGesture(3, 1000L, 3400L, 3, 2500L, 0L, 15000L))
+        assertEquals(false, EmergencyTriggerPolicy.shouldTriggerGesture(2, 1000L, 2000L, 3, 2500L, 0L, 15000L))
+    }
+
+    @Test fun completedGestureIsBlockedDuringCooldown() {
+        assertEquals(false, EmergencyTriggerPolicy.shouldTriggerGesture(5, 1000L, 3000L, 5, 4000L, 2000L, 20000L))
+    }
+
+    @Test fun gestureRejectsNonMonotonicEventTimeAndInvalidConfiguration() {
+        assertEquals(false, EmergencyTriggerPolicy.shouldTriggerGesture(5, 3000L, 2000L, 5, 4000L, 0L, 20000L))
+        assertEquals(false, EmergencyTriggerPolicy.shouldTriggerGesture(5, 1000L, 2000L, 0, 4000L, 0L, 20000L))
+    }
 }
