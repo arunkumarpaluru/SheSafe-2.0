@@ -1,0 +1,42 @@
+package com.shesafe.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class BatteryReadinessPolicyTest {
+    @Test fun criticalBatteryAtZeroIsReported() {
+        assertEquals("0% · Critical", BatteryReadinessPolicy.assess(0).label)
+    }
+
+    @Test fun criticalThresholdIncludesFifteenPercent() {
+        assertEquals("15% · Critical", BatteryReadinessPolicy.assess(15).label)
+    }
+
+    @Test fun lowThresholdIncludesThirtyPercent() {
+        assertEquals("30% · Low", BatteryReadinessPolicy.assess(30).label)
+    }
+
+    @Test fun aboveLowThresholdIsNormal() {
+        assertEquals("31%", BatteryReadinessPolicy.assess(31).label)
+    }
+
+    @Test fun fullBatteryIsValid() {
+        assertEquals("100%", BatteryReadinessPolicy.assess(100).label)
+    }
+
+    @Test fun negativeAndroidSentinelIsUnknownNotZero() {
+        assertEquals("Unknown", BatteryReadinessPolicy.assess(Int.MIN_VALUE).label)
+    }
+
+    @Test fun overRangeValueIsUnknown() {
+        assertEquals("Unknown", BatteryReadinessPolicy.assess(101).label)
+    }
+
+    @Test fun powerSaverActiveWarnsAboutBackgroundWork() {
+        assertEquals("Active", PowerSaverReadinessPolicy.assess(true).label)
+    }
+
+    @Test fun powerSaverOffIsInformational() {
+        assertEquals("Off", PowerSaverReadinessPolicy.assess(false).label)
+    }
+}

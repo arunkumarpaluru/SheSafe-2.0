@@ -48,7 +48,7 @@ object SafetyReadiness {
         } catch (_: Exception) { NetworkReadinessPolicy.Status.UNAVAILABLE }
         val battery = try {
             val manager = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
-            manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100)
+            manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
         } catch (_: Exception) { -1 }
         val messagingHardware = context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_MESSAGING)
         val callingHardware = context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_CALLING)
@@ -64,6 +64,8 @@ object SafetyReadiness {
         val batterySaver = try {
             (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isPowerSaveMode
         } catch (_: Exception) { false }
+        val batteryStatus = BatteryReadinessPolicy.assess(battery)
+        val powerStatus = PowerSaverReadinessPolicy.assess(batterySaver)
         return listOf(
             ReadinessItem("Emergency contacts", if (contactCount > 0 && primaryConfigured) "Ready" else "Action needed", "$contactCount of 5 saved; " + if (primaryConfigured) "primary contact configured" else "choose exactly one primary contact"),
             ReadinessItem("SMS permission", if (sms) "Granted" else "Action needed", if (sms) "App can request carrier SMS submission" else "Grant SMS permission before an emergency"),
@@ -80,12 +82,8 @@ object SafetyReadiness {
             ReadinessItem("Microphone", if (microphone) "Granted" else "Not granted", if (microphone) "Voice companion can request microphone access while in use" else "Grant only if you plan to use voice features"),
             ReadinessItem("Camera", if (camera) "Granted" else "Not granted", if (camera) "Camera permission granted for optional safety tools" else "Grant only if you plan to use camera features"),
             ReadinessItem("Notifications", if (notifications) "Granted" else "Action needed", if (notifications) "Journey reminders can post notifications" else "Allow notifications for journey check-in reminders"),
-            ReadinessItem("Battery saver", if (batterySaver) "Active" else "Off", if (batterySaver) "Power saving may defer background reminders and activity" else "Power saver is not currently restricting background work"),
-            ReadinessItem("Battery", if (battery >= 0) "$battery%" else "Unknown", when {
-                battery in 0..15 -> "Low battery; charge the device"
-                battery >= 0 -> "Battery level reported by Android"
-                else -> "Android did not report a battery level"
-            })
+            ReadinessItem("Battery saver", powerStatus.label, powerStatus.detail),
+            ReadinessItem("Battery", batteryStatus.label, batteryStatus.detail)
         )
     }
 }
