@@ -345,9 +345,18 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             }
             val best = candidates.maxByOrNull { it.time }
                 ?: return "Location unavailable: no cached device location."
-            val ageMinutes = ((System.currentTimeMillis() - best.time).coerceAtLeast(0L) / 60000L)
-            val label = if (ageMinutes > 2L) "LAST KNOWN LOCATION — MAY BE OUTDATED" else "Last known device location"
-            val accuracy = if (best.hasAccuracy()) "Accuracy: approximately ${best.accuracy.toInt()} m" else "Accuracy: unknown"
+            val now = System.currentTimeMillis()
+            val hasAccuracy = best.hasAccuracy()
+            val label = CachedLocationPolicy.assessment(
+                latitude = best.latitude,
+                longitude = best.longitude,
+                timestampMillis = best.time,
+                nowMillis = now,
+                hasAccuracy = hasAccuracy,
+                accuracyMeters = if (hasAccuracy) best.accuracy else Float.NaN
+            ) ?: return "Location unavailable: cached coordinates or timestamp are invalid."
+            val ageMinutes = CachedLocationPolicy.ageMinutes(best.time, now)
+            val accuracy = if (hasAccuracy) "Accuracy: approximately ${best.accuracy.toInt()} m" else "Accuracy: unknown"
             "$label (recorded ${Date(best.time)}; age ${ageMinutes} min)\\n$accuracy\\nhttps://maps.google.com/?q=${best.latitude},${best.longitude}"
         } catch (_: SecurityException) {
             "Location unavailable: permission denied."

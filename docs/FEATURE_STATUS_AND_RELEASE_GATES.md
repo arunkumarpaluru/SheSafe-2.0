@@ -10,7 +10,7 @@ This document separates implemented behavior from planned work. A feature is not
 | Emergency contacts | Stores up to five contacts locally; one primary contact | User must enter and verify numbers |
 | SMS status/history | Records event IDs and Android sent/delivery callbacks | Carrier delivery is not proof that a person read or acknowledged the alert |
 | SMS retry | Bounded WorkManager retry for parts reported failed | Does not retry merely because a delivery receipt is missing |
-| Last known location | Includes cached GPS/network location with age and accuracy when available | Does not acquire a fresh GPS fix during SOS; may be stale or unavailable |
+| Last known location | Includes cached GPS/network location with age and accuracy when available; rejects invalid coordinates/timestamps and labels stale or low-accuracy fixes | Does not acquire a fresh GPS fix during SOS; may be unavailable |
 | Shake SOS | Three strong accelerometer peaks while the activity is foreground | Not a lock-screen/background trigger |
 | Volume-down SOS | Five presses in a four-second window while the activity receives key events | Android does not let ordinary apps capture this globally; presses continue to affect system volume |
 | Safe Journey | Local WorkManager check-in reminder and cancellation | No live route tracking, guardian escalation, or remote monitoring |
