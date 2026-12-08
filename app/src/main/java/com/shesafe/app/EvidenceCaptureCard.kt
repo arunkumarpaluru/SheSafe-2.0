@@ -46,6 +46,10 @@ fun EvidenceCaptureCard() {
     var activeAudioFile by remember { mutableStateOf<File?>(null) }
     var audioLoading by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(Unit) {
+        EvidenceVault.cleanupTemporaryFiles(context)
+        items = EvidenceVault.list(context)
+    }
     val latestAudioPlayer by rememberUpdatedState(audioPlayer)
 
     fun stopAudioPlayback() {
