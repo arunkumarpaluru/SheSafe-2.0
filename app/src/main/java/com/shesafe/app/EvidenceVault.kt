@@ -30,12 +30,17 @@ object EvidenceVault {
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
             val encrypted = cipher.doFinal(output.toByteArray())
             val file = File(directory(context), "evidence_${System.currentTimeMillis()}.enc")
-            file.outputStream().use { stream ->
+            val temporary = File(directory(context), file.name + ".tmp")
+            temporary.outputStream().use { stream ->
                 stream.write(cipher.iv.size)
                 stream.write(cipher.iv)
                 stream.write(encrypted)
+                stream.flush()
             }
-            true
+            if (!temporary.renameTo(file)) {
+                temporary.delete()
+                false
+            } else true
         } catch (_: Exception) { false }
     }
 
