@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -30,6 +32,7 @@ import java.util.Locale
 @Composable
 fun VoiceCompanionCard(onEmergency: () -> Unit) {
     val context = LocalContext.current
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
     var listening by remember { mutableStateOf(false) }
     var recognitionSessionActive by remember { mutableStateOf(false) }
     var speaking by remember { mutableStateOf(false) }
@@ -107,30 +110,36 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
 
     DisposableEffect(Unit) {
         val engine = TextToSpeech(context) { result ->
-            ttsReady = result == TextToSpeech.SUCCESS
-            if (result != TextToSpeech.SUCCESS) {
-                status = "Text-to-speech could not initialize on this device."
+            mainHandler.post {
+                ttsReady = result == TextToSpeech.SUCCESS
+                if (result != TextToSpeech.SUCCESS) {
+                    status = "Text-to-speech could not initialize on this device."
+                }
             }
         }
         tts = engine
         engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {
-                speaking = true
+                mainHandler.post { speaking = true }
             }
 
             override fun onDone(utteranceId: String?) {
-                speaking = false
+                mainHandler.post { speaking = false }
             }
 
             @Deprecated("Deprecated in Android API")
             override fun onError(utteranceId: String?) {
-                speaking = false
-                status = "Text-to-speech stopped before the reply finished."
+                mainHandler.post {
+                    speaking = false
+                    status = "Text-to-speech stopped before the reply finished."
+                }
             }
 
             override fun onError(utteranceId: String?, errorCode: Int) {
-                speaking = false
-                status = "Text-to-speech could not finish the reply (code $errorCode)."
+                mainHandler.post {
+                    speaking = false
+                    status = "Text-to-speech could not finish the reply (code $errorCode)."
+                }
             }
         })
         if (SpeechRecognizer.isRecognitionAvailable(context)) {
