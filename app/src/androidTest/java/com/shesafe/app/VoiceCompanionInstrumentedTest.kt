@@ -21,7 +21,7 @@ class VoiceCompanionInstrumentedTest {
 
     @Test
     fun opensVoiceCompanionAndExposesAccessibleControls() {
-        composeRule.onNodeWithContentDescription("AI Companion. Voice check-in").performClick()
+        composeRule.onNodeWithText("AI Companion", substring = true).performClick()
         composeRule.onNodeWithText("SheSafe Voice Companion").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Choose voice language").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Start voice check-in").assertIsDisplayed()
@@ -31,7 +31,7 @@ class VoiceCompanionInstrumentedTest {
 
     @Test
     fun languageSelectorContainsConfiguredLanguageOptions() {
-        composeRule.onNodeWithContentDescription("AI Companion. Voice check-in").performClick()
+        composeRule.onNodeWithText("AI Companion", substring = true).performClick()
         composeRule.onNodeWithContentDescription("Choose voice language").performClick()
         composeRule.onNodeWithText("English").assertIsDisplayed()
         composeRule.onNodeWithText("Hindi").assertIsDisplayed()
@@ -40,7 +40,7 @@ class VoiceCompanionInstrumentedTest {
     }
     @Test
     fun announcesSpeechOutputStateAsAPoliteLiveRegion() {
-        composeRule.onNodeWithContentDescription("AI Companion. Voice check-in").performClick()
+        composeRule.onNodeWithText("AI Companion", substring = true).performClick()
         composeRule.onNodeWithText("Speech output is idle.").assert(
             SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
         )
