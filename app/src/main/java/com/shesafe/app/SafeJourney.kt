@@ -50,20 +50,26 @@ object SafeJourneyStore {
             WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, androidx.work.ExistingWorkPolicy.REPLACE, request)
             true
         } catch (_: Exception) {
-            prefs.edit().putBoolean(ACTIVE_KEY, false).commit()
+            // Roll back the entire persisted journey record if scheduling did not succeed.
+            prefs.edit()
+                .putBoolean(ACTIVE_KEY, false)
+                .remove(DESTINATION_KEY)
+                .remove(ETA_KEY)
+                .commit()
             false
         }
     }
 
     fun checkIn(context: Context): Boolean {
         val prefs = SecureStorage.preferences(context)
+        // Persisted inactive state is authoritative: any worker that still runs checks it before notifying.
         if (!prefs.edit().putBoolean(ACTIVE_KEY, false).commit()) return false
-        return try {
+        try {
             WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
-            true
         } catch (_: Exception) {
-            false
+            // Best effort only; the worker's active/ETA guard prevents a stale notification.
         }
+        return true
     }
 }
 
@@ -80,7 +86,10 @@ class JourneyCheckInWorker(context: Context, params: WorkerParameters) : Worker(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(NotificationChannel(channelId, "Safe Journey check-ins", NotificationManager.IMPORTANCE_HIGH))
         }
-        if (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+        val notificationsAllowed = NotificationManagerCompat.from(applicationContext).areNotificationsEnabled() &&
+            (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
+            (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || manager.getNotificationChannel(channelId)?.importance != NotificationManager.IMPORTANCE_NONE)
+        if (notificationsAllowed) {
             val openAppIntent = android.app.PendingIntent.getActivity(
                 applicationContext,
                 4202,

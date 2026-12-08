@@ -1,6 +1,8 @@
 package com.shesafe.app
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class JourneyNotificationPolicyTest {
@@ -27,5 +29,25 @@ class JourneyNotificationPolicyTest {
             "Could not save or schedule the reminder. Please try again.",
             JourneyNotificationPolicy.startMessage(false, false)
         )
+    }
+
+    @Test fun notificationsRequireAppSetting() {
+        assertFalse(JourneyNotificationPolicy.notificationsAvailable(false, true, null))
+    }
+
+    @Test fun notificationsRequireRuntimePermission() {
+        assertFalse(JourneyNotificationPolicy.notificationsAvailable(true, false, null))
+    }
+
+    @Test fun disabledChannelBlocksNotificationClaim() {
+        assertFalse(JourneyNotificationPolicy.notificationsAvailable(true, true, 0))
+    }
+
+    @Test fun enabledChannelAllowsNotifications() {
+        assertTrue(JourneyNotificationPolicy.notificationsAvailable(true, true, 3))
+    }
+
+    @Test fun notYetCreatedChannelUsesPlatformDefault() {
+        assertTrue(JourneyNotificationPolicy.notificationsAvailable(true, true, null))
     }
 }

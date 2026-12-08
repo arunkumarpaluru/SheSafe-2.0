@@ -910,8 +910,17 @@ private fun SafeJourneyCard() {
     var active by remember { mutableStateOf(SafeJourneyStore.active(context)) }
     var journeyMessage by remember { mutableStateOf<String?>(null) }
     val reminderStatus = JourneyReminderStatusPolicy.assess(active, SafeJourneyStore.eta(context), System.currentTimeMillis())
-    val notificationsEnabled = androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled() &&
-        (android.os.Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+    fun notificationsEnabledNow(): Boolean {
+        val appEnabled = androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
+        val permissionGranted = android.os.Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        val channelImportance = if (android.os.Build.VERSION.SDK_INT >= 26) {
+            manager.getNotificationChannel("safe_journey_checkin")?.importance
+        } else null
+        return JourneyNotificationPolicy.notificationsAvailable(appEnabled, permissionGranted, channelImportance)
+    }
+    val notificationsEnabled = notificationsEnabledNow()
     fun scheduleJourney() {
         val value = minutes.toIntOrNull()
         if (value == null || value !in 1..1440) {
@@ -919,7 +928,7 @@ private fun SafeJourneyCard() {
             return
         }
         active = SafeJourneyStore.start(context, destination.ifBlank { "your destination" }, value)
-        journeyMessage = JourneyNotificationPolicy.startMessage(active, notificationsEnabled)
+        journeyMessage = JourneyNotificationPolicy.startMessage(active, notificationsEnabledNow())
     }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
         // A denied notification permission must not prevent saving an in-app journey reminder.
