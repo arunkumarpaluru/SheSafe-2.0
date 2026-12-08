@@ -13,6 +13,13 @@ class EmergencyPinSecurityTest {
         assertFalse(EmergencyPinSecurity.validate("12a456".toCharArray()))
     }
 
+    @Test fun unlockWithoutPinRequiresReadableSecureStorageAndNoConfiguredPin() {
+        assertTrue(EmergencyPinSecurity.shouldUnlockWithoutPin(true, false))
+        assertFalse(EmergencyPinSecurity.shouldUnlockWithoutPin(true, true))
+        assertFalse(EmergencyPinSecurity.shouldUnlockWithoutPin(false, false))
+        assertFalse(EmergencyPinSecurity.shouldUnlockWithoutPin(false, true))
+    }
+
     @Test fun verifierMatchesCorrectPinOnly() {
         val verifier = EmergencyPinSecurity.createVerifier("246810".toCharArray())
         assertTrue(EmergencyPinSecurity.verify("246810".toCharArray(), verifier))
