@@ -110,12 +110,13 @@ object EvidenceVault {
     fun clearAll(context: Context): Boolean {
         var deleted = true
         val evidenceDirectory = directory(context)
-        evidenceDirectory.listFiles()?.filter { it.isFile }?.forEach { file ->
+        val evidenceFiles = evidenceDirectory.listFiles() ?: return false
+        evidenceFiles.filter { it.isFile }.forEach { file ->
             if (!file.delete()) deleted = false
         }
-        context.cacheDir.listFiles()
-            ?.filter { it.isFile && it.name.startsWith("evidence_audio_") && it.name.endsWith(".m4a") }
-            ?.forEach { file -> if (!file.delete()) deleted = false }
+        val cachedFiles = context.cacheDir.listFiles() ?: return false
+        cachedFiles.filter { it.isFile && it.name.startsWith("evidence_audio_") && it.name.endsWith(".m4a") }
+            .forEach { file -> if (!file.delete()) deleted = false }
 
         val remainingEvidence = evidenceDirectory.listFiles()?.any { it.isFile } == true
         val remainingTemporaryAudio = context.cacheDir.listFiles()
