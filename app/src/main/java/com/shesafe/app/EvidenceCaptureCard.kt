@@ -61,6 +61,7 @@ fun EvidenceCaptureCard() {
     var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
     var temporaryAudio by remember { mutableStateOf<File?>(null) }
     var audioPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    var activeAudioSource by remember { mutableStateOf<WipingAudioDataSource?>(null) }
     var playingFile by remember { mutableStateOf<String?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -68,11 +69,15 @@ fun EvidenceCaptureCard() {
         val player = audioPlayer
         audioPlayer = null
         playingFile = null
+        val source = activeAudioSource
+        activeAudioSource = null
         if (player != null) {
             runCatching { player.stop() }
             runCatching { player.reset() }
             runCatching { player.release() }
         }
+        // MediaPlayer may not close its data source on every release path.
+        source?.close()
     }
 
     fun playAudio(file: File) {
@@ -86,9 +91,11 @@ fun EvidenceCaptureCard() {
         try {
             val player = MediaPlayer()
             player.setDataSource(source)
+            activeAudioSource = source
             player.setOnCompletionListener {
                 runCatching { it.release() }
                 source.close()
+                if (activeAudioSource === source) activeAudioSource = null
                 if (audioPlayer === it) {
                     audioPlayer = null
                     playingFile = null
@@ -98,6 +105,7 @@ fun EvidenceCaptureCard() {
             player.setOnErrorListener { mp, _, _ ->
                 runCatching { mp.release() }
                 source.close()
+                if (activeAudioSource === source) activeAudioSource = null
                 if (audioPlayer === mp) {
                     audioPlayer = null
                     playingFile = null
@@ -112,6 +120,7 @@ fun EvidenceCaptureCard() {
             status = "Playing decrypted audio from memory. No plaintext file was created."
         } catch (_: Exception) {
             source.close()
+            if (activeAudioSource === source) activeAudioSource = null
             status = "Could not play this encrypted audio recording."
         }
     }
