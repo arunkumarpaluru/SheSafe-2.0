@@ -379,9 +379,17 @@ class SmsStatusReceiver : BroadcastReceiver() {
                 val currentAttempt = recipient.optInt("retryCount", 0)
                 if (!SmsRetryPolicy.isValidCallback(partIndex, partCount, callbackAttempt, currentAttempt)) break
                 val partStatuses = recipient.optJSONArray(partKey) ?: JSONArray()
+                val attemptKey = if (isDelivery) "deliveryPartAttempts" else "sentPartAttempts"
+                val partAttempts = recipient.optJSONArray(attemptKey) ?: JSONArray()
                 while (partStatuses.length() < partCount) partStatuses.put("Pending")
-                if (partIndex in 0 until partCount) partStatuses.put(partIndex, if (success) "OK" else "FAILED")
+                while (partAttempts.length() < partCount) partAttempts.put(-1)
+                val previousStatus = partStatuses.optString(partIndex, "Pending")
+                val previousAttempt = partAttempts.optInt(partIndex, -1)
+                if (!SmsRetryPolicy.shouldApplyCallback(previousStatus, previousAttempt, callbackAttempt)) break
+                partStatuses.put(partIndex, if (success) "OK" else "FAILED")
+                partAttempts.put(partIndex, callbackAttempt)
                 recipient.put(partKey, partStatuses)
+                recipient.put(attemptKey, partAttempts)
                 val values = (0 until partCount).map { partStatuses.optString(it, "Pending") }
                 val aggregate = SmsStatusPolicy.aggregate(values, isDelivery)
                 recipient.put(if (isDelivery) "deliveryStatus" else "sentStatus", aggregate)

@@ -90,6 +90,21 @@ class SmsRetryPolicyTest {
         assertEquals(true, SmsRetryPolicy.isValidCallback(0, 1, 0))
     }
 
+    @Test fun callbackUpdatesAreIdempotentWithinAnAttempt() {
+        assertEquals(true, SmsRetryPolicy.shouldApplyCallback("Pending", -1, 0))
+        assertEquals(false, SmsRetryPolicy.shouldApplyCallback("OK", 0, 0))
+        assertEquals(false, SmsRetryPolicy.shouldApplyCallback("FAILED", 0, 0))
+    }
+
+    @Test fun newerRetryCallbackCanSupersedeOlderPartStatus() {
+        assertEquals(true, SmsRetryPolicy.shouldApplyCallback("FAILED", 0, 1))
+        assertEquals(false, SmsRetryPolicy.shouldApplyCallback("OK", 1, 0))
+    }
+
+    @Test fun callbackPolicyRejectsNegativeAttempt() {
+        assertEquals(false, SmsRetryPolicy.shouldApplyCallback("Pending", -1, -1))
+    }
+
     @Test fun allSuccessfulSegmentsProduceNoRetryTargets() {
         assertEquals(emptyList<Int>(), SmsRetryPolicy.failedSegments(listOf("OK")))
     }
