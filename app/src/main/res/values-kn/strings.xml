@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SHE SAFE 2.0</string>
+    <string name="sos_sms_body">ಶೀ ಸೇಫ್ ತುರ್ತು ಎಚ್ಚರಿಕೆ
+ಘಟನೆ: %1$s
+ಸಮಯ: %2$s
+%3$s
+ದಯವಿಟ್ಟು ನನ್ನನ್ನು ಸಂಪರ್ಕಿಸಿ ಮತ್ತು ಸಹಾಯದ ವ್ಯವಸ್ಥೆ ಮಾಡಿ.</string>
+</resources>
