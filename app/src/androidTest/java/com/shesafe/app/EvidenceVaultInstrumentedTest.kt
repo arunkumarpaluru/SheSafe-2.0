@@ -90,4 +90,22 @@ class EvidenceVaultInstrumentedTest {
         assertTrue(EvidenceVault.loadAudio(context, saved.file) == null)
     }
 
+    @Test
+    fun cleanupRemovesInterruptedPlaintextAudioAndIncompleteWrites() {
+        val temporaryAudio = File(context.cacheDir, "evidence_audio_crash.m4a")
+        temporaryAudio.writeBytes(byteArrayOf(1, 2, 3))
+        val temporaryEncryptedWrite = File(
+            context.noBackupFilesDir,
+            "evidence_vault/interrupted.enc.tmp"
+        )
+        temporaryEncryptedWrite.parentFile?.mkdirs()
+        temporaryEncryptedWrite.writeBytes(byteArrayOf(4, 5, 6))
+
+        assertTrue(temporaryAudio.exists())
+        assertTrue(temporaryEncryptedWrite.exists())
+        assertTrue(EvidenceVault.cleanupTemporaryFiles(context))
+        assertFalse(temporaryAudio.exists())
+        assertFalse(temporaryEncryptedWrite.exists())
+    }
+
 }
