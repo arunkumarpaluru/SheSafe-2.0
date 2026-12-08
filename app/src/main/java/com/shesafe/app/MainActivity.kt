@@ -330,9 +330,9 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                 profile.conditions.takeIf { it.isNotBlank() }?.let { "Conditions: $it" },
                 profile.medications.takeIf { it.isNotBlank() }?.let { "Medications: $it" },
                 profile.emergencyNote.takeIf { it.isNotBlank() }?.let { "Medical note: $it" }
-            ).filterNotNull().joinToString("\\n")
+            ).filterNotNull().joinToString("\n")
         } else ""
-        val locationAndMedical = listOf(locationLine, medicalLine).filter { it.isNotBlank() }.joinToString("\\n\\n")
+        val locationAndMedical = listOf(locationLine, medicalLine).filter { it.isNotBlank() }.joinToString("\n\n")
         val primaryMessage = getString(R.string.sos_sms_body, eventId, time, locationAndMedical)
         val secondaryTag = AppLocaleManager.secondaryLanguage(this)
         val secondaryMessage = if (secondaryTag.isNotBlank() &&
