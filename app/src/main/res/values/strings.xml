@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_name">SHE SAFE 2.0</string>
     <string name="pin_gate_title">SHE SAFE 2.0 is locked</string>
     <string name="pin_gate_prompt">Enter your regular PIN to open your safety dashboard.</string>
@@ -16,4 +16,6 @@ Event: %1$s
 Time: %2$s
 %3$s
 Please contact me and arrange help.</string>
+    <string name="secondary_sos_language_title">Secondary SOS language</string>
+    <string name="secondary_sos_language_description">Optional: append a second-language version to emergency SMS messages.</string>
 </resources>
