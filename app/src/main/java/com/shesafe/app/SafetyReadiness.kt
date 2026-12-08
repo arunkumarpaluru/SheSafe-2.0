@@ -35,12 +35,16 @@ object SafetyReadiness {
             val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
             manager.isProviderEnabled(LocationManager.GPS_PROVIDER) || manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
         } catch (_: Exception) { false }
-        val network = try {
+        val networkStatus = try {
             val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
             val active = manager.activeNetwork
             val capabilities = active?.let { manager.getNetworkCapabilities(it) }
-            capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
-        } catch (_: Exception) { false }
+            NetworkReadinessPolicy.assess(
+                hasInternetCapability = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true,
+                isValidated = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true,
+                isCaptivePortal = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL) == true
+            )
+        } catch (_: Exception) { NetworkReadinessPolicy.Status.UNAVAILABLE }
         val battery = try {
             val manager = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
             manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100)
@@ -64,7 +68,7 @@ object SafetyReadiness {
                 !locationEnabled -> "Location provider is disabled"
                 else -> "Provider enabled; a fresh fix is not guaranteed"
             }),
-            ReadinessItem("Internet", if (network) "Connected" else "Unavailable", if (network) "Internet connection detected; carrier SMS does not require internet" else "No validated internet connection; carrier SMS may still work"),
+            ReadinessItem("Internet", networkStatus.label, networkStatus.detail),
             ReadinessItem("SMS hardware", if (messagingHardware) "Available" else "Unavailable", if (messagingHardware) "This device advertises carrier SMS hardware support" else "No telephony messaging feature detected; SMS alerts may not work"),
             ReadinessItem("Calling hardware", if (callingHardware) "Available" else "Unavailable", if (callingHardware) "Device advertises telephony calling support" else "No telephony calling feature detected; emergency calls may not work"),
             ReadinessItem("Shake trigger", if (accelerometer) "Available" else "Unavailable", if (accelerometer) "Accelerometer detected; shake trigger is active only while the app is foregrounded" else "No accelerometer detected; shake SOS is unavailable"),
