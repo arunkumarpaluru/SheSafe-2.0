@@ -24,6 +24,7 @@ object SafeJourneyStore {
     private const val ACTIVE_KEY = "journey_active"
     private const val DESTINATION_KEY = "journey_destination"
     private const val ETA_KEY = "journey_eta"
+    private const val GUARDIAN_ESCALATION_KEY = "journey_guardian_escalation"
     private const val WORK_NAME = "shesafe-safe-journey-checkin"
     internal const val ESCALATION_WORK_NAME = "shesafe-safe-journey-escalation"
     private const val GUARDIAN_PROMPT_KEY = "journey_guardian_prompt_enabled"
@@ -54,7 +55,7 @@ object SafeJourneyStore {
         if (!persisted) return false
         return try {
             val request = OneTimeWorkRequestBuilder<JourneyCheckInWorker>()
-                .setInputData(Data.Builder().putString("destination", cleanDestination).putLong("journey_eta", due).build())
+                .setInputData(Data.Builder().putString("destination", cleanDestination).putLong("journey_eta", due).putBoolean("guardian_escalation", notifyGuardian).build())
                 .setInitialDelay(minutes.toLong(), TimeUnit.MINUTES)
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, androidx.work.ExistingWorkPolicy.REPLACE, request)
@@ -139,7 +140,7 @@ class JourneyCheckInWorker(context: Context, params: WorkerParameters) : Worker(
                 checkInIntent,
                 android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
             )
-            val notification = NotificationCompat.Builder(applicationContext, channelId)
+            val notificationBuilder = NotificationCompat.Builder(applicationContext, channelId)
                 .setSmallIcon(android.R.drawable.ic_dialog_alert)
                 .setContentIntent(openAppIntent)
                 .setContentTitle("SheSafe: journey check-in due")
@@ -147,8 +148,32 @@ class JourneyCheckInWorker(context: Context, params: WorkerParameters) : Worker(
                 .addAction(android.R.drawable.ic_menu_mylocation, "I'm safe", checkInAction)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
-                .build()
-            NotificationManagerCompat.from(applicationContext).notify(4202, notification)
+
+            // Guardian escalation is opt-in. The action opens the user's SMS composer;
+            // it never sends a message automatically or treats non-response as consent.
+            if (inputData.getBoolean("guardian_escalation", false)) {
+                val primaryPhone = try {
+                    val contacts = org.json.JSONArray(prefs.getString("contacts", "[]") ?: "[]")
+                    (0 until contacts.length()).map { contacts.getJSONObject(it) }
+                        .firstOrNull { it.optBoolean("primary", false) }
+                        ?.optString("phone")
+                        ?.takeIf { it.isNotBlank() }
+                } catch (_: Exception) { null }
+                if (primaryPhone != null) {
+                    val smsIntent = Intent(Intent.ACTION_SENDTO, android.net.Uri.fromParts("smsto", primaryPhone, null)).apply {
+                        putExtra("sms_body", "SheSafe Safe Journey check-in was missed for $destination. Please contact me to confirm I'm safe.")
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    val guardianSms = android.app.PendingIntent.getActivity(
+                        applicationContext,
+                        4204,
+                        smsIntent,
+                        android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+                    )
+                    notificationBuilder.addAction(android.R.drawable.ic_dialog_email, "Notify guardian", guardianSms)
+                }
+            }
+            NotificationManagerCompat.from(applicationContext).notify(4202, notificationBuilder.build())
         }
         return Result.success()
     }
