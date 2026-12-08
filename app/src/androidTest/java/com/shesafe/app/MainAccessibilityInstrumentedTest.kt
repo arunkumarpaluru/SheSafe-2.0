@@ -1,6 +1,5 @@
 package com.shesafe.app
 
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -40,6 +39,6 @@ class MainAccessibilityInstrumentedTest {
         composeRule.onNodeWithText("Profile").performClick()
         composeRule.onNodeWithText("Permission center").assertIsDisplayed()
         assert(composeRule.onAllNodesWithText("Request").fetchSemanticsNodes().isNotEmpty())
-        composeRule.onNodeWithText("Request feature permissions").assertDoesNotExist()
+        assert(composeRule.onAllNodesWithText("Request feature permissions").fetchSemanticsNodes().isEmpty())
     }
 }
