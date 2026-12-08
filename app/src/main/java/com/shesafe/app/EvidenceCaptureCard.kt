@@ -2,6 +2,14 @@ package com.shesafe.app
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.media.MediaRecorder
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import java.io.File
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,6 +38,82 @@ fun EvidenceCaptureCard() {
     var items by remember { mutableStateOf(EvidenceVault.list(context)) }
     var preview by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
+    var recording by remember { mutableStateOf(false) }
+    var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
+    var temporaryAudio by remember { mutableStateOf<File?>(null) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    fun stopAudioCapture(save: Boolean) {
+        val activeRecorder = recorder
+        recorder = null
+        if (activeRecorder != null) {
+            try {
+                activeRecorder.stop()
+                activeRecorder.reset()
+                activeRecorder.release()
+                val file = temporaryAudio
+                if (save && file != null && file.exists()) {
+                    val bytes = file.readBytes()
+                    status = if (EvidenceVault.saveAudio(context, bytes)) {
+                        "Audio evidence encrypted and saved privately on this device."
+                    } else {
+                        "Could not encrypt or save audio. The temporary recording was discarded."
+                    }
+                    items = EvidenceVault.list(context)
+                }
+            } catch (_: Exception) {
+                status = "Recording ended before a valid audio clip was available."
+                runCatching { activeRecorder.release() }
+            }
+        }
+        temporaryAudio?.delete()
+        temporaryAudio = null
+        recording = false
+    }
+
+    fun startAudioCapture() {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            status = "Microphone permission is required before recording."
+            return
+        }
+        try {
+            val file = File(context.cacheDir, "evidence_audio_${System.currentTimeMillis()}.m4a")
+            val newRecorder = MediaRecorder()
+            newRecorder.setAudioSource(MediaRecorder.AudioSource.MIC)
+            newRecorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            newRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            newRecorder.setOutputFile(file.absolutePath)
+            newRecorder.prepare()
+            newRecorder.start()
+            temporaryAudio = file
+            recorder = newRecorder
+            recording = true
+            status = "Recording audio. Keep this screen visible; tap Stop to encrypt and save."
+        } catch (_: Exception) {
+            temporaryAudio?.delete()
+            temporaryAudio = null
+            recording = false
+            status = "Could not start microphone recording on this device."
+        }
+    }
+
+    val audioPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startAudioCapture() else status = "Microphone permission denied. Audio recording remains off."
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP && recording) {
+                stopAudioCapture(save = true)
+                status = "Recording stopped when SheSafe left the foreground."
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            if (recording) stopAudioCapture(save = false)
+        }
+    }
     val capture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
         if (bitmap == null) {
             status = "No photo was captured."
@@ -66,22 +150,39 @@ fun EvidenceCaptureCard() {
                     modifier = Modifier.fillMaxWidth().size(180.dp)
                 )
             }
+            Button(
+                onClick = {
+                    if (recording) stopAudioCapture(save = true)
+                    else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                        startAudioCapture()
+                    } else audioPermission.launch(Manifest.permission.RECORD_AUDIO)
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (recording) "Stop and save audio" else "Record audio evidence")
+            }
+            if (recording) {
+                Text("● RECORDING — microphone active", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleSmall)
+            }
             status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            Text("Saved photos: ${items.size}", style = MaterialTheme.typography.titleMedium)
+            Text("Saved evidence: ${items.size}", style = MaterialTheme.typography.titleMedium)
             items.forEach { item ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.capturedAt)),
+                        "${if (item.file.name.startsWith("evidence_audio_")) "Audio" else "Photo"} • " +
+                            DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.capturedAt)),
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall
                     )
-                    OutlinedButton(onClick = {
-                        preview = EvidenceVault.loadPhoto(context, item.file)
-                        status = if (preview == null) "This photo could not be decrypted. Check device security state." else "Private photo opened."
-                    }) { Text("View") }
+                    if (!item.file.name.startsWith("evidence_audio_")) {
+                        OutlinedButton(onClick = {
+                            preview = EvidenceVault.loadPhoto(context, item.file)
+                            status = if (preview == null) "This photo could not be decrypted. Check device security state." else "Private photo opened."
+                        }) { Text("View") }
+                    }
                     OutlinedButton(onClick = {
                         if (EvidenceVault.delete(context, item.file)) {
                             items = EvidenceVault.list(context)
@@ -91,7 +192,7 @@ fun EvidenceCaptureCard() {
                 }
             }
             Text(
-                "This feature stores user-initiated photos only. It does not record audio, run in the background, or guarantee admissibility as legal evidence. Keep local laws and personal safety in mind.",
+                "Photos and audio are captured only after an explicit user action and stored encrypted in app-private, non-backed-up storage. Audio stops when the app leaves the foreground. Nothing is uploaded or sent. Audio playback is not yet available in the app. This is not a guarantee of legal admissibility; follow local recording laws and prioritize personal safety.",
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
             )
