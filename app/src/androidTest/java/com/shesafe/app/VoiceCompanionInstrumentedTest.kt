@@ -1,6 +1,10 @@
 package com.shesafe.app
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -34,4 +38,12 @@ class VoiceCompanionInstrumentedTest {
         composeRule.onNodeWithText("Telugu").assertIsDisplayed()
         composeRule.onNodeWithText("Tamil").assertIsDisplayed()
     }
+    @Test
+    fun announcesSpeechOutputStateAsAPoliteLiveRegion() {
+        composeRule.onNodeWithContentDescription("AI Companion. Voice check-in").performClick()
+        composeRule.onNodeWithText("Speech output is idle.").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        )
+    }
+
 }
