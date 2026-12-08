@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SHE SAFE 2.0</string>
+    <string name="sos_sms_body">ഷീ സേഫ് അടിയന്തര മുന്നറിയിപ്പ്
+സംഭവം: %1$s
+സമയം: %2$s
+%3$s
+ദയവായി എന്നെ ബന്ധപ്പെടുകയും സഹായം ക്രമീകരിക്കുകയും ചെയ്യുക.</string>
+</resources>
