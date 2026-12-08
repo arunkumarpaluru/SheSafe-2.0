@@ -17,8 +17,7 @@ This backlog preserves the complete product scope requested for SheSafe 2.0. Exi
 | SOS reliability | Bounded retry, validated fresh/cached location, duplicate-trigger protection and readiness diagnostics | Implemented; device matrix pending | Retry only explicit failed parts; missing location never blocks alert attempt |
 | Hardware triggers | Foreground shake and volume-key triggers | Implemented with foreground/platform limits | Tune false-positive/negative rates on supported physical devices; do not claim lock-screen/global interception |
 | Wearable integration | Not included in the current product scope | Removed at product decision: BLE discovery, GATT connection and wearable SOS integration are excluded | No wearable permissions, UI, runtime code or compatibility claims; reconsider only as a separately scoped future project |
-| Emergency PIN | User-configurable secure app access PIN and recovery/reset flow | Implemented: PIN gate, verifier storage and attempt lockout; recovery flow/device validation pending | Store verifier, not plaintext PIN; rate-limit attempts; Keystore-backed protection; accessible recovery; never lock a user out of the emergency SOS path |
-| Duress PIN | Separate user-configured duress PIN that can initiate a discreet, consent-configured safety action | In progress: duress verifier invokes existing SOS workflow; discreet behavior and recovery/device validation pending | Separate verifier; constant-time comparison; clear setup/testing; no visible false claim that a silent alert was sent; explicit consent and Android/carrier availability checks; protect against accidental activation and expose a safe test mode |
+| In-app PIN / duress PIN | App-level PIN gate and duress PIN | Removed at user request; app opens directly without an in-app PIN | Keep Android device-lock guidance and encrypted local data; do not reintroduce app PIN without a new explicit request |
 | Evidence capture | User-initiated photo/audio evidence capture with clear recording indicator and local review | In progress: explicit photo capture and foreground audio capture, encrypted local storage and delete; audio playback not implemented | Explicit camera/microphone permission and capture action; recording indicator; audio stops when app leaves foreground; private encrypted storage; delete controls; no automatic upload; playback and retention controls remain pending; clear jurisdiction/privacy warning |
 | Guardian acknowledgement | Two-way guardian response/acknowledgement workflow tied to an emergency event | In progress: manual event/recipient-correlated reply records; automatic incoming SMS handling and authentication not implemented | Unique event and recipient correlation; explicit incoming-SMS permission/consent where applicable; clear states (sent, delivered, replied, timed out); spoofing limitations; no claim that delivery equals acknowledgement |
 | Safe Journey | Current ETA reminder and reviewed SMS draft, with opt-in future escalation | Current local reminder and user-reviewed SMS draft implemented; route tracking not implemented | Preserve check-in/cancel, stale-work guards, reboot recovery and no automatic message sending unless separately consented and legally/policy permitted |
@@ -35,10 +34,10 @@ This backlog preserves the complete product scope requested for SheSafe 2.0. Exi
 ## Delivery sequence
 
 1. Protect the existing feature baseline: run unit tests, lint, debug build and instrumentation APK compilation before/after each feature group.
-2. Add emergency PIN and duress PIN with testable policy classes, secure verifier storage, recovery and explicit SOS-path integration.
+2. Keep app-level PIN and duress PIN out of scope unless explicitly requested again.
 3. Add guardian acknowledgement with event correlation, consent and clear platform/permission limitations.
 4. Add manual evidence capture with visible controls, encrypted local storage, review and retention/deletion.
-5. Add wearable BLE discovery and pairing, then implement only documented accessory protocols and test against real hardware.
+5. Wearable integration remains out of scope; do not add Bluetooth permissions or pairing UI.
 6. Add opt-in location sharing as a foreground-first, user-visible service with strict retention and stop controls.
 7. Add offline maps and freshness-aware cached emergency-service data.
 8. Complete full UI localization and RTL; expand TalkBack and physical-device accessibility validation.
