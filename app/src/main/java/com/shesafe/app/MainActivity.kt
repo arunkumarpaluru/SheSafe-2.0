@@ -293,7 +293,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         val eventId = UUID.randomUUID().toString()
         val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.getDefault()).format(Date())
         val locationLine = lastKnownLocationText(freshLocation)
-        val message = "SHESAFE EMERGENCY ALERT\nEvent: " + eventId + "\nTime: " + time + "\n" + locationLine + "\nPlease contact me and arrange help."
+        val message = getString(R.string.sos_sms_body, eventId, time, locationLine)
         val smsAllowed = ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
         val callAllowed = ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
         val results = mutableListOf<String>()
