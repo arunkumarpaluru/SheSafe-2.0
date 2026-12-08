@@ -589,6 +589,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     val appContext = androidx.compose.ui.platform.LocalContext.current
     var confirm by remember { mutableStateOf(false) }
     var countdownSeconds by remember { mutableIntStateOf(runCatching { SecureStorage.preferences(appContext).getInt("sos_countdown_seconds", 0) }.getOrDefault(0)) }
+    var lowBatteryAlertsEnabled by remember { mutableStateOf(runCatching { SecureStorage.preferences(appContext).getBoolean("low_battery_alerts_enabled", false) }.getOrDefault(false)) }
     var countdownInput by remember { mutableStateOf(countdownSeconds.toString()) }
     var countdownRemaining by remember { mutableIntStateOf(0) }
     var countdownActive by remember { mutableStateOf(false) }
@@ -855,6 +856,23 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         OutlinedButton(onClick = { selectedTab = 7 }, modifier = Modifier.fillMaxWidth()) { Text("Open Safety Tools") }
                         OutlinedButton(onClick = { selectedTab = 5 }, modifier = Modifier.fillMaxWidth()) { Text("Open AI Voice Companion") }
                         OutlinedButton(onClick = { selectedTab = 8 }, modifier = Modifier.fillMaxWidth()) { Text("Open Offline Emergency Guide") }
+                        HorizontalDivider()
+                        Text("Low-battery warning", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
+                        Text("Show a local notification when Android reports a low battery. This never sends an SOS or contacts anyone.", style = MaterialTheme.typography.bodySmall, color = muted)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Enable low-battery alerts", color = ink)
+                            Switch(
+                                checked = lowBatteryAlertsEnabled,
+                                onCheckedChange = { enabled ->
+                                    val saved = runCatching { SecureStorage.preferences(appContext).edit().putBoolean("low_battery_alerts_enabled", enabled).commit() }.getOrDefault(false)
+                                    if (saved) {
+                                        lowBatteryAlertsEnabled = enabled
+                                        if (!enabled) runCatching { androidx.core.app.NotificationManagerCompat.from(appContext).cancel(4301) }
+                                        privacyMessage = if (enabled) "Low-battery alerts enabled." else "Low-battery alerts disabled."
+                                    } else privacyMessage = "Could not save low-battery alert setting."
+                                }
+                            )
+                        }
                         HorizontalDivider()
                         Text("SOS countdown", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
                         Text("Add a short cancellation window before a manual SOS sends messages or places the primary-contact call. Hardware and voice triggers remain immediate.", style = MaterialTheme.typography.bodySmall, color = muted)
