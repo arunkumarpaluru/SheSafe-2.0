@@ -79,9 +79,9 @@ exports.stopLocationShare = onCall({ region: REGION, enforceAppCheck: false }, a
     if (!snap.exists) return;
     const session = snap.data();
     if (session.ownerUid !== request.auth.uid) throw new HttpsError("permission-denied", "Not the session owner.");
-    tx.update(ref, { active: false, revokedAt: Timestamp.now(), lastLocation: null });
     const tokens = db.collection("locationShareTokens").where("sessionId", "==", sessionId);
     const tokenSnaps = await tx.get(tokens);
+    tx.update(ref, { active: false, revokedAt: Timestamp.now(), lastLocation: null });
     tokenSnaps.docs.forEach((doc) => tx.update(doc.ref, { active: false, revokedAt: Timestamp.now() }));
   });
   return { stopped: true };
