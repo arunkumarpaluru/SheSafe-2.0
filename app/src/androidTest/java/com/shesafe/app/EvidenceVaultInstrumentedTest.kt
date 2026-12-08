@@ -101,11 +101,12 @@ class EvidenceVaultInstrumentedTest {
         saved.forEachIndexed { index, item ->
             assertTrue(item.file.setLastModified(1_700_000_000_000L + index * 1_000L))
         }
+        val oldestFile = EvidenceVault.list(context).minBy { it.capturedAt }.file
 
         assertTrue(EvidenceVault.applyRetention(context, 10))
         val retained = EvidenceVault.list(context)
         assertTrue(retained.size <= 10)
-        assertTrue(retained.none { it.file == saved.minBy { item -> item.capturedAt }.file })
+        assertTrue(retained.none { it.file == oldestFile })
         assertTrue(EvidenceVault.clearAll(context))
     }
 
