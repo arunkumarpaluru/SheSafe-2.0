@@ -58,7 +58,7 @@ Required physical-device checks:
 
 This branch moves hardware gesture windows and cooldown calculations to Android's monotonic elapsed clock, so wall-clock changes do not extend or shorten gesture timing. The volume-button and shake triggers now pass through a shared policy that requires the full gesture count within its configured time window and an expired cooldown. Completed gestures are cleared even when the cooldown blocks activation, preventing leftover presses/peaks from carrying into a later attempt.
 
-Unit tests cover incomplete gestures, expired windows, cooldown boundaries, and non-monotonic event timestamps. UI instrumentation coverage asserts that the SOS entry point has an explicit accessibility description, that manual SOS opens a confirmation dialog before sending, and that the permission center exposes individual request actions.
+Unit tests cover incomplete gestures, expired windows, cooldown boundaries, and non-monotonic event timestamps. UI instrumentation coverage asserts that the SOS entry point has an explicit accessibility description, that manual SOS opens a confirmation dialog before sending, that the permission center exposes individual request actions, and that emergency-action status is exposed as a polite live announcement. The home screen now keeps a persistent status region visible so cancellation and action-result updates are not confined to transient toasts.
 
 ### P1 — Emergency-flow reliability
 
