@@ -46,6 +46,7 @@ fun EvidenceCaptureCard() {
     var activeAudioFile by remember { mutableStateOf<File?>(null) }
     var audioLoading by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
+    val latestAudioPlayer by rememberUpdatedState(audioPlayer)
 
     fun stopAudioPlayback() {
         val activePlayer = audioPlayer
@@ -181,7 +182,7 @@ fun EvidenceCaptureCard() {
                     stopAudioCapture(save = true)
                     status = "Recording stopped when SheSafe left the foreground."
                 }
-                if (audioPlayer != null) {
+                if (latestAudioPlayer != null) {
                     stopAudioPlayback()
                     status = "Audio playback stopped when SheSafe left the foreground."
                 }
