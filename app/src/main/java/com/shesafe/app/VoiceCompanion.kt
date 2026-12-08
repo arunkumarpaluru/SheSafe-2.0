@@ -9,6 +9,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -55,6 +56,22 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
         return VoiceCompanionPolicy.responseFor(input)
     }
 
+    fun speakReply(text: String) {
+        val engine = tts
+        if (!ttsReady || engine == null) {
+            speaking = false
+            status = "Text-to-speech is not ready on this device."
+            return
+        }
+        val result = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "shesafe_voice_reply")
+        if (result == TextToSpeech.ERROR) {
+            speaking = false
+            status = "Text-to-speech could not play the reply."
+        } else {
+            speaking = true
+        }
+    }
+
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
             val sr = recognizer
@@ -94,6 +111,26 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
             }
         }
         tts = engine
+        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {
+                speaking = true
+            }
+
+            override fun onDone(utteranceId: String?) {
+                speaking = false
+            }
+
+            @Deprecated("Deprecated in Android API")
+            override fun onError(utteranceId: String?) {
+                speaking = false
+                status = "Text-to-speech stopped before the reply finished."
+            }
+
+            override fun onError(utteranceId: String?, errorCode: Int) {
+                speaking = false
+                status = "Text-to-speech could not finish the reply (code $errorCode)."
+            }
+        })
         if (SpeechRecognizer.isRecognitionAvailable(context)) {
             recognizer = if (Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
                 SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
@@ -118,8 +155,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
                 if (heard.isNotBlank()) {
                     transcript = heard
                     reply = respond(heard)
-                    tts?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "shesafe_voice_reply")
-                    speaking = true
+                    speakReply(reply)
                 } else status = "I did not catch that. Please try again."
             }
             override fun onPartialResults(partialResults: Bundle?) { }
@@ -170,6 +206,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
             Text("Language selection requests this locale from Android. Recognition and speech output are available only if the device has a compatible language pack/voice installed.", style = MaterialTheme.typography.labelSmall)
             Text("You said: $transcript", style = MaterialTheme.typography.bodyMedium)
             Text("Companion: $reply", style = MaterialTheme.typography.bodyMedium)
+            Text(if (speaking) "Speaking reply…" else "Speech output is idle.", style = MaterialTheme.typography.labelSmall)
             Text(status, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
@@ -194,10 +231,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
                     modifier = Modifier.weight(1f)
                 ) { Text(if (listening) "Listening…" else "Listen") }
                 OutlinedButton(
-                    onClick = {
-                        tts?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "shesafe_voice_reply")
-                        speaking = true
-                    },
+                    onClick = { speakReply(reply) },
                     modifier = Modifier.weight(1f)
                 ) { Text("Speak reply") }
             }
