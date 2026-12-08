@@ -26,7 +26,12 @@ object LocationSessionStorage {
                 .put("latitude", location.latitude)
                 .put("longitude", location.longitude)
                 .put("capturedAt", location.time)
-                .put("accuracyMeters", if (location.hasAccuracy()) location.accuracy.toDouble() else JSONObject.NULL)
+                .put(
+                    "accuracyMeters",
+                    if (location.hasAccuracy() && location.accuracy.isFinite() && location.accuracy >= 0f) {
+                        location.accuracy.toDouble()
+                    } else JSONObject.NULL
+                )
         )
         val retention = prefs.getInt("location_session_retention", MAX_POINTS).coerceIn(10, MAX_POINTS)
         while (points.length() > retention) points.remove(0)
