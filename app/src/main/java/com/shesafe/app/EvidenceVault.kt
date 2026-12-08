@@ -39,6 +39,51 @@ object EvidenceVault {
         } catch (_: Exception) { false }
     }
 
+
+    @Synchronized
+    fun saveAudio(context: Context, audioBytes: ByteArray): Boolean {
+        if (audioBytes.isEmpty()) return false
+        return try {
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+            val encrypted = cipher.doFinal(audioBytes)
+            val file = File(directory(context), "evidence_audio_${System.currentTimeMillis()}.enc")
+            val temporary = File(directory(context), file.name + ".tmp")
+            temporary.outputStream().use { stream ->
+                stream.write(cipher.iv.size)
+                stream.write(cipher.iv)
+                stream.write(encrypted)
+                stream.flush()
+            }
+            if (!temporary.renameTo(file)) {
+                temporary.delete()
+                false
+            } else true
+        } catch (_: Exception) { false }
+    }
+
+    @Synchronized
+    fun loadAudio(context: Context, file: File): ByteArray? {
+        if (!file.name.startsWith("evidence_audio_")) return null
+        return decryptFile(context, file)
+    }
+
+    private fun decryptFile(context: Context, file: File): ByteArray? {
+        return try {
+            val safeParent = directory(context).canonicalFile
+            val candidate = file.canonicalFile
+            if (candidate.parentFile != safeParent || !candidate.name.endsWith(".enc")) return null
+            val bytes = candidate.readBytes()
+            val ivSize = bytes.firstOrNull()?.toInt()?.and(0xff) ?: return null
+            if (ivSize !in 12..16 || bytes.size <= ivSize + 1) return null
+            val iv = bytes.copyOfRange(1, 1 + ivSize)
+            val encrypted = bytes.copyOfRange(1 + ivSize, bytes.size)
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(128, iv))
+            cipher.doFinal(encrypted)
+        } catch (_: Exception) { null }
+    }
+
     @Synchronized
     fun loadPhoto(context: Context, file: File): Bitmap? {
         return try {
