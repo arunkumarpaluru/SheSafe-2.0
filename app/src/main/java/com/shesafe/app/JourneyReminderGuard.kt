@@ -12,3 +12,10 @@ object JourneyGuardianEscalationPolicy {
     fun shouldOffer(enabled: Boolean, primaryPhone: String?): Boolean =
         enabled && !primaryPhone.isNullOrBlank()
 }
+
+
+/** Allows a delayed guardian prompt only for the still-active journey that scheduled it. */
+object JourneyEscalationPolicy {
+    fun shouldPrompt(active: Boolean, storedEta: Long, scheduledEta: Long, enabled: Boolean): Boolean =
+        enabled && JourneyReminderGuard.isCurrent(active, storedEta, scheduledEta)
+}
