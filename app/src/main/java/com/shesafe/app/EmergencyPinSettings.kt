@@ -21,8 +21,8 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Configures separate normal and duress PIN verifiers in encrypted app storage.
- * PIN values are never persisted. The duress verifier is configuration only until
- * an explicit, tested duress-entry flow is integrated into the app's access flow.
+ * PIN values are never persisted. AppPinGate checks the duress verifier at unlock
+ * and invokes the configured SOS callback when it matches.
  */
 @Composable
 fun EmergencyPinSettingsCard() {
