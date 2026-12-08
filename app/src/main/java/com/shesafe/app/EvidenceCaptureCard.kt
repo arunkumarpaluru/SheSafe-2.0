@@ -29,6 +29,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -267,7 +268,10 @@ fun EvidenceCaptureCard() {
                                 status = "Evidence retention set to the newest $limit items."
                             } else status = "Could not apply evidence retention. Some older files may remain."
                         },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).semantics {
+                            contentDescription = "Keep newest $limit evidence items"
+                            stateDescription = if (retentionLimit == limit) "Selected" else "Not selected"
+                        }
                     ) { Text("$limit", maxLines = 1) }
                 }
             }
