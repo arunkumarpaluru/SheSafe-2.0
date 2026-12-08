@@ -19,3 +19,9 @@ object JourneyEscalationPolicy {
     fun shouldPrompt(active: Boolean, storedEta: Long, scheduledEta: Long, enabled: Boolean): Boolean =
         enabled && JourneyReminderGuard.isCurrent(active, storedEta, scheduledEta)
 }
+
+
+/** A reboot may restore only a valid, still-active ETA reminder. */
+object JourneyReminderRecoveryPolicy {
+    fun shouldRestore(active: Boolean, storedEta: Long): Boolean = active && storedEta > 0L
+}
