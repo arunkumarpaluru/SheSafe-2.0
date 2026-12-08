@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.BroadcastReceiver
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -60,8 +62,10 @@ object SafeJourneyStore {
         }
     }
 
-    fun checkIn(context: Context): Boolean {
+    fun checkIn(context: Context, expectedEta: Long? = null): Boolean {
         val prefs = SecureStorage.preferences(context)
+        // A notification action from an older journey must not clear a newer journey.
+        if (expectedEta != null && prefs.getLong(ETA_KEY, 0L) != expectedEta) return false
         // Persisted inactive state is authoritative: any worker that still runs checks it before notifying.
         if (!prefs.edit().putBoolean(ACTIVE_KEY, false).commit()) return false
         try {
@@ -98,16 +102,44 @@ class JourneyCheckInWorker(context: Context, params: WorkerParameters) : Worker(
                 },
                 android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
             )
+            val checkInIntent = Intent(applicationContext, JourneyCheckInActionReceiver::class.java).apply {
+                action = JourneyCheckInActionReceiver.ACTION_CHECK_IN
+                putExtra(JourneyCheckInActionReceiver.EXTRA_JOURNEY_ETA, scheduledEta)
+            }
+            val checkInAction = android.app.PendingIntent.getBroadcast(
+                applicationContext,
+                4203,
+                checkInIntent,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+            )
             val notification = NotificationCompat.Builder(applicationContext, channelId)
                 .setSmallIcon(android.R.drawable.ic_dialog_alert)
                 .setContentIntent(openAppIntent)
                 .setContentTitle("SheSafe: journey check-in due")
-                .setContentText("Have you arrived safely at $destination? Open SheSafe and check in or use HELP.")
+                .setContentText("Have you arrived safely at $destination? Check in here or open SheSafe for HELP.")
+                .addAction(android.R.drawable.ic_menu_mylocation, "I'm safe", checkInAction)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .build()
             NotificationManagerCompat.from(applicationContext).notify(4202, notification)
         }
         return Result.success()
+    }
+}
+
+/** Handles the explicit "I'm safe" action on a Safe Journey notification. */
+class JourneyCheckInActionReceiver : BroadcastReceiver() {
+    companion object {
+        const val ACTION_CHECK_IN = "com.shesafe.app.action.JOURNEY_CHECK_IN"
+        const val EXTRA_JOURNEY_ETA = "journey_eta"
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != ACTION_CHECK_IN) return
+        val expectedEta = intent.getLongExtra(EXTRA_JOURNEY_ETA, -1L)
+        if (expectedEta <= 0L) return
+        if (SafeJourneyStore.checkIn(context, expectedEta)) {
+            NotificationManagerCompat.from(context).cancel(4202)
+        }
     }
 }
