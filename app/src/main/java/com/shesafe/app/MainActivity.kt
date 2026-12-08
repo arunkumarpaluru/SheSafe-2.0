@@ -233,7 +233,13 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             smsPermission = Manifest.permission.SEND_SMS,
             callPermission = Manifest.permission.CALL_PHONE
         )
-        if (needed.isNotEmpty()) {
+        // Location is requested alongside SOS permissions, but denying it never blocks the alert.
+        val locationPermissionMissing =
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED
+        val requestedPermissions = (needed.toList() +
+            if (locationPermissionMissing) listOf(Manifest.permission.ACCESS_FINE_LOCATION) else emptyList()).distinct()
+        if (requestedPermissions.isNotEmpty()) {
             pendingHelp = {
                 val latestContacts = readContacts()
                 if (latestContacts.isEmpty()) {
@@ -242,7 +248,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                     executeHelp(latestContacts)
                 }
             }
-            permissionLauncher.launch(needed.toTypedArray())
+            permissionLauncher.launch(requestedPermissions.toTypedArray())
         } else executeHelp(contacts)
     }
 
