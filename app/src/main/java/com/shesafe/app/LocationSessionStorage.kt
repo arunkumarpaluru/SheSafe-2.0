@@ -15,7 +15,8 @@ object LocationSessionStorage {
     @Synchronized
     fun appendIfActive(context: Context, location: Location): Boolean {
         if (!location.latitude.isFinite() || !location.longitude.isFinite() ||
-            location.latitude !in -90.0..90.0 || location.longitude !in -180.0..180.0) return false
+            location.latitude !in -90.0..90.0 || location.longitude !in -180.0..180.0 ||
+            !LocationSnapshotPolicy.isShareable(location.time, System.currentTimeMillis())) return false
         val prefs = SecureStorage.preferences(context)
         if (!prefs.getBoolean("location_session_active", false)) return false
         val points = try { JSONArray(prefs.getString("location_session_points", "[]") ?: "[]") }
