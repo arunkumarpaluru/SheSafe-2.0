@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SHE SAFE 2.0</string>
+    <string name="sos_sms_body">SHE SAFE EMERGENCY ALERT
+Event: %1$s
+Time: %2$s
+%3$s
+Please contact me and arrange help.</string>
+</resources>
