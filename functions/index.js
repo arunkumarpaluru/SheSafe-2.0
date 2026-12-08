@@ -19,6 +19,8 @@ exports.createLocationShare = onCall({ region: REGION, enforceAppCheck: false },
   if (!Number.isInteger(requestedMinutes) || requestedMinutes < 5 || requestedMinutes > 1440) {
     throw new HttpsError("invalid-argument", "Expiry must be between 5 minutes and 24 hours.");
   }
+  const projectId = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
+  if (!projectId) throw new HttpsError("internal", "Firebase project ID is unavailable.");
   const uid = request.auth.uid;
   const sessionId = crypto.randomUUID();
   const token = crypto.randomBytes(32).toString("base64url");
@@ -32,8 +34,6 @@ exports.createLocationShare = onCall({ region: REGION, enforceAppCheck: false },
     });
     tx.create(tokenRef, { sessionId, ownerUid: uid, active: true, createdAt: Timestamp.now(), expiresAt });
   });
-  const projectId = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
-  if (!projectId) throw new HttpsError("internal", "Firebase project ID is unavailable.");
   const shareUrl = `https://${projectId}.web.app/share.html#${token}`;
   return { sessionId, shareUrl, expiresAtMillis: expiresAt.toMillis() };
 });
