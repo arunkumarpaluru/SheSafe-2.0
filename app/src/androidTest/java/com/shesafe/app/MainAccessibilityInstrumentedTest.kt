@@ -69,4 +69,12 @@ class MainAccessibilityInstrumentedTest {
             .assertIsDisplayed()
     }
 
+    @Test
+    fun permissionCenterUsesDistinctAccessiblePermissionAndRequestLabels() {
+        composeRule.onNodeWithText("Profile").performClick()
+        composeRule.onNodeWithText("Permission center").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Camera permission").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Precise location permission").assertIsDisplayed()
+    }
+
 }
