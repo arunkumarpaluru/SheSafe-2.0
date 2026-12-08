@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SHE SAFE 2.0</string>
+    <string name="sos_sms_body">ଶୀ ସେଫ୍ ଜରୁରୀକାଳୀନ ସତର୍କବାଣୀ
+ଘଟଣା: %1$s
+ସମୟ: %2$s
+%3$s
+ଦୟାକରି ମୋ ସହିତ ଯୋଗାଯୋଗ କରନ୍ତୁ ଏବଂ ସହାୟତାର ବ୍ୟବସ୍ଥା କରନ୍ତୁ।</string>
+</resources>
