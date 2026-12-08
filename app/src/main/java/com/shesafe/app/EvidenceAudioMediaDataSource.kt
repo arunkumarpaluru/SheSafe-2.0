@@ -11,13 +11,14 @@ import android.media.MediaDataSource
 class EvidenceAudioMediaDataSource(
     private val audioBytes: ByteArray
 ) : MediaDataSource() {
+    private var closed = false
 
     @Synchronized
-    override fun getSize(): Long = audioBytes.size.toLong()
+    override fun getSize(): Long = if (closed) -1L else audioBytes.size.toLong()
 
     @Synchronized
     override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
-        if (position < 0L || offset < 0 || size < 0 || offset > buffer.size - size) {
+        if (closed || position < 0L || offset < 0 || size < 0 || offset > buffer.size - size) {
             return -1
         }
         if (position >= audioBytes.size) return -1
@@ -35,6 +36,8 @@ class EvidenceAudioMediaDataSource(
 
     @Synchronized
     override fun close() {
+        if (closed) return
         audioBytes.fill(0)
+        closed = true
     }
 }
