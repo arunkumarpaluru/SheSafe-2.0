@@ -35,6 +35,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     var listening by remember { mutableStateOf(false) }
     var recognitionSessionActive by remember { mutableStateOf(false) }
+    var recognitionGeneration by remember { mutableIntStateOf(0) }
     var speaking by remember { mutableStateOf(false) }
     var activeUtteranceId by remember { mutableStateOf<String?>(null) }
     var utteranceSequence by remember { mutableIntStateOf(0) }
@@ -82,28 +83,72 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
         }
     }
 
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) {
-            val sr = recognizer
-            if (sr != null) {
-                try {
-                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, selectedLanguage)
-                        putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-                        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-                    }
-                    recognitionSessionActive = true
-                    sr.startListening(intent)
-                    listening = true
-                    status = "Listening on this device. Say Help me to trigger SOS."
-                } catch (_: Exception) {
-                    recognitionSessionActive = false
-                    listening = false
-                    status = "Speech recognition could not start on this device."
-                }
+    fun startRecognition() {
+        val sr = recognizer
+        if (sr == null) {
+            status = "Offline recognition is not available. Install an offline speech pack or use a supported device."
+            return
+        }
+        recognitionGeneration += 1
+        val session = recognitionGeneration
+        recognitionSessionActive = true
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, selectedLanguage)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+        }
+        sr.setRecognitionListener(object : RecognitionListener {
+            private fun isCurrentSession() = session == recognitionGeneration && recognitionSessionActive
+            override fun onReadyForSpeech(params: Bundle?) {
+                if (isCurrentSession()) listening = true
             }
-        } else status = "Microphone permission was not granted."
+            override fun onBeginningOfSpeech() { }
+            override fun onRmsChanged(rmsdB: Float) { }
+            override fun onBufferReceived(buffer: ByteArray?) { }
+            override fun onEndOfSpeech() {
+                if (isCurrentSession()) listening = false
+            }
+            override fun onError(error: Int) {
+                if (!isCurrentSession()) return
+                recognitionSessionActive = false
+                listening = false
+                status = "Listening stopped (code $error). Tap Listen to try again."
+            }
+            override fun onResults(results: Bundle?) {
+                if (!isCurrentSession()) return
+                recognitionSessionActive = false
+                listening = false
+                val heard = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                if (heard.isNotBlank()) {
+                    transcript = heard
+                    reply = respond(heard)
+                    speakReply(reply)
+                } else status = "I did not catch that. Please try again."
+            }
+            override fun onPartialResults(partialResults: Bundle?) { }
+            override fun onEvent(eventType: Int, params: Bundle?) { }
+        })
+        try {
+            sr.startListening(intent)
+            listening = true
+            status = "Listening on this device. Say Help me to trigger SOS."
+        } catch (_: Exception) {
+            recognitionSessionActive = false
+            listening = false
+            status = "Speech recognition could not start on this device."
+        }
+    }
+
+    fun stopRecognition() {
+        recognitionGeneration += 1
+        recognitionSessionActive = false
+        listening = false
+        try { recognizer?.cancel() } catch (_: Exception) { }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startRecognition() else status = "Microphone permission was not granted."
     }
 
     LaunchedEffect(ttsReady, selectedLanguage) {
@@ -171,34 +216,9 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
         } else {
             status = "No speech recognition service is installed on this device."
         }
-        val listener = object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) { listening = true }
-            override fun onBeginningOfSpeech() { }
-            override fun onRmsChanged(rmsdB: Float) { }
-            override fun onBufferReceived(buffer: ByteArray?) { }
-            override fun onEndOfSpeech() { listening = false }
-            override fun onError(error: Int) {
-                if (!recognitionSessionActive) return
-                recognitionSessionActive = false
-                listening = false
-                status = "Listening stopped (code $error). Tap Listen to try again."
-            }
-            override fun onResults(results: Bundle?) {
-                if (!recognitionSessionActive) return
-                recognitionSessionActive = false
-                listening = false
-                val heard = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
-                if (heard.isNotBlank()) {
-                    transcript = heard
-                    reply = respond(heard)
-                    speakReply(reply)
-                } else status = "I did not catch that. Please try again."
-            }
-            override fun onPartialResults(partialResults: Bundle?) { }
-            override fun onEvent(eventType: Int, params: Bundle?) { }
-        }
-        recognizer?.setRecognitionListener(listener)
         onDispose {
+            recognitionGeneration += 1
+            recognitionSessionActive = false
             try { recognizer?.cancel(); recognizer?.destroy() } catch (_: Exception) { }
             try { tts?.stop(); tts?.shutdown() } catch (_: Exception) { }
             recognitionSessionActive = false
@@ -248,25 +268,8 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = {
-                        if (recognizer == null) {
-                            status = "Offline recognition is not available. Install an offline speech pack or use a supported device."
-                        } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                            try {
-                                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, selectedLanguage)
-                                    putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-                                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-                                }
-                                recognitionSessionActive = true
-                                recognizer?.startListening(intent)
-                                listening = true
-                                status = "Listening on device. Say Help me for emergency assistance."
-                            } catch (_: Exception) {
-                                recognitionSessionActive = false
-                                listening = false
-                                status = "Could not start speech recognition."
-                            }
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                            startRecognition()
                         } else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                     },
                     enabled = !listening,
@@ -279,8 +282,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
             }
             OutlinedButton(
                 onClick = {
-                    recognitionSessionActive = false
-                    try { recognizer?.cancel() } catch (_: Exception) { }
+                    stopRecognition()
                     activeUtteranceId = null
                     try { tts?.stop() } catch (_: Exception) { }
                     listening = false
