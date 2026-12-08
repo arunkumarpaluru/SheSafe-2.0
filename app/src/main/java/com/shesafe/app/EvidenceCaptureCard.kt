@@ -27,6 +27,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -229,7 +231,7 @@ fun EvidenceCaptureCard() {
                 "Capture photos or audio only when you choose to. Both are encrypted with an Android Keystore key and stored in this app's private, non-backed-up storage. Nothing is uploaded or sent to contacts.",
                 style = MaterialTheme.typography.bodySmall
             )
-            Button(onClick = { capture.launch(null) }, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = { capture.launch(null) }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Capture an evidence photo" }) {
                 Text("Capture evidence photo")
             }
             preview?.let { bitmap ->
