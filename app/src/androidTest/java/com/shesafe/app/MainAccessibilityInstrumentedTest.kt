@@ -1,7 +1,7 @@
 package com.shesafe.app
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -89,19 +89,19 @@ class MainAccessibilityInstrumentedTest {
 
         composeRule.onNodeWithContentDescription("Asha, +919876543210")
             .assertIsDisplayed()
-            .assertTrue(hasStateDescription("Primary contact"))
+            .also { assertTrue(it.fetchSemanticsNode().config[SemanticsProperties.StateDescription] == "Primary contact") }
         composeRule.onNodeWithContentDescription("Mira, +919876543211")
             .assertIsDisplayed()
-            .assertTrue(hasStateDescription("Not primary contact"))
+            .also { assertTrue(it.fetchSemanticsNode().config[SemanticsProperties.StateDescription] == "Not primary contact") }
         composeRule.onNodeWithContentDescription("Remove Asha from trusted contacts")
             .assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Make Mira primary contact")
             .assertIsDisplayed()
             .performClick()
         composeRule.onNodeWithContentDescription("Asha, +919876543210")
-            .assertTrue(hasStateDescription("Not primary contact"))
+            .also { assertTrue(it.fetchSemanticsNode().config[SemanticsProperties.StateDescription] == "Not primary contact") }
         composeRule.onNodeWithContentDescription("Mira, +919876543211")
-            .assertTrue(hasStateDescription("Primary contact"))
+            .also { assertTrue(it.fetchSemanticsNode().config[SemanticsProperties.StateDescription] == "Primary contact") }
         composeRule.onNodeWithContentDescription("Make Asha primary contact")
             .assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Remove Mira from trusted contacts")
@@ -114,10 +114,10 @@ class MainAccessibilityInstrumentedTest {
         composeRule.onNodeWithText("Permission center").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Camera permission")
             .assertIsDisplayed()
-            .assertTrue(hasStateDescription("Granted") or hasStateDescription("Not granted"))
+            .also { assertTrue(it.fetchSemanticsNode().config[SemanticsProperties.StateDescription] in listOf("Granted", "Not granted")) }
         composeRule.onNodeWithContentDescription("Precise location permission")
             .assertIsDisplayed()
-            .assertTrue(hasStateDescription("Granted") or hasStateDescription("Not granted"))
+            .also { assertTrue(it.fetchSemanticsNode().config[SemanticsProperties.StateDescription] in listOf("Granted", "Not granted")) }
     }
 
 }
