@@ -91,6 +91,25 @@ class EvidenceVaultInstrumentedTest {
     }
 
     @Test
+    fun retentionKeepsNewestEncryptedEvidenceItems() {
+        EvidenceVault.clearAll(context)
+        repeat(11) { index ->
+            assertTrue(EvidenceVault.saveAudio(context, byteArrayOf(index.toByte(), 2, 3)))
+        }
+        val saved = EvidenceVault.list(context)
+        assertTrue(saved.size >= 11)
+        saved.forEachIndexed { index, item ->
+            assertTrue(item.file.setLastModified(1_700_000_000_000L + index * 1_000L))
+        }
+
+        assertTrue(EvidenceVault.applyRetention(context, 10))
+        val retained = EvidenceVault.list(context)
+        assertTrue(retained.size <= 10)
+        assertTrue(retained.none { it.file == saved.minBy { item -> item.capturedAt }.file })
+        assertTrue(EvidenceVault.clearAll(context))
+    }
+
+    @Test
     fun cleanupRemovesInterruptedPlaintextAudioAndIncompleteWrites() {
         val temporaryAudio = File(context.cacheDir, "evidence_audio_crash.m4a")
         temporaryAudio.writeBytes(byteArrayOf(1, 2, 3))
