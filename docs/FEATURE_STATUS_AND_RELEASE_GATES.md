@@ -37,7 +37,7 @@ Primary bottom navigation: Home, Journey, SOS, History and Profile. Dedicated fe
 - Offline maps and cached nearby services, subject to data freshness and offline-storage review.
 - Security hardening, legacy preference migration plan, threat review and Keystore failure/recovery UX.
 - Instrumentation APK is compiled in CI but is not executed on a hosted emulator; hosted Android system startup has been unstable.
-- Physical-device/SIM validation remains required for microphone capture, offline language packs, TTS voice availability, Bluetooth/audio routing, permission revocation, interruptions, SMS/call behavior and emergency-trigger tuning.
+- Physical-device/SIM validation remains required for microphone capture, offline language packs, TTS voice availability, permission revocation, interruptions, SMS/call behavior and emergency-trigger tuning.
 
 ## Release verification standard
 
