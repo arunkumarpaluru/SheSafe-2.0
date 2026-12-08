@@ -829,7 +829,12 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             contacts.forEach { c ->
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f)) {
+                                    Column(
+                                        Modifier.weight(1f).semantics(mergeDescendants = true) {
+                                            contentDescription = "${c.name}, ${c.phone}"
+                                            stateDescription = if (c.primary) "Primary contact" else "Not primary contact"
+                                        }
+                                    ) {
                                         Text(c.name, fontWeight = FontWeight.Bold, color = ink)
                                         Text(c.phone, style = MaterialTheme.typography.bodySmall, color = muted)
                                         if (c.primary) Text("PRIMARY CONTACT", color = pink, style = MaterialTheme.typography.labelSmall)
