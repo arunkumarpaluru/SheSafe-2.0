@@ -21,6 +21,7 @@ class EvidenceAudioMediaDataSource(
         if (closed || position < 0L || offset < 0 || size < 0 || offset > buffer.size - size) {
             return -1
         }
+        if (size == 0) return 0
         if (position >= audioBytes.size) return -1
 
         val start = position.toInt()
