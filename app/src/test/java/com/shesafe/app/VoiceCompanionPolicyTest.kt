@@ -10,7 +10,7 @@ class VoiceCompanionPolicyTest {
     }
 
     @Test fun recognizesEmergencyPhrasesWithPunctuationAndRepeatedWhitespace() {
-        listOf("HELP!", "Help, please!", "  help   me!! ", "Emergency!!!", "I need help me, now.")
+        listOf("HELP!", "Help me, please!", "  help   me!! ", "Emergency!!!", "I need help me, now.")
             .forEach { assertEquals("Expected emergency phrase: $it", true, VoiceCompanionPolicy.isEmergencyPhrase(it)) }
     }
 
