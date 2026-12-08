@@ -1,15 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">शी सेफ 2.0</string>
-    <string name="pin_gate_title">शी सेफ 2.0 लॉक है</string>
-    <string name="pin_gate_prompt">सुरक्षा डैशबोर्ड खोलने के लिए अपना नियमित PIN दर्ज करें।</string>
-    <string name="pin_gate_label">आपातकालीन PIN</string>
-    <string name="pin_gate_unlock">शी सेफ 2.0 अनलॉक करें</string>
-    <string name="pin_gate_emergency">अनलॉक किए बिना आपातकालीन SOS</string>
-    <string name="pin_gate_attempts">इस सत्र में विफल प्रयास: %1$d</string>
-    <string name="pin_gate_locked">PIN प्रविष्टि %1$d सेकंड के लिए लॉक है।</string>
-    <string name="pin_gate_wait">बहुत अधिक प्रयास हुए। दोबारा प्रयास करने से पहले प्रतीक्षा करें।</string>
-    <string name="pin_gate_invalid">PIN स्वीकार नहीं हुआ। फिर प्रयास करें।</string>
-    <string name="pin_gate_explanation">ऐप लॉक होने पर भी आपातकालीन SOS उपलब्ध है। कॉन्फ़िगर किया गया ड्यूरेस PIN सामान्य SOS प्रक्रिया शुरू करता है और ऐप खोलता है। SOS संपर्कों, Android अनुमतियों, मोबाइल नेटवर्क और डिवाइस की उपलब्धता पर निर्भर करता है।</string>
     <string name="sos_sms_body">शी सेफ आपातकालीन अलर्ट\nघटना: %1$s\nसमय: %2$s\n%3$s\nकृपया मुझसे संपर्क करें और सहायता की व्यवस्था करें।</string>
 </resources>
