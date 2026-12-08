@@ -161,5 +161,17 @@ class LocationSharingService : Service(), LocationListener {
             .build()
     }
 
+    override fun onDestroy() {
+        active = false
+        runCatching { locationManager?.removeUpdates(this) }
+        runCatching {
+            SecureStorage.preferences(this).edit()
+                .putBoolean("location_session_active", false)
+                .commit()
+        }
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        super.onDestroy()
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 }
