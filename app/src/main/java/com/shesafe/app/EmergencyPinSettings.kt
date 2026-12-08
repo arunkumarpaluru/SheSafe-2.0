@@ -47,6 +47,20 @@ fun EmergencyPinSettingsCard() {
             .commit()
     }
 
+    fun matchesStored(prefix: String, pin: CharArray): Boolean {
+        val saltText = prefs.getString("${prefix}_pin_salt", null) ?: return false
+        val hashText = prefs.getString("${prefix}_pin_hash", null) ?: return false
+        return try {
+            EmergencyPinSecurity.verify(
+                pin,
+                EmergencyPinSecurity.PinVerifier(
+                    Base64.decode(saltText, Base64.NO_WRAP),
+                    Base64.decode(hashText, Base64.NO_WRAP)
+                )
+            )
+        } catch (_: Exception) { false }
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -85,7 +99,7 @@ fun EmergencyPinSettingsCard() {
                         when {
                             !EmergencyPinSecurity.validate(pin) -> error = "Use 6–12 digits for the regular PIN."
                             normalPin != normalConfirm -> error = "The regular PIN entries do not match."
-                            duressConfigured && duressPin.isNotBlank() && normalPin == duressPin -> error = "Regular and duress PINs must be different."
+                            duressConfigured && matchesStored("duress", pin) -> error = "Regular and duress PINs must be different."
                             saveVerifier("emergency", pin) -> {
                                 normalConfigured = true
                                 normalPin = ""; normalConfirm = ""
@@ -125,7 +139,7 @@ fun EmergencyPinSettingsCard() {
                             !normalConfigured -> error = "Set a regular PIN before configuring a duress PIN."
                             !EmergencyPinSecurity.validate(pin) -> error = "Use 6–12 digits for the duress PIN."
                             duressPin != duressConfirm -> error = "The duress PIN entries do not match."
-                            duressPin == normalPin && normalPin.isNotBlank() -> error = "Regular and duress PINs must be different."
+                            matchesStored("emergency", pin) -> error = "Regular and duress PINs must be different."
                             saveVerifier("duress", pin) -> {
                                 duressConfigured = true
                                 duressPin = ""; duressConfirm = ""
