@@ -56,6 +56,9 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Run voice companion instrumentation on Android emulator
+        # New Android Emulator builds reject -accel off unless TCG is explicitly enabled.
+        env:
+          ANDROID_I_WANT_MY_TCG: 'yes'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
