@@ -20,6 +20,8 @@ class EvidenceAudioMediaDataSourceInstrumentedTest {
         assertArrayEquals(byteArrayOf(0, 0, 20, 30, 40, 0), output)
         assertEquals(-1, source.readAt(5L, output, 0, 1))
         source.close()
+        assertEquals(-1L, source.size)
+        assertEquals(-1, source.readAt(0L, output, 0, 1))
     }
 
     @Test
