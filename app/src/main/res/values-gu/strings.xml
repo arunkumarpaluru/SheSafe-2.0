@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SHE SAFE 2.0</string>
+    <string name="sos_sms_body">શી સેફ કટોકટી ચેતવણી
+ઘટના: %1$s
+સમય: %2$s
+%3$s
+કૃપા કરીને મારો સંપર્ક કરો અને મદદની વ્યવસ્થા કરો.</string>
+</resources>
