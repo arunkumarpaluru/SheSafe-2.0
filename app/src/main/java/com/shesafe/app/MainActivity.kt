@@ -149,27 +149,33 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                     onDuressTriggered = { runHelp(readContacts()) },
                     onEmergency = { runHelp(readContacts()) }
                 ) {
-                    SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestFeaturePermissions, ::requestBackgroundLocation, permissionRevision)
+                    SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestSingleFeaturePermission, ::requestBackgroundLocation, permissionRevision)
                 }
             }
         }
     }
 
-    private fun requestFeaturePermissions() {
-        val requested = mutableListOf(
+    private fun requestSingleFeaturePermission(permission: String) {
+        val supported = when (permission) {
             Manifest.permission.SEND_SMS,
             Manifest.permission.CALL_PHONE,
             Manifest.permission.ACCESS_FINE_LOCATION,
             Manifest.permission.CAMERA,
-            Manifest.permission.ACTIVITY_RECOGNITION
-        )
-        if (android.os.Build.VERSION.SDK_INT >= 33) requested += Manifest.permission.POST_NOTIFICATIONS
-        if (android.os.Build.VERSION.SDK_INT >= 31) requested += Manifest.permission.BLUETOOTH_CONNECT
-        val missing = requested.distinct().filter {
-            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+            Manifest.permission.ACTIVITY_RECOGNITION -> true
+            Manifest.permission.POST_NOTIFICATIONS -> android.os.Build.VERSION.SDK_INT >= 33
+            Manifest.permission.BLUETOOTH_SCAN,
+            Manifest.permission.BLUETOOTH_CONNECT -> android.os.Build.VERSION.SDK_INT >= 31
+            else -> false
         }
-        if (missing.isEmpty()) Toast.makeText(this, "All requested feature permissions are already granted.", Toast.LENGTH_LONG).show()
-        else permissionLauncher.launch(missing.toTypedArray())
+        if (!supported) {
+            Toast.makeText(this, "This permission is not available on this Android version.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(this, "Permission is already granted.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        permissionLauncher.launch(arrayOf(permission))
     }
 
     private fun requestBackgroundLocation() {
@@ -600,7 +606,7 @@ private fun SheSafeTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<EmergencyContact>) -> Unit, onHelp: (List<EmergencyContact>) -> Unit, loadHistory: () -> List<EmergencyEvent>, onRequestPermissions: () -> Unit, onRequestBackgroundLocation: () -> Unit, permissionRevision: Int) {
+private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<EmergencyContact>) -> Unit, onHelp: (List<EmergencyContact>) -> Unit, loadHistory: () -> List<EmergencyEvent>, onRequestPermission: (String) -> Unit, onRequestBackgroundLocation: () -> Unit, permissionRevision: Int) {
     var contacts by remember { mutableStateOf(load()) }
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
@@ -862,12 +868,17 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                 (if (android.os.Build.VERSION.SDK_INT >= 31) listOf("Bluetooth scan" to Manifest.permission.BLUETOOTH_SCAN, "Bluetooth connect" to Manifest.permission.BLUETOOTH_CONNECT) else emptyList())
                             permissionChecks.forEach { (label, permission) ->
                                 val granted = ContextCompat.checkSelfPermission(appContext, permission) == PackageManager.PERMISSION_GRANTED
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(label, color = ink)
-                                    Text(if (granted) "Granted" else "Not granted", color = if (granted) Color(0xFF16833C) else Color(0xFFD34A62), style = MaterialTheme.typography.labelMedium)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(label, color = ink)
+                                        Text(if (granted) "Granted" else "Not granted", color = if (granted) Color(0xFF16833C) else Color(0xFFD34A62), style = MaterialTheme.typography.labelMedium)
+                                    }
+                                    if (!granted) {
+                                        TextButton(onClick = { onRequestPermission(permission) }) { Text("Request") }
+                                    }
                                 }
                             }
-                            Button(onClick = onRequestPermissions, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = pink)) { Text("Request feature permissions") }
+                            Text("Permissions are requested individually, when you choose them. SOS requests SMS and calling permissions only when you confirm an SOS.", color = muted, style = MaterialTheme.typography.bodySmall)
                             OutlinedButton(onClick = onRequestBackgroundLocation, modifier = Modifier.fillMaxWidth()) { Text("Set up background location") }
                         }
                     }
