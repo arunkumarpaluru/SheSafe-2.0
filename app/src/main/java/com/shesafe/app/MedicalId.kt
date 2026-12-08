@@ -13,6 +13,12 @@ data class MedicalProfile(
 
 object MedicalIdStore {
     private const val PROFILE_KEY = "medical_profile"
+    private const val INCLUDE_IN_SOS_KEY = "medical_id_include_in_sos"
+    fun includeInSos(context: Context): Boolean =
+        SecureStorage.preferences(context).getBoolean(INCLUDE_IN_SOS_KEY, false)
+    fun setIncludeInSos(context: Context, enabled: Boolean) {
+        SecureStorage.preferences(context).edit().putBoolean(INCLUDE_IN_SOS_KEY, enabled).apply()
+    }
     fun load(context: Context): MedicalProfile {
         val raw = SecureStorage.preferences(context).getString(PROFILE_KEY, "{}") ?: "{}"
         return try {
