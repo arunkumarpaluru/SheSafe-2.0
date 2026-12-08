@@ -11,7 +11,7 @@ This is the shared implementation scope for the complete app. Work is organized 
 | Location | Permission-aware fresh location, cached last-known fallback, accuracy/timestamp, location updates, last-known SMS labeling, tracking stop controls | Cached last-known location only |
 | Safety journeys | Safe Journey, ETA/check-ins, missed check-in escalation, unusual route/location-loss alerts, safe zones | Not implemented |
 | Background execution | WorkManager scheduling, permitted foreground service, notification, reboot recovery where allowed, force-stop/OEM limitation handling | Not implemented |
-| Trigger engine | In-app HELP, configurable countdown triggers, shake/fall/vehicle heuristics, Bluetooth SOS, widgets/tiles, secret PIN/pattern, volume/power triggers only where OS permits | In-app HELP only |
+| Trigger engine | In-app HELP, configurable countdown triggers, shake/fall/vehicle heuristics, Bluetooth SOS, widgets/tiles, secret PIN/pattern, volume/power triggers only where OS permits | Manual SOS countdown (0–30 seconds) added; foreground shake and volume triggers exist; broader trigger coverage remains planned |
 | Voice safety | Local phrase detection, owner voice enrollment/verification, anti-replay mitigations, hands-free commands, explicit microphone status | Not implemented |
 | AI Safety Companion | Clearly disclosed simulated companion, scenario modes, multilingual interaction, local speech/TTS where supported, quick-exit and HELP | Not implemented |
 | Language and accessibility | UI localization for all 22 Eighth Schedule languages, Urdu RTL, persisted language selection, accessible touch/contrast/text | English UI only |
