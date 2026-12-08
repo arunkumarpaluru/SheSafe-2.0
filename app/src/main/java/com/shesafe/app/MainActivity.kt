@@ -72,6 +72,8 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     private var volumeUpHeld = false
     private var volumeDownHeld = false
     private var volumeChordTriggered = false
+    private var volumeDownPressCount = 0
+    private var firstVolumeDownPressAt = 0L
     private val volumeChordHandler = Handler(Looper.getMainLooper())
     private var volumeChordRunnable: Runnable? = null
     private var lastHardwareSosTrigger = 0L
@@ -81,7 +83,21 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         if (event?.repeatCount == 0 &&
             (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)) {
             if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) volumeUpHeld = true
-            if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) volumeDownHeld = true
+            if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
+                volumeDownHeld = true
+                val now = System.currentTimeMillis()
+                if (firstVolumeDownPressAt == 0L || now - firstVolumeDownPressAt > 4_000L) {
+                    firstVolumeDownPressAt = now
+                    volumeDownPressCount = 1
+                } else {
+                    volumeDownPressCount++
+                }
+                if (volumeDownPressCount >= 5 && !volumeUpHeld) {
+                    volumeDownPressCount = 0
+                    firstVolumeDownPressAt = 0L
+                    triggerHardwareSos(now, "Five Volume Down presses detected. SOS triggered.")
+                }
+            }
             if (volumeUpHeld && volumeDownHeld && !volumeChordTriggered && volumeChordRunnable == null) {
                 val task = Runnable {
                     if (volumeUpHeld && volumeDownHeld && !volumeChordTriggered && !isFinishing) {
@@ -116,6 +132,8 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         volumeUpHeld = false
         volumeDownHeld = false
         volumeChordTriggered = false
+        volumeDownPressCount = 0
+        firstVolumeDownPressAt = 0L
     }
 
 
