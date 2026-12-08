@@ -31,6 +31,7 @@ import java.util.Locale
 fun VoiceCompanionCard(onEmergency: () -> Unit) {
     val context = LocalContext.current
     var listening by remember { mutableStateOf(false) }
+    var recognitionSessionActive by remember { mutableStateOf(false) }
     var speaking by remember { mutableStateOf(false) }
     var transcript by remember { mutableStateOf("Start a voice check-in when you are ready.") }
     var reply by remember { mutableStateOf("I am here with you. Are you somewhere you feel safe?") }
@@ -83,6 +84,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
                         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
                         putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
                     }
+                    recognitionSessionActive = true
                     sr.startListening(intent)
                     listening = true
                     status = "Listening on this device. Say Help me to trigger SOS."
@@ -146,10 +148,13 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
             override fun onBufferReceived(buffer: ByteArray?) { }
             override fun onEndOfSpeech() { listening = false }
             override fun onError(error: Int) {
+                recognitionSessionActive = false
                 listening = false
                 status = "Listening stopped (code $error). Tap Listen to try again."
             }
             override fun onResults(results: Bundle?) {
+                if (!recognitionSessionActive) return
+                recognitionSessionActive = false
                 listening = false
                 val heard = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                 if (heard.isNotBlank()) {
@@ -165,6 +170,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
         onDispose {
             try { recognizer?.cancel(); recognizer?.destroy() } catch (_: Exception) { }
             try { tts?.stop(); tts?.shutdown() } catch (_: Exception) { }
+            recognitionSessionActive = false
             recognizer = null
             tts = null
         }
@@ -221,6 +227,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
                                     putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
                                     putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
                                 }
+                                recognitionSessionActive = true
                                 recognizer?.startListening(intent)
                                 listening = true
                                 status = "Listening on device. Say Help me for emergency assistance."
@@ -237,6 +244,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
             }
             OutlinedButton(
                 onClick = {
+                    recognitionSessionActive = false
                     try { recognizer?.cancel() } catch (_: Exception) { }
                     try { tts?.stop() } catch (_: Exception) { }
                     listening = false
