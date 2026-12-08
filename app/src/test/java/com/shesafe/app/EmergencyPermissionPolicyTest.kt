@@ -74,4 +74,11 @@ class EmergencyPermissionPolicyTest {
             )
         )
     }
+    
+    @Test fun permissionDenialExplainsHowToRecoverInSettings() {
+        assertEquals(
+            "SMS permission was denied. SOS will continue only with actions currently allowed. To enable it later, open Profile & settings > Permission center.",
+            EmergencyPermissionPolicy.permissionRecoveryMessage("SMS")
+        )
+    }
 }
