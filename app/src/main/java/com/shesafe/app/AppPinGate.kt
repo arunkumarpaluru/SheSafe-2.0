@@ -112,7 +112,7 @@ fun AppPinGate(
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("Unlock SheSafe") }
                         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                        Text("Failed attempts this session: $attempts", style = MaterialTheme.typography.labelSmall)
+                        Text("Failed attempts: $attempts", style = MaterialTheme.typography.labelSmall)
                     } else {
                         Text("Encrypted preferences could not be opened. No PIN bypass is available.", color = MaterialTheme.colorScheme.error)
                     }
