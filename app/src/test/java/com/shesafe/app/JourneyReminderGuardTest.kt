@@ -37,3 +37,20 @@ class JourneyReminderGuardTest {
         assertTrue(JourneyReminderGuard.isCurrent(true, 1L, 1L))
     }
 }
+
+
+class JourneyGuardianEscalationPolicyTest {
+    @Test fun disabledGuardianEscalationNeverOffersSmsAction() {
+        assertFalse(JourneyGuardianEscalationPolicy.shouldOffer(false, "+911234567890"))
+    }
+
+    @Test fun enabledGuardianEscalationRequiresPrimaryContact() {
+        assertFalse(JourneyGuardianEscalationPolicy.shouldOffer(true, null))
+        assertFalse(JourneyGuardianEscalationPolicy.shouldOffer(true, ""))
+        assertFalse(JourneyGuardianEscalationPolicy.shouldOffer(true, "   "))
+    }
+
+    @Test fun enabledGuardianEscalationWithPrimaryContactOffersSmsAction() {
+        assertTrue(JourneyGuardianEscalationPolicy.shouldOffer(true, "+911234567890"))
+    }
+}
