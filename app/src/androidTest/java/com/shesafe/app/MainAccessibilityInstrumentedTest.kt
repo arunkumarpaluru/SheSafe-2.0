@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,8 +41,8 @@ class MainAccessibilityInstrumentedTest {
     fun permissionCenterOffersIndividualRequests() {
         composeRule.onNodeWithText("Profile").performClick()
         composeRule.onNodeWithText("Permission center").assertIsDisplayed()
-        assert(composeRule.onAllNodesWithText("Request").fetchSemanticsNodes().isNotEmpty())
-        assert(composeRule.onAllNodesWithText("Request feature permissions").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithText("Request").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(composeRule.onAllNodesWithText("Request feature permissions").fetchSemanticsNodes().isEmpty())
     }
     @Test
     fun emergencyActionStatusIsExposedAsALiveAnnouncement() {
@@ -88,19 +89,19 @@ class MainAccessibilityInstrumentedTest {
 
         composeRule.onNodeWithContentDescription("Asha, +919876543210")
             .assertIsDisplayed()
-            .assert(hasStateDescription("Primary contact"))
+            .assertTrue(hasStateDescription("Primary contact"))
         composeRule.onNodeWithContentDescription("Mira, +919876543211")
             .assertIsDisplayed()
-            .assert(hasStateDescription("Not primary contact"))
+            .assertTrue(hasStateDescription("Not primary contact"))
         composeRule.onNodeWithContentDescription("Remove Asha from trusted contacts")
             .assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Make Mira primary contact")
             .assertIsDisplayed()
             .performClick()
         composeRule.onNodeWithContentDescription("Asha, +919876543210")
-            .assert(hasStateDescription("Not primary contact"))
+            .assertTrue(hasStateDescription("Not primary contact"))
         composeRule.onNodeWithContentDescription("Mira, +919876543211")
-            .assert(hasStateDescription("Primary contact"))
+            .assertTrue(hasStateDescription("Primary contact"))
         composeRule.onNodeWithContentDescription("Make Asha primary contact")
             .assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Remove Mira from trusted contacts")
@@ -113,10 +114,10 @@ class MainAccessibilityInstrumentedTest {
         composeRule.onNodeWithText("Permission center").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Camera permission")
             .assertIsDisplayed()
-            .assert(hasStateDescription("Granted") or hasStateDescription("Not granted"))
+            .assertTrue(hasStateDescription("Granted") or hasStateDescription("Not granted"))
         composeRule.onNodeWithContentDescription("Precise location permission")
             .assertIsDisplayed()
-            .assert(hasStateDescription("Granted") or hasStateDescription("Not granted"))
+            .assertTrue(hasStateDescription("Granted") or hasStateDescription("Not granted"))
     }
 
 }
