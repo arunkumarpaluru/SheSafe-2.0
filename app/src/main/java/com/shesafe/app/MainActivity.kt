@@ -1314,7 +1314,17 @@ private fun MedicalIdCard() {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Emergency Medical ID", style = MaterialTheme.typography.titleLarge)
-            Text("Optional health information stored locally on this device. It is not automatically sent in SMS alerts.", style = MaterialTheme.typography.bodySmall)
+            Text("Optional health information stored locally on this device.", style = MaterialTheme.typography.bodySmall)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Include Medical ID in SOS SMS")
+                    Text("Off by default. When enabled, these details are shared with every saved emergency contact.", style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(checked = includeInSos, onCheckedChange = {
+                    includeInSos = it
+                    MedicalIdStore.setIncludeInSos(context, it)
+                })
+            }
             TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Hide medical details" else "Edit medical details") }
             if (expanded) {
                 OutlinedTextField(blood, { blood = it }, label = { Text("Blood group") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
