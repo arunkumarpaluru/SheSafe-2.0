@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SHE SAFE 2.0</string>
+    <string name="sos_sms_body">शी सेफ आपत्कालीन सूचना
+घटना: %1$s
+समय: %2$s
+%3$s
+कृपया मलाई सम्पर्क गर्नुहोस् र सहयोगको व्यवस्था गर्नुहोस्।</string>
+</resources>
