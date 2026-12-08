@@ -177,12 +177,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         SafetyHistoryStore.refresh(this)
         setContent {
             SheSafeTheme {
-                AppPinGate(
-                    onDuressTriggered = { runHelp(readContacts()) },
-                    onEmergency = { runHelp(readContacts()) }
-                ) {
-                    SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestFeaturePermissions, ::requestBackgroundLocation, permissionRevision)
-                }
+                SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestFeaturePermissions, ::requestBackgroundLocation, permissionRevision)
             }
         }
     }
@@ -959,7 +954,6 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         }
                     }
                 }
-                item { EmergencyPinSettingsCard() }
                 item { EvidenceCaptureCard() }
                 item { LiveLocationSessionCard(contacts) }
                 item { OfflineEmergencyResourcesCard() }
