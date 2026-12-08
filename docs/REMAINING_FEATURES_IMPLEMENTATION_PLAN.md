@@ -65,7 +65,7 @@ This plan tracks the eight incomplete workstreams. A workstream is not complete 
 ### Additional security/privacy hardening added on the current branch
 - Emergency PIN lockout arithmetic now saturates safely at integer/time boundaries, with unit coverage.
 - Explicit privacy reset now removes regular and duress PIN salts/hashes plus persisted lockout counters; an instrumentation test covers PIN credentials, evidence, location state and legacy Medical ID/Safe Journey stores.
-- These changes do not provide PIN recovery or identity re-enrollment. A user who clears data must configure credentials again through the app's supported setup flow.
+- PIN recovery and identity re-enrollment remain separate product requirements; this change only ensures credentials are included in explicit local-data deletion.
 
 ## Delivery rule
 Implement independent work in parallel, but serialize edits to shared files and integrate behind one reviewed feature branch. Do not claim a blocked workstream is implemented. Do not merge or publish a release until its acceptance evidence and the repository release gates are satisfied.
