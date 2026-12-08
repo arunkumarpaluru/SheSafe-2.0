@@ -28,7 +28,6 @@ class LocationSharingService : Service(), LocationListener {
         const val ACTION_STOP = "com.shesafe.app.location.STOP"
         private const val CHANNEL_ID = "live_location_session"
         private const val NOTIFICATION_ID = 4410
-        private const val RETENTION_POINTS = 500
 
         fun start(context: Context) {
             val intent = Intent(context, LocationSharingService::class.java).setAction(ACTION_START)
@@ -63,12 +62,6 @@ class LocationSharingService : Service(), LocationListener {
             return START_NOT_STICKY
         }
         startForeground(NOTIFICATION_ID, buildNotification())
-        val sessionActivated = runCatching { LocationSessionStorage.activate(this) }.getOrDefault(false)
-        if (!sessionActivated) {
-            stopSession()
-            return START_NOT_STICKY
-        }
-        active = true
         runCatching {
             val manager = locationManager ?: error("Location service is unavailable")
             val hasFine = ContextCompat.checkSelfPermission(
@@ -91,6 +84,10 @@ class LocationSharingService : Service(), LocationListener {
                 null -> error("No permitted location provider is currently available")
             }
             manager.requestLocationUpdates(provider, 30_000L, 25f, this)
+            check(LocationSessionStorage.activate(this)) {
+                "Could not persist location session state"
+            }
+            active = true
         }.onFailure {
             stopSession()
         }
