@@ -16,7 +16,7 @@ This document distinguishes implemented source behavior, platform limitations an
 | Safe Journey | Local ETA reminder, in-app check-in/cancel, overdue display, ETA-bound notification check-in, reboot/app-replacement recovery, optional delayed prompt that opens SMS composer | No route tracking or automatic message; user must review and send guardian SMS; WorkManager/notification/OEM limits apply |
 | Medical ID | Local medical details in encrypted preferences | Not automatically attached to emergency SMS; legacy-store migration and device verification remain |
 | Safety tools | Repeating alarm, camera flash toggle, simulated incoming call | Hardware and permissions vary; simulated call is not a real call |
-| Voice companion | Android speech recognition/TTS, preset responses, SOS phrase action and speech-language selector | Not generative AI; no voice identity verification or background wake word; installed device packs determine availability |
+| Safety Companion | Guided topic selector with preset safety responses and optional Android text-to-speech | No microphone permission, speech recognition, wake word, generative AI, or automatic SOS trigger; TTS voice availability depends on the device |
 | Readiness diagnostics | Reports contact setup, permissions, location provider, validated internet, cellular hardware capabilities, battery and power-saver status | Does not verify active SIM registration, signal strength, carrier delivery or emergency-service reachability |
 | Low-battery alert | Optional local notification on Android low-battery broadcast; clears on battery-okay broadcast | Does not send SOS or contact anyone; notification permission/channel required |
 | Encrypted local storage | Keystore-backed encrypted preferences for core safety records; explicit delete-all action clears encrypted records and dedicated legacy Medical ID/Safe Journey stores | Legacy Medical ID/Safe Journey values are not migrated; Keystore failure and deletion behavior need device testing |
@@ -36,7 +36,7 @@ Primary bottom navigation: Home, Journey, SOS, History and Profile. Dedicated fe
 - Additional SOS false-trigger evaluation and physical-device tuning; hardware and voice triggers currently bypass the manual countdown.
 - Offline maps and cached nearby services, subject to data freshness and offline-storage review.
 - Security hardening, legacy preference migration plan, threat review and Keystore failure/recovery UX.
-- Android emulator instrumentation is configured in CI for Voice Companion screen startup, language selector and controls; it does not simulate real microphone speech or verify speech-model availability.
+- Instrumentation APK is compiled in CI but is not executed on a hosted emulator; hosted Android system startup has been unstable.
 - Physical-device/SIM validation remains required for microphone capture, offline language packs, TTS voice availability, Bluetooth/audio routing, permission revocation, interruptions, SMS/call behavior and emergency-trigger tuning.
 
 ## Release verification standard
