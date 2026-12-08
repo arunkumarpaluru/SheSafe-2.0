@@ -741,6 +741,23 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 }
             }
 
+            item {
+                Card(
+                    Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
+                        contentDescription = "Emergency action status"
+                        stateDescription = result
+                        liveRegion = LiveRegionMode.Polite
+                    },
+                    shape = cardShape,
+                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Emergency action status", color = ink, fontWeight = FontWeight.Bold)
+                        Text(result, color = muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+
             if (selectedTab == 0) {
                 item {
                     Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
