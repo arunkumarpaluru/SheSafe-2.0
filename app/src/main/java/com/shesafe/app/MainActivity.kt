@@ -327,7 +327,15 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                 results += "SMS submission failed for " + c.name + "; bounded retry queued if Android permits."
             }
         } else {
-            results += "SMS permission unavailable; no SMS attempted."
+            results += "Direct SMS permission unavailable; opening the messaging app for user-confirmed sending."
+            val opened = openSmsComposer(contacts, message)
+            if (opened) {
+                contacts.forEach { updateRecipientStatus(eventId, it.phone, "sentStatus", "Composer opened; awaiting user to tap Send") }
+                results += "SMS composer opened for saved emergency contacts. The user must review and tap Send; no message was sent automatically."
+            } else {
+                contacts.forEach { updateRecipientStatus(eventId, it.phone, "sentStatus", "Not sent: SMS permission unavailable and no messaging app found") }
+                results += "No compatible messaging app found; no SMS was sent."
+            }
         }
         val primary = contacts.firstOrNull { it.primary }
         if (primary != null && callAllowed) {
@@ -339,6 +347,28 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         updateEmergencyEventResult(eventId, summary)
         SafetyHistoryStore.refresh(this)
         Toast.makeText(this, "Emergency actions attempted. SMS status will update when the carrier responds.", Toast.LENGTH_LONG).show()
+    }
+
+    /**
+     * Opens the user's messaging app as a permission-safe fallback. ACTION_SENDTO with
+     * an smsto: URI does not require SEND_SMS; the user must review and press Send.
+     */
+    private fun openSmsComposer(contacts: List<EmergencyContact>, message: String): Boolean {
+        val recipients = contacts.map { it.phone }.distinct()
+        if (recipients.isEmpty()) return false
+        val uri = Uri.parse("smsto:" + recipients.joinToString(";") { Uri.encode(it) })
+        val intent = Intent(Intent.ACTION_SENDTO, uri).apply {
+            putExtra("sms_body", message)
+        }
+        return try {
+            if (intent.resolveActivity(packageManager) == null) false
+            else {
+                startActivity(intent)
+                true
+            }
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun saveEmergencyEvent(eventId: String, time: String, contacts: List<EmergencyContact>, message: String, result: String, recipients: List<JSONObject>) {
