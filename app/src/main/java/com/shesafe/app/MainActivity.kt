@@ -124,6 +124,9 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
     override fun onResume() {
         super.onResume()
+        // Permissions can change in Android Settings while this activity is paused.
+        // Bump the snapshot so the permission center recomposes with current grants.
+        permissionRevision++
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
         sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
             sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
