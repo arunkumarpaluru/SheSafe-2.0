@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SHE SAFE 2.0</string>
+    <string name="sos_sms_body">ਸ਼ੀ ਸੇਫ਼ ਐਮਰਜੈਂਸੀ ਚੇਤਾਵਨੀ
+ਘਟਨਾ: %1$s
+ਸਮਾਂ: %2$s
+%3$s
+ਕਿਰਪਾ ਕਰਕੇ ਮੇਰੇ ਨਾਲ ਸੰਪਰਕ ਕਰੋ ਅਤੇ ਮਦਦ ਦਾ ਪ੍ਰਬੰਧ ਕਰੋ।</string>
+</resources>
