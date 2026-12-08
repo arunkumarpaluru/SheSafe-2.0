@@ -31,7 +31,8 @@ fun AppPinGate(
     var unlocked by remember { mutableStateOf(!normalConfigured) }
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
-    var attempts by remember { mutableIntStateOf(0) }
+    var attempts by remember { mutableIntStateOf(prefs?.getInt("pin_failed_attempts", 0) ?: 0) }
+    var lockedUntil by remember { mutableLongStateOf(prefs?.getLong("pin_locked_until", 0L) ?: 0L) }
 
     fun verify(prefix: String, candidate: CharArray): Boolean {
         val store = prefs ?: return false
@@ -70,27 +71,36 @@ fun AppPinGate(
                     )
                     Button(
                         onClick = {
-                            val candidate = pin.toCharArray()
-                            try {
-                                when {
-                                    verify("emergency", candidate) -> {
-                                        unlocked = true
-                                        pin = ""
-                                        error = null
+                            val now = System.currentTimeMillis()
+                            val state = EmergencyPinLockoutPolicy.State(attempts, lockedUntil)
+                            val remaining = EmergencyPinLockoutPolicy.remainingLockoutMillis(state, now)
+                            if (remaining > 0L) {
+                                error = "PIN entry is locked for " + ((remaining + 999L) / 1000L) + " more seconds."
+                            } else {
+                                val candidate = pin.toCharArray()
+                                try {
+                                    when {
+                                        verify("emergency", candidate) -> {
+                                            attempts = 0; lockedUntil = 0L
+                                            prefs?.edit()?.putInt("pin_failed_attempts", 0)?.putLong("pin_locked_until", 0L)?.commit()
+                                            unlocked = true; pin = ""; error = null
+                                        }
+                                        verify("duress", candidate) -> {
+                                            attempts = 0; lockedUntil = 0L
+                                            prefs?.edit()?.putInt("pin_failed_attempts", 0)?.putLong("pin_locked_until", 0L)?.commit()
+                                            unlocked = true; pin = ""; error = null
+                                            onDuressTriggered()
+                                        }
+                                        else -> {
+                                            val next = EmergencyPinLockoutPolicy.recordFailure(state, now)
+                                            attempts = next.failures; lockedUntil = next.lockedUntilMillis
+                                            prefs?.edit()?.putInt("pin_failed_attempts", attempts)?.putLong("pin_locked_until", lockedUntil)?.commit()
+                                            pin = ""
+                                            error = if (lockedUntil > now) "Too many attempts. Wait before trying again." else "PIN not accepted. Try again."
+                                        }
                                     }
-                                    verify("duress", candidate) -> {
-                                        unlocked = true
-                                        pin = ""
-                                        error = null
-                                        onDuressTriggered()
-                                    }
-                                    else -> {
-                                        attempts += 1
-                                        pin = ""
-                                        error = "PIN not accepted. Try again."
-                                    }
-                                }
-                            } finally { candidate.fill('\u0000') }
+                                } finally { candidate.fill(0.toChar()) }
+                            }
                         },
                         enabled = pin.length in EmergencyPinSecurity.MIN_PIN_LENGTH..EmergencyPinSecurity.MAX_PIN_LENGTH,
                         modifier = Modifier.fillMaxWidth()
