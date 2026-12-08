@@ -317,8 +317,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                     }
                     val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     sentIntents += PendingIntent.getBroadcast(this, base, sent, flags)
-                    deliveryIntents += PendingIntent.getBroadcast(this, base + 1, delivered, flags)
-                }
+                    deliveryIntents += PendingIntent.getBroadcast(this, base + 1, delivered, flags)                }
                 manager.sendMultipartTextMessage(c.phone, null, parts, sentIntents, deliveryIntents)
                 results += "SMS submitted to " + c.name + "; waiting for carrier status."
             } catch (e: Exception) {
@@ -637,8 +636,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     val icon = when (index) {
                         0 -> "⌂"
                         1 -> "⌖"
-                        2 -> "♥"
-                        3 -> "◷"
+                        2 -> "♥"                        3 -> "◷"
                         else -> "♙"
                     }
                     NavigationBarItem(
@@ -823,6 +821,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                 Text("Contacts: " + event.contactCount)
                                 Text(event.result, style = MaterialTheme.typography.bodySmall)
                                 event.recipients.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                                GuardianAcknowledgementCard(event.id)
                             }
                             Text("Carrier delivery reports do not confirm that a person read the message.", style = MaterialTheme.typography.bodySmall, color = muted)
                         }
@@ -957,8 +956,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 item {
                     Text("Privacy: emergency contacts, medical details and event history are stored locally using encrypted app storage. The guided companion uses optional text-to-speech only; it does not access the microphone or listen for speech.", color = muted, style = MaterialTheme.typography.bodySmall)
                 }
-            }
-            item { Text("SheSafe 2.0  •  Your safety comes first", color = muted, style = MaterialTheme.typography.labelSmall) }
+            }            item { Text("SheSafe 2.0  •  Your safety comes first", color = muted, style = MaterialTheme.typography.labelSmall) }
         }
     }
 
@@ -1247,9 +1245,3 @@ private fun MedicalIdCard() {
             } else {
                 val profile = MedicalIdStore.load(context)
                 Text("Blood group: " + profile.bloodGroup.ifBlank { "Not provided" })
-                Text("Allergies: " + profile.allergies.ifBlank { "Not provided" })
-                Text("Conditions: " + profile.conditions.ifBlank { "Not provided" })
-            }
-        }
-    }
-}
