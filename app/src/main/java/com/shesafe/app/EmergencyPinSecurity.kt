@@ -57,15 +57,18 @@ object EmergencyPinLockoutPolicy {
     data class State(val failures: Int, val lockedUntilMillis: Long)
 
     fun recordFailure(state: State, nowMillis: Long): State {
-        val failures = (state.failures + 1).coerceAtLeast(1)
+        val failures = (state.failures.toLong() + 1L).coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
         if (failures < FAILURE_THRESHOLD) return State(failures, state.lockedUntilMillis)
         val tier = (failures - FAILURE_THRESHOLD).coerceAtMost(5)
         val duration = (BASE_LOCKOUT_MS shl tier).coerceAtMost(MAX_LOCKOUT_MS)
-        return State(failures, maxOf(state.lockedUntilMillis, nowMillis + duration))
+        val lockoutEnd = if (nowMillis > Long.MAX_VALUE - duration) Long.MAX_VALUE else nowMillis + duration
+        return State(failures, maxOf(state.lockedUntilMillis, lockoutEnd))
     }
 
     fun remainingLockoutMillis(state: State, nowMillis: Long): Long =
-        (state.lockedUntilMillis - nowMillis).coerceAtLeast(0L)
+        if (state.lockedUntilMillis <= nowMillis) 0L
+        else if (nowMillis < 0L && state.lockedUntilMillis > Long.MAX_VALUE + nowMillis) Long.MAX_VALUE
+        else state.lockedUntilMillis - nowMillis
 
     fun recordSuccess(): State = State(0, 0L)
 }
