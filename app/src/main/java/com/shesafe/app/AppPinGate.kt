@@ -28,7 +28,9 @@ fun AppPinGate(
     val context = LocalContext.current
     val prefs = remember { runCatching { SecureStorage.preferences(context) }.getOrNull() }
     val normalConfigured = prefs?.contains("emergency_pin_hash") == true
-    var unlocked by remember { mutableStateOf(!normalConfigured) }
+    var unlocked by remember {
+        mutableStateOf(EmergencyPinSecurity.shouldUnlockWithoutPin(prefs != null, normalConfigured))
+    }
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var attempts by remember { mutableIntStateOf(prefs?.getInt("pin_failed_attempts", 0) ?: 0) }
@@ -57,56 +59,63 @@ fun AppPinGate(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text("SheSafe is locked", style = MaterialTheme.typography.headlineMedium)
-            Text("Enter your regular PIN to open your safety dashboard.")
+            Text(
+                if (prefs == null) "Secure storage is unavailable. The dashboard remains locked until encrypted storage can be opened."
+                else "Enter your regular PIN to open your safety dashboard."
+            )
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedTextField(
-                        value = pin,
-                        onValueChange = { pin = it.filter(Char::isDigit).take(12); error = null },
-                        label = { Text("Emergency PIN") },
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Button(
-                        onClick = {
-                            val now = System.currentTimeMillis()
-                            val state = EmergencyPinLockoutPolicy.State(attempts, lockedUntil)
-                            val remaining = EmergencyPinLockoutPolicy.remainingLockoutMillis(state, now)
-                            if (remaining > 0L) {
-                                error = "PIN entry is locked for " + ((remaining + 999L) / 1000L) + " more seconds."
-                            } else {
-                                val candidate = pin.toCharArray()
-                                try {
-                                    when {
-                                        verify("emergency", candidate) -> {
-                                            attempts = 0; lockedUntil = 0L
-                                            prefs?.edit()?.putInt("pin_failed_attempts", 0)?.putLong("pin_locked_until", 0L)?.commit()
-                                            unlocked = true; pin = ""; error = null
+                    if (prefs != null) {
+                        OutlinedTextField(
+                            value = pin,
+                            onValueChange = { pin = it.filter(Char::isDigit).take(12); error = null },
+                            label = { Text("Emergency PIN") },
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Button(
+                            onClick = {
+                                val now = System.currentTimeMillis()
+                                val state = EmergencyPinLockoutPolicy.State(attempts, lockedUntil)
+                                val remaining = EmergencyPinLockoutPolicy.remainingLockoutMillis(state, now)
+                                if (remaining > 0L) {
+                                    error = "PIN entry is locked for " + ((remaining + 999L) / 1000L) + " more seconds."
+                                } else {
+                                    val candidate = pin.toCharArray()
+                                    try {
+                                        when {
+                                            verify("emergency", candidate) -> {
+                                                attempts = 0; lockedUntil = 0L
+                                                prefs.edit().putInt("pin_failed_attempts", 0).putLong("pin_locked_until", 0L).commit()
+                                                unlocked = true; pin = ""; error = null
+                                            }
+                                            verify("duress", candidate) -> {
+                                                attempts = 0; lockedUntil = 0L
+                                                prefs.edit().putInt("pin_failed_attempts", 0).putLong("pin_locked_until", 0L).commit()
+                                                unlocked = true; pin = ""; error = null
+                                                onDuressTriggered()
+                                            }
+                                            else -> {
+                                                val next = EmergencyPinLockoutPolicy.recordFailure(state, now)
+                                                attempts = next.failures; lockedUntil = next.lockedUntilMillis
+                                                prefs.edit().putInt("pin_failed_attempts", attempts).putLong("pin_locked_until", lockedUntil).commit()
+                                                pin = ""
+                                                error = if (lockedUntil > now) "Too many attempts. Wait before trying again." else "PIN not accepted. Try again."
+                                            }
                                         }
-                                        verify("duress", candidate) -> {
-                                            attempts = 0; lockedUntil = 0L
-                                            prefs?.edit()?.putInt("pin_failed_attempts", 0)?.putLong("pin_locked_until", 0L)?.commit()
-                                            unlocked = true; pin = ""; error = null
-                                            onDuressTriggered()
-                                        }
-                                        else -> {
-                                            val next = EmergencyPinLockoutPolicy.recordFailure(state, now)
-                                            attempts = next.failures; lockedUntil = next.lockedUntilMillis
-                                            prefs?.edit()?.putInt("pin_failed_attempts", attempts)?.putLong("pin_locked_until", lockedUntil)?.commit()
-                                            pin = ""
-                                            error = if (lockedUntil > now) "Too many attempts. Wait before trying again." else "PIN not accepted. Try again."
-                                        }
-                                    }
-                                } finally { candidate.fill(0.toChar()) }
-                            }
-                        },
-                        enabled = pin.length in EmergencyPinSecurity.MIN_PIN_LENGTH..EmergencyPinSecurity.MAX_PIN_LENGTH,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Unlock SheSafe") }
-                    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                    Text("Failed attempts this session: $attempts", style = MaterialTheme.typography.labelSmall)
+                                    } finally { candidate.fill(0.toChar()) }
+                                }
+                            },
+                            enabled = pin.length in EmergencyPinSecurity.MIN_PIN_LENGTH..EmergencyPinSecurity.MAX_PIN_LENGTH,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Unlock SheSafe") }
+                        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                        Text("Failed attempts this session: $attempts", style = MaterialTheme.typography.labelSmall)
+                    } else {
+                        Text("Encrypted preferences could not be opened. No PIN bypass is available.", color = MaterialTheme.colorScheme.error)
+                    }
                 }
             }
             Button(onClick = onEmergency, modifier = Modifier.fillMaxWidth()) {
