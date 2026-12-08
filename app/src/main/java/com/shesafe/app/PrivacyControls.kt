@@ -23,7 +23,7 @@ object PrivacyControls {
                 .remove("journey_active")
                 .remove("journey_destination")
                 .remove("journey_eta")
-                .remove("journey_guardian_escalation")
+                .remove("journey_guardian_prompt_enabled")
                 .remove("sos_countdown_seconds")
                 .commit()
         } catch (_: Exception) { false }
@@ -40,10 +40,14 @@ object PrivacyControls {
             if (!cleared) legacyDeleted = false
         }
 
-        try { WorkManager.getInstance(appContext).cancelUniqueWork("shesafe-safe-journey-checkin") } catch (_: Exception) { }
+        try {
+            WorkManager.getInstance(appContext).cancelUniqueWork("shesafe-safe-journey-checkin")
+            WorkManager.getInstance(appContext).cancelUniqueWork("shesafe-safe-journey-escalation")
+        } catch (_: Exception) { }
         try {
             val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.cancel(4202)
+            manager.cancel(4204)
         } catch (_: Exception) { }
         return legacyDeleted
     }
