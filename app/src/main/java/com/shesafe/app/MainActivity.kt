@@ -1059,11 +1059,16 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
         }) { Text(if (countdownSeconds == 0) "Send now" else "Start countdown") } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } }
     )
+    fun cancelCountdown() {
+        countdownActive = false
+        countdownRemaining = 0
+        result = "SOS cancelled before sending. No alert was sent."
+    }
     if (countdownActive) AlertDialog(
-        onDismissRequest = { countdownActive = false; countdownRemaining = 0 },
+        onDismissRequest = { cancelCountdown() },
         title = { Text("SOS starts in $countdownRemaining seconds", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) },
         text = { Text("Cancel now if this was accidental. No SMS or call has been started yet.") },
-        confirmButton = { TextButton(onClick = { countdownActive = false; countdownRemaining = 0; result = "SOS cancelled before sending. No alert was sent." }) { Text("Cancel SOS") } },
+        confirmButton = { TextButton(onClick = { cancelCountdown() }) { Text("Cancel SOS") } },
         dismissButton = {}
     )
     LaunchedEffect(countdownActive) {
