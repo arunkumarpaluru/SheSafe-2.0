@@ -36,6 +36,8 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
     var listening by remember { mutableStateOf(false) }
     var recognitionSessionActive by remember { mutableStateOf(false) }
     var speaking by remember { mutableStateOf(false) }
+    var activeUtteranceId by remember { mutableStateOf<String?>(null) }
+    var utteranceSequence by remember { mutableIntStateOf(0) }
     var transcript by remember { mutableStateOf("Start a voice check-in when you are ready.") }
     var reply by remember { mutableStateOf("I am here with you. Are you somewhere you feel safe?") }
     var status by remember { mutableStateOf("Voice runs only while this screen is open.") }
@@ -67,8 +69,12 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
             status = "Text-to-speech is not ready on this device."
             return
         }
-        val result = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "shesafe_voice_reply")
+        utteranceSequence += 1
+        val utteranceId = "shesafe_voice_reply_$utteranceSequence"
+        activeUtteranceId = utteranceId
+        val result = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
         if (result == TextToSpeech.ERROR) {
+            activeUtteranceId = null
             speaking = false
             status = "Text-to-speech could not play the reply."
         } else {
@@ -122,25 +128,38 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
         tts = engine
         engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {
-                mainHandler.post { speaking = true }
+                mainHandler.post {
+                    if (utteranceId == activeUtteranceId) speaking = true
+                }
             }
 
             override fun onDone(utteranceId: String?) {
-                mainHandler.post { speaking = false }
+                mainHandler.post {
+                    if (utteranceId == activeUtteranceId) {
+                        activeUtteranceId = null
+                        speaking = false
+                    }
+                }
             }
 
             @Deprecated("Deprecated in Android API")
             override fun onError(utteranceId: String?) {
                 mainHandler.post {
-                    speaking = false
-                    status = "Text-to-speech stopped before the reply finished."
+                    if (utteranceId == activeUtteranceId) {
+                        activeUtteranceId = null
+                        speaking = false
+                        status = "Text-to-speech stopped before the reply finished."
+                    }
                 }
             }
 
             override fun onError(utteranceId: String?, errorCode: Int) {
                 mainHandler.post {
-                    speaking = false
-                    status = "Text-to-speech could not finish the reply (code $errorCode)."
+                    if (utteranceId == activeUtteranceId) {
+                        activeUtteranceId = null
+                        speaking = false
+                        status = "Text-to-speech could not finish the reply (code $errorCode)."
+                    }
                 }
             }
         })
@@ -262,6 +281,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
                 onClick = {
                     recognitionSessionActive = false
                     try { recognizer?.cancel() } catch (_: Exception) { }
+                    activeUtteranceId = null
                     try { tts?.stop() } catch (_: Exception) { }
                     listening = false
                     speaking = false
