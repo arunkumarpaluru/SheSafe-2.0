@@ -27,4 +27,15 @@ class EmergencyTriggerPolicyTest {
     @Test fun zeroCooldownAllowsImmediateSubsequentTrigger() {
         assertEquals(true, EmergencyTriggerPolicy.shouldTrigger(10000L, 10000L, 0L))
     }
+
+    @Test fun duplicateHelpRequestsFromDifferentEntryPointsShareCooldown() {
+        val firstRequestAt = 50000L
+        assertEquals(true, EmergencyTriggerPolicy.shouldTrigger(firstRequestAt, 0L, 3000L))
+        assertEquals(false, EmergencyTriggerPolicy.shouldTrigger(firstRequestAt + 1000L, firstRequestAt, 3000L))
+        assertEquals(true, EmergencyTriggerPolicy.shouldTrigger(firstRequestAt + 3000L, firstRequestAt, 3000L))
+    }
+
+    @Test fun helpCooldownRejectsClockRollback() {
+        assertEquals(false, EmergencyTriggerPolicy.shouldTrigger(49999L, 50000L, 3000L))
+    }
 }

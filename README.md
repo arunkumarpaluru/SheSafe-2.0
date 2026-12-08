@@ -11,9 +11,11 @@ Offline-first Android personal-safety application.
 - HELP workflow attempts a separate carrier SMS for each saved contact and initiates a call to the primary contact only, subject to runtime permissions and device/Android restrictions.
 - Emergency event ID and timestamp included in the message.
 - Local emergency history screen retaining up to 100 recent events.
-- Per-recipient SMS sent and delivery callbacks using Android `PendingIntent` broadcasts, including multipart-message part aggregation.\n- Separate statuses for sent-to-carrier and delivered-to-recipient-device; a delivery report is not proof that a person read or acknowledged the message.\n- Callback results are persisted locally and refresh the visible history while the app process is active.
+- Per-recipient SMS sent and delivery callbacks using Android `PendingIntent` broadcasts, including multipart-message part aggregation.
+- Separate statuses for sent-to-carrier and delivered-to-recipient-device; a delivery report is not proof that a person read or acknowledged the message.
+- Callback results are persisted locally and refresh the visible history while the app process is active.
 - A WorkManager-backed, bounded retry queue retries only SMS parts explicitly reported as failed by Android send callbacks; it retains the original event ID and retries at most twice with a delay. Delivery-report absence alone does not trigger a resend.
-- Foreground-only shake SOS trigger: three strong accelerometer peaks within 2.5 seconds initiate the existing HELP flow while the activity is resumed. It is not active in the background, on the lock screen, or after force-stop; false triggers and missed gestures are possible and it requires physical-device tuning.
+- Foreground-only shake SOS trigger: three strong accelerometer peaks within 2.5 seconds initiate the existing HELP flow while the activity is resumed. A foreground volume-down shortcut also triggers HELP after five presses within four seconds. Hardware triggers share a 15-second cooldown, and all HELP entry points share a short three-second duplicate-request guard to reduce accidental repeat calls/SMS. It is not active in the background, on the lock screen, or after force-stop; false triggers and missed gestures are possible and it requires physical-device tuning.
 - A local readiness panel reports saved-contact count, SMS/call permission state, location permission/provider availability, internet connectivity, and Android-reported battery percentage. These are diagnostics, not guarantees of emergency delivery.
 - Safe Journey supports a locally scheduled arrival check-in reminder with a destination label, bounded ETA input, WorkManager scheduling, and an in-app “I’m safe” cancellation action. The reminder does not send guardian alerts or initiate emergency escalation.
 - Emergency Medical ID supports a local profile for blood group, allergies, conditions, medications, and emergency notes, with an on-screen summary. Medical ID, contacts, emergency history, Safe Journey state, and retry queue data now use AndroidX EncryptedSharedPreferences with an Android Keystore-backed master key.
@@ -29,7 +31,7 @@ Carrier SMS needs cellular service and an SMS-capable SIM; internet is not neede
 
 
 ## SMS retry behavior and limitations
-The retry worker is durable through ordinary process restarts when WorkManager can run. It retries only segments recorded as failed by Android's send callback, with up to two retries. A successful SMS send callback means Android/carrier accepted the segment for sending; it is not proof of delivery or human acknowledgement. A missing delivery receipt does not trigger a retry. Android force-stop, disabled permissions, unavailable telephony service, carrier restrictions, and device shutdown can prevent queued work from running. This retry implementation is source-committed but has not yet been compiled or verified on a physical SIM/device.
+The retry worker is durable through ordinary process restarts when WorkManager can run. It retries only segments recorded as failed by Android's send callback, with up to two retries. A successful SMS send callback means Android/carrier accepted the segment for sending; it is not proof of delivery or human acknowledgement. A missing delivery receipt does not trigger a retry. Android force-stop, disabled permissions, unavailable telephony service, carrier restrictions, and device shutdown can prevent queued work from running. The Android CI workflow runs unit tests, lint and debug APK assembly. Carrier behavior and callback delivery still require physical-device/SIM testing.
 
 
 ## Safe Journey reminder scope
@@ -37,11 +39,11 @@ The current Safe Journey module schedules a local notification reminder using Wo
 
 
 ## Medical ID privacy status
-Medical ID fields are stored in app-private SharedPreferences. This is not application-level encryption, and the data is not automatically attached to emergency SMS. Avoid entering highly sensitive information until encrypted storage and a privacy review are implemented. The feature has not yet been compiled or device-tested.
+Medical ID fields are stored in the app encrypted preferences backed by Android Keystore. They are not automatically attached to emergency SMS. Older values in the separate legacy Medical ID preference file are not yet migrated. Keystore failure recovery and physical-device behavior still require testing.
 
 
 ## Local data encryption
 The app now uses AndroidX EncryptedSharedPreferences backed by an Android Keystore master key for emergency contacts, event history, retry state, Medical ID, and Safe Journey state. Existing values in the legacy `safety_local` preferences file are copied into the encrypted preferences and cleared only after the encrypted write commits. Data in older separate Medical ID/Safe Journey preference files is not yet migrated. If Keystore-backed encryption cannot initialize, the app does not intentionally fall back to plaintext storage; this failure mode still needs device testing and recovery UX.
 
 ## Automated Android build
-GitHub Actions workflow `.github/workflows/android-build.yml` runs `assembleDebug` on pushes and pull requests and stores the debug APK as a workflow artifact when the build succeeds. This workflow has been committed but has not yet been observed completing successfully.
+GitHub Actions workflow `.github/workflows/android-build.yml` runs unit tests, Android lint and debug APK assembly on pushes and pull requests, then stores the debug APK as a workflow artifact when all steps succeed.

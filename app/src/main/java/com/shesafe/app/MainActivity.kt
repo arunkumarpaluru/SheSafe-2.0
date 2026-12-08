@@ -48,7 +48,10 @@ data class EmergencyContact(val id: String, val name: String, val phone: String,
 data class EmergencyEvent(val id: String, val time: String, val result: String, val contactCount: Int, val recipients: List<String>)
 
 class MainActivity : ComponentActivity(), SensorEventListener {
-    companion object { private const val HARDWARE_SOS_COOLDOWN_MS = 15000L }
+    companion object {
+        private const val HARDWARE_SOS_COOLDOWN_MS = 15000L
+        private const val HELP_DUPLICATE_COOLDOWN_MS = 3000L
+    }
     private var permissionRevision by androidx.compose.runtime.mutableIntStateOf(0)
     private var sensorManager: SensorManager? = null
     private var shakeTimes = ArrayDeque<Long>()
@@ -57,6 +60,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     private val volumeDownPresses = ArrayDeque<Long>()
     private var lastVolumeTrigger = 0L
     private var lastHardwareSosTrigger = 0L
+    private var lastHelpRequest = 0L
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && event?.repeatCount == 0) {
@@ -170,6 +174,12 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
     private fun runHelp(contacts: List<EmergencyContact>) {
         if (contacts.isEmpty()) { Toast.makeText(this, "Add an emergency contact first.", Toast.LENGTH_LONG).show(); return }
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (lastHelpRequest != 0L && !EmergencyTriggerPolicy.shouldTrigger(now, lastHelpRequest, HELP_DUPLICATE_COOLDOWN_MS)) {
+            Toast.makeText(this, "A recent SOS request is already being processed. Please wait before triggering again.", Toast.LENGTH_LONG).show()
+            return
+        }
+        lastHelpRequest = now
         val needed = mutableListOf<String>()
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) needed += Manifest.permission.SEND_SMS
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) needed += Manifest.permission.CALL_PHONE
