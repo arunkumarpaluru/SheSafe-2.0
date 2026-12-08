@@ -65,6 +65,11 @@ class LocationSharingService : Service(), LocationListener {
             return START_NOT_STICKY
         }
         startForeground(NOTIFICATION_ID, buildNotification())
+        val sessionPrefs = runCatching { SecureStorage.preferences(this) }.getOrNull()
+        if (sessionPrefs == null || !sessionPrefs.edit().putBoolean("location_session_active", true).commit()) {
+            stopSession()
+            return START_NOT_STICKY
+        }
         active = true
         runCatching {
             val manager = locationManager ?: return@runCatching
@@ -89,6 +94,12 @@ class LocationSharingService : Service(), LocationListener {
         if (!active || !location.latitude.isFinite() || !location.longitude.isFinite()) return
         if (location.latitude !in -90.0..90.0 || location.longitude !in -180.0..180.0) return
         val prefs = runCatching { SecureStorage.preferences(this) }.getOrNull() ?: return
+        // A privacy reset removes this opt-in marker before the asynchronous STOP
+        // command is processed. Do not write another location point after deletion.
+        if (!prefs.getBoolean("location_session_active", false)) {
+            stopSession()
+            return
+        }
         val points = try { JSONArray(prefs.getString("location_session_points", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
         points.put(
             JSONObject()
@@ -159,6 +170,17 @@ class LocationSharingService : Service(), LocationListener {
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .addAction(android.R.drawable.ic_media_pause, "Stop", stopIntent)
             .build()
+    }
+
+    override fun onDestroy() {
+        active = false
+        runCatching { locationManager?.removeUpdates(this) }
+        runCatching {
+            SecureStorage.preferences(this).edit()
+                .putBoolean("location_session_active", false)
+                .commit()
+        }
+        super.onDestroy()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
