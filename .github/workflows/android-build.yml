@@ -2,7 +2,7 @@ name: Android build
 
 on:
   push:
-    branches: [main]
+    branches: [main, improvement/trusted-contact-row-state]
   pull_request:
     branches: [main, improvement/privacy-and-release-hardening, improvement/emulator-instrumentation-ci, improvement/permission-center-and-emulator-stability, improvement/sos-trigger-reliability-accessibility, improvement/trusted-contact-accessible-actions]
   workflow_dispatch:
