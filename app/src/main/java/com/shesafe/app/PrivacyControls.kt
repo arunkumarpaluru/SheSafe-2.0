@@ -38,6 +38,7 @@ object PrivacyControls {
                 .remove("location_session_points")
                 .remove("location_session_retention")
                 .remove("offline_emergency_resources")
+                .remove("offline_emergency_number")
                 .commit()
         } catch (_: Exception) { false }
         if (!encryptedDeleted) return false
