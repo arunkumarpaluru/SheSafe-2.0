@@ -92,6 +92,8 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
                     listening = true
                     status = "Listening on this device. Say Help me to trigger SOS."
                 } catch (_: Exception) {
+                    recognitionSessionActive = false
+                    listening = false
                     status = "Speech recognition could not start on this device."
                 }
             }
@@ -157,6 +159,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
             override fun onBufferReceived(buffer: ByteArray?) { }
             override fun onEndOfSpeech() { listening = false }
             override fun onError(error: Int) {
+                if (!recognitionSessionActive) return
                 recognitionSessionActive = false
                 listening = false
                 status = "Listening stopped (code $error). Tap Listen to try again."
@@ -240,7 +243,11 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
                                 recognizer?.startListening(intent)
                                 listening = true
                                 status = "Listening on device. Say Help me for emergency assistance."
-                            } catch (_: Exception) { status = "Could not start speech recognition." }
+                            } catch (_: Exception) {
+                                recognitionSessionActive = false
+                                listening = false
+                                status = "Could not start speech recognition."
+                            }
                         } else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                     },
                     enabled = !listening,
