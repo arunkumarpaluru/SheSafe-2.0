@@ -15,6 +15,12 @@
     <application android:allowBackup="false" android:label="SheSafe 2.0" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@style/AppTheme">
         <receiver android:name=".SmsStatusReceiver" android:enabled="true" android:exported="false" />
         <receiver android:name=".JourneyCheckInActionReceiver" android:enabled="true" android:exported="false" />
+        <receiver android:name=".LowBatteryAlertReceiver" android:enabled="true" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BATTERY_LOW" />
+                <action android:name="android.intent.action.BATTERY_OKAY" />
+            </intent-filter>
+        </receiver>
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
