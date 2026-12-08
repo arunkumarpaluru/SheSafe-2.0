@@ -1,6 +1,7 @@
 package com.shesafe.app
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VoiceCompanionPolicyTest {
@@ -43,6 +44,12 @@ class VoiceCompanionPolicyTest {
         assertEquals(true, VoiceCompanionPolicy.responseFor("Please call my guardian").contains("primary contact"))
         assertEquals(true, VoiceCompanionPolicy.responseFor("I feel unsafe").contains("staffed, well-lit place"))
         assertEquals(true, VoiceCompanionPolicy.responseFor("I am safe").contains("Thank you"))
+    }
+
+    @Test fun emergencyPhraseDetectionIsNotCaseOrWhitespaceSensitiveAcrossSentences() {
+        listOf("HELP ME NOW", "please   HELP", "There is an EMERGENCY").forEach {
+            assertTrue(it, VoiceCompanionPolicy.isEmergencyPhrase(it))
+        }
     }
 
     @Test fun unknownPhraseUsesNeutralPrompt() {

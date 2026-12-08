@@ -30,6 +30,24 @@ import androidx.core.content.ContextCompat
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
+
+private fun recognitionErrorMessage(error: Int, languageName: String): String = when (error) {
+    SpeechRecognizer.ERROR_AUDIO -> "Microphone audio could not be captured. Check microphone access and try again."
+    SpeechRecognizer.ERROR_CLIENT -> "Speech recognition was interrupted by the device. Tap Listen to retry."
+    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is missing. Grant it in Android settings and retry."
+    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
+        "The selected offline speech service could not complete recognition for $languageName. Check that its offline language pack is installed."
+    SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
+        "No clear speech was detected. Move to a quieter place and try again."
+    SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Speech recognition is busy. Wait a moment and try again."
+    SpeechRecognizer.ERROR_SERVER, SpeechRecognizer.ERROR_SERVER_DISCONNECTED ->
+        "The Android speech service stopped unexpectedly. Reopen the voice check-in and try again."
+    SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ->
+        "The selected language ($languageName) is not available for recognition on this device. Choose another installed language pack."
+    SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> "The speech service is receiving too many requests. Wait before trying again."
+    else -> "Speech recognition stopped (code $error). Check the microphone and selected offline language pack, then retry."
+}
+
 @Composable
 fun VoiceCompanionCard(onEmergency: () -> Unit) {
     val context = LocalContext.current
@@ -44,18 +62,11 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
     var reply by remember { mutableStateOf("I am here with you. Are you somewhere you feel safe?") }
     var status by remember { mutableStateOf("Voice runs only while this screen is open.") }
     var recognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
-    val languages = listOf(
-        "English" to "en-IN", "Assamese" to "as-IN", "Bengali" to "bn-IN", "Bodo" to "brx-IN",
-        "Dogri" to "doi-IN", "Gujarati" to "gu-IN", "Hindi" to "hi-IN", "Kannada" to "kn-IN",
-        "Kashmiri" to "ks-IN", "Konkani" to "kok-IN", "Maithili" to "mai-IN", "Malayalam" to "ml-IN",
-        "Manipuri (Meitei)" to "mni-IN", "Marathi" to "mr-IN", "Nepali" to "ne-IN", "Odia" to "or-IN",
-        "Punjabi" to "pa-IN", "Sanskrit" to "sa-IN", "Santali" to "sat-IN", "Sindhi" to "sd-IN",
-        "Tamil" to "ta-IN", "Telugu" to "te-IN", "Urdu" to "ur-IN"
-    )
+    val languages = VoiceCompanionLanguagePolicy.languages
     val prefs = remember { context.getSharedPreferences("voice_companion", android.content.Context.MODE_PRIVATE) }
-    var selectedLanguage by remember { mutableStateOf(prefs.getString("language", "en-IN") ?: "en-IN") }
+    var selectedLanguage by remember { mutableStateOf(VoiceCompanionLanguagePolicy.resolveSelection(prefs.getString("language", "en-IN"))) }
     var languageMenu by remember { mutableStateOf(false) }
-    val selectedLanguageName = languages.firstOrNull { it.second == selectedLanguage }?.first ?: "English"
+    val selectedLanguageName = languages.firstOrNull { it.tag == selectedLanguage }?.label ?: "English"
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     var ttsReady by remember { mutableStateOf(false) }
     val voiceEffectActive = remember { AtomicBoolean(false) }
@@ -115,7 +126,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
                 if (!isCurrentSession()) return
                 recognitionSessionActive = false
                 listening = false
-                status = "Listening stopped (code $error). Tap Listen to try again."
+                status = recognitionErrorMessage(error, selectedLanguageName)
             }
             override fun onResults(results: Bundle?) {
                 if (!isCurrentSession()) return
@@ -248,11 +259,13 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
             Text("A private guided safety check-in. This version uses Android speech recognition and preset safety responses; it is not a generative AI model or a real human caller.", style = MaterialTheme.typography.bodySmall)
             Text("Voice language", style = MaterialTheme.typography.titleSmall)
             Box {
-                OutlinedButton(onClick = { languageMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = { languageMenu = true }, modifier = Modifier.fillMaxWidth().semantics { androidx.compose.ui.semantics.contentDescription = "Choose voice language" }) {
                     Text(selectedLanguageName + "  ·  " + selectedLanguage, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 DropdownMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
-                    languages.forEach { (label, tag) ->
+                    languages.forEach { option ->
+                        val label = option.label
+                        val tag = option.tag
                         DropdownMenuItem(
                             text = { Text(label) },
                             onClick = {
@@ -272,8 +285,8 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
                 }
             }
             Text("Language selection requests this locale from Android. Recognition and speech output are available only if the device has a compatible language pack/voice installed.", style = MaterialTheme.typography.labelSmall)
-            Text("You said: $transcript", style = MaterialTheme.typography.bodyMedium)
-            Text("Companion: $reply", style = MaterialTheme.typography.bodyMedium)
+            Text("You said: $transcript", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium)
+            Text("Companion: $reply", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium)
             Text(if (speaking) "Speaking reply…" else "Speech output is idle.", style = MaterialTheme.typography.labelSmall)
             Text(status, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -284,11 +297,11 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
                         } else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                     },
                     enabled = !listening,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).semantics { androidx.compose.ui.semantics.contentDescription = if (listening) "Speech recognition listening" else "Start voice check-in" }
                 ) { Text(if (listening) "Listening…" else "Listen") }
                 OutlinedButton(
                     onClick = { speakReply(reply) },
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).semantics { androidx.compose.ui.semantics.contentDescription = "Read companion reply aloud" }
                 ) { Text("Speak reply") }
             }
             OutlinedButton(
@@ -300,7 +313,7 @@ fun VoiceCompanionCard(onEmergency: () -> Unit) {
                     speaking = false
                     status = "Voice session paused."
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().semantics { androidx.compose.ui.semantics.contentDescription = "Stop voice recognition and speech output" }
             ) { Text("Stop voice session") }
             Text("Safety tip: use the direct SOS button if you need immediate help; voice recognition may fail or be unavailable.", style = MaterialTheme.typography.labelSmall)
         }

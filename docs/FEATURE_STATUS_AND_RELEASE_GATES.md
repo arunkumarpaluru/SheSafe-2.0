@@ -36,7 +36,8 @@ Primary bottom navigation: Home, Journey, SOS, History and Profile. Dedicated fe
 - Additional SOS false-trigger evaluation and physical-device tuning; hardware and voice triggers currently bypass the manual countdown.
 - Offline maps and cached nearby services, subject to data freshness and offline-storage review.
 - Security hardening, legacy preference migration plan, threat review and Keystore failure/recovery UX.
-- Automated instrumentation tests and physical-device/SIM validation.
+- Android emulator instrumentation is configured in CI for Voice Companion screen startup, language selector and controls; it does not simulate real microphone speech or verify speech-model availability.
+- Physical-device/SIM validation remains required for microphone capture, offline language packs, TTS voice availability, Bluetooth/audio routing, permission revocation, interruptions, SMS/call behavior and emergency-trigger tuning.
 
 ## Release verification standard
 
