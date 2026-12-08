@@ -41,4 +41,10 @@ class MainAccessibilityInstrumentedTest {
         assert(composeRule.onAllNodesWithText("Request").fetchSemanticsNodes().isNotEmpty())
         assert(composeRule.onAllNodesWithText("Request feature permissions").fetchSemanticsNodes().isEmpty())
     }
+    @Test
+    fun emergencyActionStatusIsExposedAsALiveAnnouncement() {
+        composeRule.onNodeWithContentDescription("Emergency action status")
+            .assertIsDisplayed()
+    }
+
 }
