@@ -920,12 +920,22 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                             permissionChecks.forEach { (label, permission) ->
                                 val granted = ContextCompat.checkSelfPermission(appContext, permission) == PackageManager.PERMISSION_GRANTED
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f)) {
+                                    Column(
+                                        Modifier.weight(1f).semantics(mergeDescendants = true) {
+                                            contentDescription = "$label permission"
+                                            stateDescription = if (granted) "Granted" else "Not granted"
+                                        }
+                                    ) {
                                         Text(label, color = ink)
                                         Text(if (granted) "Granted" else "Not granted", color = if (granted) Color(0xFF16833C) else Color(0xFFD34A62), style = MaterialTheme.typography.labelMedium)
                                     }
                                     if (!granted) {
-                                        TextButton(onClick = { onRequestPermission(permission) }) { Text("Request") }
+                                        TextButton(
+                                            onClick = { onRequestPermission(permission) },
+                                            modifier = Modifier.semantics {
+                                                contentDescription = "Request $label permission"
+                                            }
+                                        ) { Text("Request") }
                                     }
                                 }
                             }
