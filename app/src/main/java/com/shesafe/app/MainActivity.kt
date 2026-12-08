@@ -72,7 +72,6 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     private var volumeUpHeld = false
     private var volumeDownHeld = false
     private var volumeChordTriggered = false
-    private var volumeChordStartedAt = 0L
     private val volumeChordHandler = Handler(Looper.getMainLooper())
     private var volumeChordRunnable: Runnable? = null
     private var lastHardwareSosTrigger = 0L
@@ -84,7 +83,6 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) volumeUpHeld = true
             if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) volumeDownHeld = true
             if (volumeUpHeld && volumeDownHeld && !volumeChordTriggered && volumeChordRunnable == null) {
-                volumeChordStartedAt = System.currentTimeMillis()
                 val task = Runnable {
                     if (volumeUpHeld && volumeDownHeld && !volumeChordTriggered && !isFinishing) {
                         volumeChordTriggered = true
@@ -106,7 +104,6 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             if (!volumeUpHeld || !volumeDownHeld) {
                 volumeChordRunnable?.let(volumeChordHandler::removeCallbacks)
                 volumeChordRunnable = null
-                volumeChordStartedAt = 0L
                 volumeChordTriggered = false
             }
         }
@@ -118,7 +115,6 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         volumeChordRunnable = null
         volumeUpHeld = false
         volumeDownHeld = false
-        volumeChordStartedAt = 0L
         volumeChordTriggered = false
     }
 
