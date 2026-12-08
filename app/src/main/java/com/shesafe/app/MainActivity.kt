@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.core.content.ContextCompat
 import org.json.JSONArray
@@ -878,6 +879,10 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("Enable low-battery alerts", color = ink)
                             Switch(
+                                modifier = Modifier.semantics {
+                                    contentDescription = "Enable low-battery alerts"
+                                    stateDescription = if (lowBatteryAlertsEnabled) "On" else "Off"
+                                },
                                 checked = lowBatteryAlertsEnabled,
                                 onCheckedChange = { enabled ->
                                     val saved = runCatching { SecureStorage.preferences(appContext).edit().putBoolean("low_battery_alerts_enabled", enabled).commit() }.getOrDefault(false)
@@ -1146,7 +1151,15 @@ private fun SafeJourneyCard() {
                     Text("Offer guardian notification if check-in is missed")
                     Text("If you still have not checked in 10 minutes after the due reminder, SheSafe offers a notification with an SMS draft to your primary contact. You review and send it.", style = MaterialTheme.typography.bodySmall)
                 }
-                Switch(checked = notifyGuardian, onCheckedChange = { notifyGuardian = it }, enabled = !active)
+                Switch(
+                    modifier = Modifier.semantics {
+                        contentDescription = "Offer guardian notification if check-in is missed"
+                        stateDescription = if (notifyGuardian) "On" else "Off"
+                    },
+                    checked = notifyGuardian,
+                    onCheckedChange = { notifyGuardian = it },
+                    enabled = !active
+                )
             }
             if (!notificationsEnabled) Text("Notifications are disabled. You can still save and view the journey ETA here, but Android may not show the reminder notification.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(destination, { destination = it }, label = { Text("Destination (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
