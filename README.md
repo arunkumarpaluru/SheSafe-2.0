@@ -2,7 +2,7 @@
 
 Offline-first Android personal-safety application.
 
-**Current status:** early development build. The contact manager and carrier-SMS/primary-call workflow are being implemented. This is not an emergency-certified or emergency-ready product. Do not rely on it as your only safety measure.
+**Current status:** early development build with the core contact manager and carrier-SMS/primary-call workflow implemented. This is not an emergency-certified or emergency-ready product. Do not rely on it as your only safety measure.
 
 ## Current implemented scope
 - Android 11+ app shell with system light/dark theme.
@@ -38,7 +38,7 @@ The retry worker is durable through ordinary process restarts when WorkManager c
 
 
 ## Safe Journey reminder scope
-The current Safe Journey module schedules a local notification reminder using WorkManager and restores the still-active ETA reminder after reboot or app replacement. Recovery reschedules only the local reminder from encrypted state; it does not restart location tracking or send messages. Checking in or cancelling commits the journey as inactive before best-effort WorkManager cancellation; any late worker checks the persisted active state and ETA before notifying. Failed scheduling rolls back the complete active/destination/ETA record. It does not yet track a route or acquire continuous GPS. Optional guardian prompting is available ten minutes after the due reminder if the journey remains active; the follow-up notification opens the SMS composer for user review and send. It does not automatically send SMS or confirm guardian acknowledgement. Android notification permission and background scheduling behavior apply; force-stop or device shutdown may delay or prevent execution. This source has not yet been compiled or device-tested.
+The current Safe Journey module schedules a local notification reminder using WorkManager and restores the still-active ETA reminder after reboot or app replacement. Recovery reschedules only the local reminder from encrypted state; it does not restart location tracking or send messages. Checking in or cancelling commits the journey as inactive before best-effort WorkManager cancellation; any late worker checks the persisted active state and ETA before notifying. Failed scheduling rolls back the complete active/destination/ETA record. It does not yet track a route or acquire continuous GPS. Optional guardian prompting is available ten minutes after the due reminder if the journey remains active; the follow-up notification opens the SMS composer for user review and send. It does not automatically send SMS or confirm guardian acknowledgement. Android notification permission and background scheduling behavior apply; force-stop or device shutdown may delay or prevent execution. This module is covered by the repository's Android CI build; reminder timing, reboot recovery and notification behavior still require physical-device testing.
 
 
 ## Medical ID privacy status
@@ -54,7 +54,7 @@ GitHub Actions workflow `.github/workflows/android-build.yml` runs unit tests, A
 
 ## Roadmap and validation boundary
 
-Planned work is being delivered in feature-group commits rather than one change per small task. Remaining candidate areas include optional guardian escalation, missed-journey escalation, foreground/background monitoring within Android limits, reboot recovery, periodic location updates, discreet SOS UI, additional accessibility/localization, offline speech/AI packs, privacy/retention controls, and broader device QA. These are not implemented by this roadmap note. Features that initiate messages/calls, collect location, record evidence, or monitor in the background require explicit user controls, permission review, failure-state handling, and physical-device testing before being described as operational.
+Planned work is being delivered in feature-group commits rather than one change per small task. Remaining candidate areas include missed-journey escalation beyond the existing user-reviewed guardian SMS prompt, foreground/background monitoring within Android limits, periodic location updates, discreet SOS UI, further accessibility and localization, offline speech/AI packs, and broader physical-device QA. The optional guardian prompt, reboot recovery for the local Safe Journey reminder, configurable emergency-history retention, and initial screen-reader labels are already implemented; they are not future roadmap items. Features that initiate messages/calls, collect location, record evidence, or monitor in the background require explicit user controls, permission review, failure-state handling, and physical-device testing before being described as operational.
 
 
 ## Emergency history retention
