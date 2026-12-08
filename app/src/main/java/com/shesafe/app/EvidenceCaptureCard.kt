@@ -29,8 +29,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -53,7 +51,6 @@ fun EvidenceCaptureCard() {
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(Unit) {
         EvidenceVault.cleanupTemporaryFiles(context)
-        EvidenceVault.applyRetention(context, retentionLimit)
         items = EvidenceVault.list(context)
     }
     val latestAudioPlayer by rememberUpdatedState(audioPlayer)
