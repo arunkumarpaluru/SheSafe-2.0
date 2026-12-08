@@ -3,6 +3,8 @@ package com.shesafe.app
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +17,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -24,13 +27,15 @@ import java.text.DateFormat
 import java.util.Date
 
 @Composable
-fun LiveLocationSessionCard() {
+fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
     val context = LocalContext.current
     val prefs = remember { SecureStorage.preferences(context) }
     var active by remember { mutableStateOf(prefs.getBoolean("location_session_active", false)) }
     var lastFix by remember { mutableLongStateOf(prefs.getLong("location_session_last_fix", 0L)) }
     var pointCount by remember { mutableIntStateOf(runCatching { org.json.JSONArray(prefs.getString("location_session_points", "[]")).length() }.getOrDefault(0)) }
     var status by remember { mutableStateOf<String?>(null) }
+    var selectedPhone by remember { mutableStateOf(contacts.firstOrNull { it.primary }?.phone ?: contacts.firstOrNull()?.phone.orEmpty()) }
+    var retention by remember { mutableIntStateOf(prefs.getInt("location_session_retention", 500).coerceIn(10, 500)) }
 
     fun refresh() {
         active = prefs.getBoolean("location_session_active", false)
@@ -98,7 +103,64 @@ fun LiveLocationSessionCard() {
                 ) { Text("Stop session") }
                 OutlinedButton(onClick = { refresh(); status = "Session status refreshed." }) { Text("Refresh") }
             }
-            Text("Stored points: $pointCount (maximum 500)", style = MaterialTheme.typography.bodySmall)
+            Text("Stored points: $pointCount (maximum $retention)", style = MaterialTheme.typography.bodySmall)
+            Text("Location history retention", style = MaterialTheme.typography.labelLarge)
+            androidx.compose.material3.Slider(
+                value = retention.toFloat(),
+                onValueChange = { retention = it.toInt().coerceIn(10, 500) },
+                valueRange = 10f..500f,
+                onValueChangeFinished = {
+                    prefs.edit().putInt("location_session_retention", retention).commit()
+                    val points = runCatching { org.json.JSONArray(prefs.getString("location_session_points", "[]")) }.getOrDefault(org.json.JSONArray())
+                    while (points.length() > retention) points.remove(0)
+                    prefs.edit().putString("location_session_points", points.toString()).commit()
+                    refresh()
+                }
+            )
+            Text("Keep the most recent $retention location points.", style = MaterialTheme.typography.bodySmall)
+            if (contacts.isNotEmpty()) {
+                Text("Share a location snapshot", style = MaterialTheme.typography.titleMedium)
+                Text("Choose a saved emergency contact. SheSafe opens your SMS app with a map link for review; you must press Send.", style = MaterialTheme.typography.bodySmall)
+                contacts.forEach { contact ->
+                    OutlinedButton(onClick = { selectedPhone = contact.phone }, modifier = Modifier.fillMaxWidth()) {
+                        Text((if (selectedPhone == contact.phone) "✓ " else "") + contact.name + " (" + contact.phone + ")")
+                    }
+                }
+                Button(
+                    onClick = {
+                        val points = runCatching { org.json.JSONArray(prefs.getString("location_session_points", "[]")) }.getOrDefault(org.json.JSONArray())
+                        val latest = points.optJSONObject(points.length() - 1)
+                        if (latest == null) status = "No saved location point is available to share."
+                        else {
+                            val lat = latest.optDouble("latitude", Double.NaN)
+                            val lon = latest.optDouble("longitude", Double.NaN)
+                            val captured = latest.optLong("capturedAt", 0L)
+                            if (!lat.isFinite() || !lon.isFinite() || lat !in -90.0..90.0 || lon !in -180.0..180.0 || captured <= 0L) {
+                                status = "The latest location point is invalid and was not shared."
+                            } else {
+                                val mapUrl = "https://maps.google.com/?q=$lat,$lon"
+                                val body = "My SheSafe location snapshot (captured " + DateFormat.getDateTimeInstance().format(Date(captured)) + "): " + mapUrl + "\nThis is a point-in-time location, not continuous tracking."
+                                val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(selectedPhone))).putExtra("sms_body", body)
+                                runCatching { context.startActivity(intent); status = "SMS composer opened. Review the recipient and location, then press Send." }
+                                    .onFailure { status = "Could not open an SMS composer: " + (it.message ?: "unknown error") }
+                            }
+                        }
+                    },
+                    enabled = selectedPhone.isNotBlank() && pointCount > 0,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Review location SMS") }
+            } else Text("Add an emergency contact to enable reviewed location sharing.", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(
+                onClick = {
+                    LocationSharingService.stop(context)
+                    prefs.edit().remove("location_session_points").remove("location_session_last_fix").putBoolean("location_session_active", false).commit()
+                    active = false
+                    lastFix = 0L
+                    pointCount = 0
+                    status = "Stored location history deleted from SheSafe."
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Stop and delete location history") }
             if (lastFix > 0L) {
                 Text(
                     "Last location fix: " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(lastFix)),
@@ -107,7 +169,7 @@ fun LiveLocationSessionCard() {
             }
             status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             Text(
-                "Privacy limitation: this is a local location session, not external live sharing. No coordinates are sent to guardians, contacts or a server. Stop the session when finished; clearing app data removes this history.",
+                "Sharing is manual and point-in-time only. No coordinates are uploaded and there is no automatic background transmission. Review the SMS recipient and message before sending.",
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
             )
