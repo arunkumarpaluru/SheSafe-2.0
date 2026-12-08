@@ -20,6 +20,10 @@ object EmergencyPinSecurity {
     fun validate(pin: CharArray): Boolean =
         pin.size in MIN_PIN_LENGTH..MAX_PIN_LENGTH && pin.all { it in '0'..'9' }
 
+    /** Fail closed if secure preferences cannot be read; SOS remains a separate gate action. */
+    fun shouldUnlockWithoutPin(secureStorageAvailable: Boolean, pinConfigured: Boolean): Boolean =
+        secureStorageAvailable && !pinConfigured
+
     fun createVerifier(pin: CharArray, salt: ByteArray = randomSalt()): PinVerifier {
         require(validate(pin)) { "PIN must contain 6–12 digits." }
         require(salt.size >= 16) { "Salt must contain at least 128 bits." }
