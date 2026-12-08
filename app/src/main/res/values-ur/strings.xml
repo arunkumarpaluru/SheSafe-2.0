@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SHE SAFE 2.0</string>
+    <string name="sos_sms_body">شی سیف ہنگامی اطلاع
+واقعہ: %1$s
+وقت: %2$s
+%3$s
+براہِ کرم مجھ سے رابطہ کریں اور مدد کا انتظام کریں۔</string>
+</resources>
