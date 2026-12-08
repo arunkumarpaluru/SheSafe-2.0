@@ -73,14 +73,12 @@ fun GuardianAcknowledgementCard(eventId: String) {
                 onClick = {
                     val event = findEvent()
                     val allowedPhones = event?.optJSONArray("contacts") ?: JSONArray()
-                    val normalized = phone.filter { it.isDigit() || it == '+' }
-                    val isRecipient = (0 until allowedPhones.length()).any { index ->
-                        allowedPhones.optString(index).filter { it.isDigit() || it == '+' } == normalized
-                    }
+                    val normalized = GuardianAcknowledgementPolicy.normalizePhone(phone)
+                    val savedPhones = (0 until allowedPhones.length()).map { allowedPhones.optString(it) }
                     when {
                         event == null -> status = "This event is no longer in local history."
-                        !isRecipient -> status = "Enter a phone number saved for this SOS event."
-                        reply.isBlank() -> status = "Enter the guardian's reply before recording it."
+                        !GuardianAcknowledgementPolicy.isEventRecipient(phone, savedPhones) -> status = "Enter a phone number saved for this SOS event."
+                        !GuardianAcknowledgementPolicy.isValidReply(phone, reply, savedPhones) -> status = "Enter a reply of 1–500 characters before recording it."
                         else -> {
                             event.put(
                                 "guardianAcknowledgement",
