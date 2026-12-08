@@ -1,0 +1,50 @@
+package com.shesafe.app
+
+import android.content.Context
+import android.location.Location
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.json.JSONArray
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class LocationSessionStorageInstrumentedTest {
+    private val context: Context
+        get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    private fun location(): Location = Location("test").apply {
+        latitude = 14.4426
+        longitude = 79.9865
+        time = 1_800_000_000_000L
+        accuracy = 12f
+    }
+
+    @Test
+    fun callbackCannotRecreateLocationHistoryAfterClear() {
+        val prefs = SecureStorage.preferences(context)
+        assertTrue(LocationSessionStorage.clear(context))
+        prefs.edit().putBoolean("location_session_active", true).commit()
+
+        assertTrue(LocationSessionStorage.appendIfActive(context, location()))
+        assertEquals(1, JSONArray(prefs.getString("location_session_points", "[]")).length())
+
+        assertTrue(LocationSessionStorage.clear(context))
+        assertFalse(LocationSessionStorage.appendIfActive(context, location()))
+        assertFalse(prefs.getBoolean("location_session_active", false))
+        assertFalse(prefs.contains("location_session_points"))
+        assertFalse(prefs.contains("location_session_last_fix"))
+    }
+
+    @Test
+    fun inactiveSessionRejectsLocationCallback() {
+        val prefs = SecureStorage.preferences(context)
+        LocationSessionStorage.clear(context)
+
+        assertFalse(LocationSessionStorage.appendIfActive(context, location()))
+        assertFalse(prefs.contains("location_session_points"))
+    }
+}
