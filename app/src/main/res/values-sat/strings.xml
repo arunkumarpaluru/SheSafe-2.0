@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SHE SAFE 2.0</string>
+    <string name="sos_sms_body">SHE SAFE आपातकालीन खबर
+घटना: %1$s
+ओकतो: %2$s
+%3$s
+दायाकाते आं सोंगे संपर्क मे आरो मदद रेयाक् बेबस्था मे।</string>
+</resources>
