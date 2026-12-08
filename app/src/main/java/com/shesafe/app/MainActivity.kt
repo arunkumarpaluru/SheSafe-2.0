@@ -586,6 +586,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     var phone by remember { mutableStateOf("") }
     var contactError by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf(SafetyResultStore.lastResult) }
+    val appContext = androidx.compose.ui.platform.LocalContext.current
     var confirm by remember { mutableStateOf(false) }
     var countdownSeconds by remember { mutableIntStateOf(runCatching { SecureStorage.preferences(appContext).getInt("sos_countdown_seconds", 0) }.getOrDefault(0)) }
     var countdownInput by remember { mutableStateOf(countdownSeconds.toString()) }
@@ -597,7 +598,6 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     var historyExpanded by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableIntStateOf(0) }
     val history = SafetyHistoryStore.events
-    val appContext = androidx.compose.ui.platform.LocalContext.current
     fun persist(list: List<EmergencyContact>) { contacts = list; save(list) }
 
     val pageBg = Color(0xFFFFF5F8)
