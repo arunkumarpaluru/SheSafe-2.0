@@ -103,20 +103,14 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
     private var pendingHelp: (() -> Unit)? = null
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
-        val smsGranted = grants[Manifest.permission.SEND_SMS] == true || ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
-        val callGranted = grants[Manifest.permission.CALL_PHONE] == true || ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
         permissionRevision++
         // Clear the one-shot action before invoking it so exceptions cannot leave SOS locked.
         val helpAfterPermissionRequest = pendingHelp
         pendingHelp = null
         helpAfterPermissionRequest?.invoke()
-        val deniedPermissions = EmergencyPermissionPolicy.deniedCriticalPermissions(
-            requestedPermissions = grants.keys,
-            smsGranted = smsGranted,
-            callGranted = callGranted,
-            smsPermission = Manifest.permission.SEND_SMS,
-            callPermission = Manifest.permission.CALL_PHONE
-        )
+        val deniedPermissions = grants.keys.filter { permission ->
+            ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED
+        }
         val permanentDenialLabels = mutableListOf<String>()
         deniedPermissions.forEach { deniedPermission ->
             val label = when (deniedPermission) {
