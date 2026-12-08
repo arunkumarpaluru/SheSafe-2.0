@@ -120,6 +120,26 @@ object EvidenceVault {
         return candidate.parentFile == safeParent && candidate.name.endsWith(".enc") && candidate.delete()
     }
 
+    /** Deletes every encrypted evidence file and its dedicated Keystore key. */
+    @Synchronized
+    fun clearAll(context: Context): Boolean {
+        val folder = directory(context)
+        val files = folder.listFiles() ?: return false
+        var deleted = true
+        files.filter { it.isFile }.forEach { file ->
+            if (!file.delete()) deleted = false
+        }
+        if (!deleted) return false
+        return try {
+            val store = KeyStore.getInstance(STORE).apply { load(null) }
+            if (store.containsAlias(KEY_ALIAS)) store.deleteEntry(KEY_ALIAS)
+            folder.delete()
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun directory(context: Context): File =
         File(context.noBackupFilesDir, "evidence_vault").apply { mkdirs() }
 
