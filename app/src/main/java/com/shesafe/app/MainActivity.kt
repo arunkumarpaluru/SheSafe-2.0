@@ -69,26 +69,57 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     private var shakeTimes = ArrayDeque<Long>()
     private var lastShakePeak = 0L
     private var lastShakeTrigger = 0L
-    private val volumeDownPresses = ArrayDeque<Long>()
-    private var lastVolumeTrigger = 0L
+    private var volumeUpHeld = false
+    private var volumeDownHeld = false
+    private var volumeChordTriggered = false
+    private var volumeChordStartedAt = 0L
+    private val volumeChordHandler = Handler(Looper.getMainLooper())
+    private var volumeChordRunnable: Runnable? = null
     private var lastHardwareSosTrigger = 0L
     private var lastHelpRequest = 0L
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && event?.repeatCount == 0) {
-            val now = System.currentTimeMillis()
-            while (volumeDownPresses.isNotEmpty() && now - volumeDownPresses.first() > 4000L) {
-                volumeDownPresses.removeFirst()
+        if (event?.repeatCount == 0 &&
+            (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) volumeUpHeld = true
+            if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) volumeDownHeld = true
+            if (volumeUpHeld && volumeDownHeld && !volumeChordTriggered && volumeChordRunnable == null) {
+                volumeChordStartedAt = System.currentTimeMillis()
+                val task = Runnable {
+                    if (volumeUpHeld && volumeDownHeld && !volumeChordTriggered && !isFinishing) {
+                        volumeChordTriggered = true
+                        triggerHardwareSos(System.currentTimeMillis(), "Volume Up + Down SOS trigger activated.")
+                    }
+                    volumeChordRunnable = null
+                }
+                volumeChordRunnable = task
+                volumeChordHandler.postDelayed(task, 5_000L)
             }
-            volumeDownPresses.addLast(now)
-            if (volumeDownPresses.size >= 5 && now - lastVolumeTrigger > 20000L) {
-                lastVolumeTrigger = now
-                volumeDownPresses.clear()
-                triggerHardwareSos(now, "Volume SOS trigger activated.")
-            }
-            return super.onKeyDown(keyCode, event)
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
+            if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) volumeUpHeld = false
+            if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) volumeDownHeld = false
+            if (!volumeUpHeld || !volumeDownHeld) {
+                volumeChordRunnable?.let(volumeChordHandler::removeCallbacks)
+                volumeChordRunnable = null
+                volumeChordStartedAt = 0L
+                volumeChordTriggered = false
+            }
+        }
+        return super.onKeyUp(keyCode, event)
+    }
+
+    private fun cancelVolumeChord() {
+        volumeChordRunnable?.let(volumeChordHandler::removeCallbacks)
+        volumeChordRunnable = null
+        volumeUpHeld = false
+        volumeDownHeld = false
+        volumeChordStartedAt = 0L
+        volumeChordTriggered = false
     }
 
 
@@ -112,6 +143,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     }
 
     override fun onPause() {
+        cancelVolumeChord()
         sensorManager?.unregisterListener(this)
         super.onPause()
     }
