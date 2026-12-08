@@ -12,7 +12,9 @@ object VoiceCompanionPolicy {
 
     fun isEmergencyPhrase(input: String): Boolean {
         val text = normalize(input)
-        return text == "help" || text.contains("help me") || Regex("\\bemergency\\b").containsMatchIn(text)
+        val helpPhrase = Regex("(?<![\\p{L}\\p{N}])help(\\s+me)?(?![\\p{L}\\p{N}])")
+        val emergencyWord = Regex("(?<![\\p{L}\\p{N}])emergency(?![\\p{L}\\p{N}])")
+        return helpPhrase.containsMatchIn(text) || emergencyWord.containsMatchIn(text)
     }
 
     fun responseFor(input: String): String {

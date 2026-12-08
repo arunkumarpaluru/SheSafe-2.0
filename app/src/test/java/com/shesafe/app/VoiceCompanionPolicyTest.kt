@@ -14,6 +14,11 @@ class VoiceCompanionPolicyTest {
             .forEach { assertEquals("Expected emergency phrase: $it", true, VoiceCompanionPolicy.isEmergencyPhrase(it)) }
     }
 
+    @Test fun requiresHelpAndEmergencyAsCompleteWords() {
+        listOf("unhelp me", "helpme", "emergencying", "nonemergency")
+            .forEach { assertEquals("Unexpected emergency phrase: $it", false, VoiceCompanionPolicy.isEmergencyPhrase(it)) }
+    }
+
     @Test fun doesNotMatchEmergencyWordsInsideUnrelatedWords() {
         listOf("helpful", "helpfulness", "emergencies", "I am safe at home")
             .forEach { assertEquals("Unexpected emergency phrase: $it", false, VoiceCompanionPolicy.isEmergencyPhrase(it)) }
