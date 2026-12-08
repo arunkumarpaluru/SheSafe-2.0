@@ -1,7 +1,38 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#E91E63" android:pathData="M54,5 L91,20 L88,57 C85,79 69,94 54,102 C39,94 23,79 20,57 L17,20 Z"/>
-    <path android:fillColor="#FFFFFF" android:pathData="M57,24 C45,24 36,34 36,47 C36,54 39,60 44,64 C39,69 34,76 32,84 L43,84 C46,75 53,70 62,69 C73,67 81,58 81,46 C81,34 71,24 57,24 Z M58,32 C66,32 73,38 73,47 C73,56 66,62 57,62 C49,62 43,56 43,47 C43,39 50,32 58,32 Z"/>
-    <path android:fillColor="#FFFFFF" android:pathData="M57,70 C69,70 79,77 82,88 L69,88 C67,82 62,79 55,79 C50,79 46,82 43,88 L30,88 C34,77 44,70 57,70 Z"/>
-    <path android:fillColor="#F8BBD0" android:pathData="M82,67 C75,67 70,72 70,79 C70,86 82,97 82,97 C82,97 94,86 94,79 C94,72 89,67 82,67 Z"/>
-    <path android:fillColor="#C2185B" android:pathData="M82,74 A5,5 0,1 0,82 84 A5,5 0,1 0,82 74"/>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Gold shield silhouette -->
+    <path
+        android:fillColor="#D99000"
+        android:pathData="M54,4 L97,20 L94,58 C91,81 73,98 54,105 C35,98 17,81 14,58 L11,20 Z"/>
+    <path
+        android:fillColor="#FFF4D6"
+        android:pathData="M54,10 L91,24 L88,57 C85,77 70,92 54,99 C38,92 23,77 20,57 L17,24 Z"/>
+    <!-- Pink shield field -->
+    <path
+        android:fillColor="#E91E63"
+        android:pathData="M54,15 L85,27 L82,56 C80,73 67,86 54,93 C41,86 28,73 26,56 L23,27 Z"/>
+    <path
+        android:fillColor="#FCE4EC"
+        android:pathData="M54,21 L80,31 L77,55 C75,69 65,80 54,86 C43,80 33,69 31,55 L28,31 Z"/>
+    <!-- Four women, simplified for legibility at launcher-icon size -->
+    <path android:fillColor="#F5B27A" android:pathData="M34,39 A6,6 0,1 0,34 27 A6,6 0,1 0,34 39"/>
+    <path android:fillColor="#5D3028" android:pathData="M27,34 C27,25 32,22 38,25 C42,28 42,34 40,37 C39,30 34,28 28,31 Z"/>
+    <path android:fillColor="#FFF8F0" android:pathData="M24,58 C24,48 28,42 34,42 C41,42 45,48 45,58 L45,65 L24,65 Z"/>
+    <path android:fillColor="#F5B27A" android:pathData="M51,40 A7,7 0,1 0,51 26 A7,7 0,1 0,51 40"/>
+    <path android:fillColor="#4A2925" android:pathData="M43,34 C43,24 49,21 55,24 C60,27 60,34 58,38 C56,29 50,28 44,32 Z"/>
+    <path android:fillColor="#F06292" android:pathData="M40,63 C40,51 44,44 51,44 C59,44 63,51 63,63 L63,72 L40,72 Z"/>
+    <path android:fillColor="#F5B27A" android:pathData="M74,39 A6,6 0,1 0,74 27 A6,6 0,1 0,74 39"/>
+    <path android:fillColor="#5D3028" android:pathData="M67,34 C67,25 72,22 78,25 C82,28 82,34 80,38 C78,30 73,28 68,32 Z"/>
+    <path android:fillColor="#DCC8F4" android:pathData="M64,59 C64,48 68,42 74,42 C81,42 85,48 85,59 L85,66 L64,66 Z"/>
+    <path android:fillColor="#F5B27A" android:pathData="M54,32 A5,5 0,1 0,54 22 A5,5 0,1 0,54 32"/>
+    <path android:fillColor="#6A3B30" android:pathData="M48,27 C49,19 55,17 60,21 C63,24 62,29 61,31 C59,24 54,23 49,26 Z"/>
+    <path android:fillColor="#FFC928" android:pathData="M49,46 C49,38 51,35 55,35 C60,35 62,40 62,48 L62,55 L49,55 Z"/>
+    <!-- Book details -->
+    <path android:fillColor="#2F6FAE" android:pathData="M43,59 L59,59 L59,76 L43,76 Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M45,61 L57,61 L57,62 L45,62 Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M29,52 L39,52 L39,63 L29,63 Z"/>
+    <path android:fillColor="#8E24AA" android:pathData="M68,53 L80,53 L80,65 L68,65 Z"/>
 </vector>
