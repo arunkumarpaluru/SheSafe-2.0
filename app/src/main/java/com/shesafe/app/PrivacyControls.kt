@@ -23,6 +23,7 @@ object PrivacyControls {
                 .remove("journey_active")
                 .remove("journey_destination")
                 .remove("journey_eta")
+                .remove("sos_countdown_seconds")
                 .commit()
         } catch (_: Exception) { false }
         if (!encryptedDeleted) return false
