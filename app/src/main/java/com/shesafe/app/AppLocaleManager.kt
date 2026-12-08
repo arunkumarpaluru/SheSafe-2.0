@@ -16,6 +16,22 @@ object AppLocaleManager {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, safeTag).apply()
     }
 
+    fun secondaryLanguage(context: Context): String =
+        AppLanguagePolicy.resolve(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("secondary_language", ""))
+
+    fun setSecondaryLanguage(context: Context, tag: String) {
+        val safeTag = if (tag.isBlank()) "" else AppLanguagePolicy.resolve(tag)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("secondary_language", safeTag).apply()
+    }
+
+    fun contextForLanguage(base: Context, tag: String): Context {
+        val locale = Locale.forLanguageTag(tag)
+        val configuration = Configuration(base.resources.configuration)
+        configuration.setLocale(locale)
+        configuration.setLayoutDirection(locale)
+        return base.createConfigurationContext(configuration)
+    }
+
     fun wrap(base: Context): Context {
         val tag = selectedLanguage(base)
         if (tag == AppLanguagePolicy.SYSTEM) return base
