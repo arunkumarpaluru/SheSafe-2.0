@@ -76,9 +76,11 @@ fun EvidenceCaptureCard() {
             status = "Microphone permission is required before recording."
             return
         }
+        var pendingRecorder: MediaRecorder? = null
         try {
             val file = File(context.cacheDir, "evidence_audio_${System.currentTimeMillis()}.m4a")
             val newRecorder = MediaRecorder()
+            pendingRecorder = newRecorder
             newRecorder.setAudioSource(MediaRecorder.AudioSource.MIC)
             newRecorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             newRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
@@ -87,9 +89,11 @@ fun EvidenceCaptureCard() {
             newRecorder.start()
             temporaryAudio = file
             recorder = newRecorder
+            pendingRecorder = null
             recording = true
             status = "Recording audio. Keep this screen visible; tap Stop to encrypt and save."
         } catch (_: Exception) {
+            runCatching { pendingRecorder?.release() }
             temporaryAudio?.delete()
             temporaryAudio = null
             recording = false
@@ -101,7 +105,7 @@ fun EvidenceCaptureCard() {
         if (granted) startAudioCapture() else status = "Microphone permission denied. Audio recording remains off."
     }
 
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycleOwner, recording) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP && recording) {
                 stopAudioCapture(save = true)
@@ -137,7 +141,7 @@ fun EvidenceCaptureCard() {
         ) {
             Text("Evidence capture", style = MaterialTheme.typography.titleLarge)
             Text(
-                "Capture a photo only when you choose to. Photos are encrypted with an Android Keystore key and stored in this app's private, non-backed-up storage. Nothing is uploaded or sent to contacts.",
+                "Capture photos or audio only when you choose to. Both are encrypted with an Android Keystore key and stored in this app's private, non-backed-up storage. Nothing is uploaded or sent to contacts.",
                 style = MaterialTheme.typography.bodySmall
             )
             Button(onClick = { capture.launch(null) }, modifier = Modifier.fillMaxWidth()) {
@@ -186,7 +190,7 @@ fun EvidenceCaptureCard() {
                     OutlinedButton(onClick = {
                         if (EvidenceVault.delete(context, item.file)) {
                             items = EvidenceVault.list(context)
-                            if (items.none { it.file == item.file }) status = "Evidence photo deleted."
+                            if (items.none { it.file == item.file }) status = "Evidence item deleted."
                         } else status = "Could not delete this evidence photo."
                     }) { Text("Delete") }
                 }
