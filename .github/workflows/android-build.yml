@@ -71,10 +71,4 @@ jobs:
           heap-size: 512M
           script: |
             adb logcat -c
-            if ! gradle --no-daemon connectedDebugAndroidTest; then
-              echo "===== Android instrumentation failure diagnostics ====="
-              adb devices -l || true
-              adb shell dumpsys activity processes || true
-              adb logcat -d -v threadtime | grep -E -i 'FATAL EXCEPTION|AndroidRuntime|Process:|Instrumentation|am_crash|am_anr|lowmemorykiller|lmkd|SIGABRT|SIGSEGV|TestRunner|Process .* has died' | tail -n 300 || true
-              exit 1
-            fi
+            gradle --no-daemon connectedDebugAndroidTest || { echo "===== Android instrumentation failure diagnostics ====="; adb devices -l || true; adb shell dumpsys activity processes || true; adb logcat -d -v threadtime | grep -E -i 'FATAL EXCEPTION|AndroidRuntime|Process:|Instrumentation|am_crash|am_anr|lowmemorykiller|lmkd|SIGABRT|SIGSEGV|TestRunner|Process .* has died' | tail -n 300 || true; exit 1; }
