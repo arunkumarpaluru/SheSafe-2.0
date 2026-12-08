@@ -25,6 +25,7 @@ object PrivacyControls {
                 .remove("journey_eta")
                 .remove("journey_guardian_prompt_enabled")
                 .remove("sos_countdown_seconds")
+                .remove("low_battery_alerts_enabled")
                 .commit()
         } catch (_: Exception) { false }
         if (!encryptedDeleted) return false
@@ -48,6 +49,7 @@ object PrivacyControls {
             val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.cancel(4202)
             manager.cancel(4204)
+            manager.cancel(4301)
         } catch (_: Exception) { }
         return legacyDeleted
     }
