@@ -3,6 +3,7 @@ package com.shesafe.app
 import android.app.NotificationManager
 import android.content.Context
 import androidx.work.WorkManager
+import android.content.Intent
 
 /**
  * Explicit local-data deletion controls. Encrypted and dedicated legacy stores are
@@ -27,9 +28,23 @@ object PrivacyControls {
                 .remove("sos_countdown_seconds")
                 .remove("low_battery_alerts_enabled")
                 .remove("history_retention_limit")
+                .remove("location_session_points")
+                .remove("location_session_active")
+                .remove("location_session_last_fix")
+                .remove("location_session_retention")
                 .commit()
         } catch (_: Exception) { false }
         if (!encryptedDeleted) return false
+
+        // Stop any active location collection before clearing its retained points.
+        try {
+            appContext.startService(
+                Intent(appContext, LocationSharingService::class.java)
+                    .setAction(LocationSharingService.ACTION_STOP)
+            )
+        } catch (_: Exception) { }
+
+        val evidenceDeleted = try { EvidenceVault.clearAll(appContext) } catch (_: Exception) { false }
 
         // These files were used by older Medical ID and Safe Journey implementations.
         // They are dedicated feature stores, so clearing them cannot erase unrelated settings.
@@ -52,6 +67,6 @@ object PrivacyControls {
             manager.cancel(4204)
             manager.cancel(4301)
         } catch (_: Exception) { }
-        return legacyDeleted
+        return legacyDeleted && evidenceDeleted
     }
 }
