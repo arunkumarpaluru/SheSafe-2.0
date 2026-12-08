@@ -53,7 +53,7 @@ This plan tracks the eight incomplete workstreams. A workstream is not complete 
 - Verify focus order, touch target size, text scaling, contrast, dialog announcements, and dynamic status announcements.
 - Do not rely on color, iconography, or position alone to communicate state.
 - Acceptance: Compose accessibility tests plus TalkBack walkthroughs at default and enlarged font/display sizes.
-- Current branch work: added descriptive labels for evidence capture/playback/delete actions, retention selection state, SOS, trusted-contact controls, permission controls and navigation. Full focus-order, touch-target, text-scaling, contrast and TalkBack audit remains.
+- Current branch work: added descriptive labels for evidence capture/playback/delete actions, retention selection state, SOS, trusted-contact controls, permission controls and navigation. Latest changes add per-device labels to wearable Connect actions, per-resource labels to offline directory Call/Map/Delete actions, and polite live-region announcements for BLE and guardian-response status. Full focus-order, touch-target, text-scaling, contrast and TalkBack audit remains.
 
 ## 8. Automated UI and physical-device validation
 - Keep deterministic policy/unit tests in CI and execute Compose instrumentation tests on a stable Android emulator.
