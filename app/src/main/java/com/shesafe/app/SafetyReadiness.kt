@@ -79,7 +79,7 @@ object SafetyReadiness {
             ReadinessItem("Cellular readiness", cellularStatus.label, cellularStatus.detail),
             ReadinessItem("Calling hardware", if (callingHardware) "Available" else "Unavailable", if (callingHardware) "Device advertises telephony calling support" else "No telephony calling feature detected; emergency calls may not work"),
             ReadinessItem("Shake trigger", if (accelerometer) "Available" else "Unavailable", if (accelerometer) "Accelerometer detected; shake trigger is active only while the app is foregrounded" else "No accelerometer detected; shake SOS is unavailable"),
-            ReadinessItem("Microphone", if (microphone) "Granted" else "Not granted", if (microphone) "Voice companion can request microphone access while in use" else "Grant only if you plan to use voice features"),
+            ReadinessItem("Audio evidence", if (microphone) "Granted" else "Not granted", if (microphone) "Microphone permission is available for user-started audio evidence capture" else "Grant only if you plan to record audio evidence"),
             ReadinessItem("Camera", if (camera) "Granted" else "Not granted", if (camera) "Camera permission granted for optional safety tools" else "Grant only if you plan to use camera features"),
             ReadinessItem("Notifications", if (notifications) "Granted" else "Action needed", if (notifications) "Journey reminders can post notifications" else "Allow notifications for journey check-in reminders"),
             ReadinessItem("Battery saver", powerStatus.label, powerStatus.detail),
