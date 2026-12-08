@@ -111,11 +111,29 @@ class LocationSharingService : Service(), LocationListener {
     override fun onProviderEnabled(provider: String) = Unit
 
     override fun onProviderDisabled(provider: String) {
-        if (provider == LocationManager.GPS_PROVIDER &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-            runCatching {
-                locationManager?.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 30_000L, 25f, this)
+        if (!active) return
+        runCatching {
+            val manager = locationManager ?: error("Location service is unavailable")
+            val hasFine = ContextCompat.checkSelfPermission(
+                this, Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+            val hasCoarse = ContextCompat.checkSelfPermission(
+                this, Manifest.permission.ACCESS_COARSE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+            val nextProvider = LocationProviderPolicy.select(
+                hasFinePermission = hasFine,
+                gpsEnabled = manager.isProviderEnabled(LocationManager.GPS_PROVIDER),
+                hasCoarsePermission = hasCoarse,
+                networkEnabled = manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+            ) ?: error("No permitted location provider is currently available")
+            manager.removeUpdates(this)
+            val providerName = when (nextProvider) {
+                LocationProviderPolicy.Provider.GPS -> LocationManager.GPS_PROVIDER
+                LocationProviderPolicy.Provider.NETWORK -> LocationManager.NETWORK_PROVIDER
             }
+            manager.requestLocationUpdates(providerName, 30_000L, 25f, this)
+        }.onFailure {
+            stopSession()
         }
     }
 
