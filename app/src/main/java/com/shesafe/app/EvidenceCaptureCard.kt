@@ -45,9 +45,11 @@ fun EvidenceCaptureCard() {
     var audioPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
     var activeAudioFile by remember { mutableStateOf<File?>(null) }
     var audioLoading by remember { mutableStateOf(false) }
+    var retentionLimit by remember { mutableIntStateOf(EvidenceVault.retentionLimit(context)) }
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(Unit) {
         EvidenceVault.cleanupTemporaryFiles(context)
+        EvidenceVault.applyRetention(context, retentionLimit)
         items = EvidenceVault.list(context)
     }
     val latestAudioPlayer by rememberUpdatedState(audioPlayer)
@@ -133,6 +135,7 @@ fun EvidenceCaptureCard() {
                         "Could not encrypt or save audio. The temporary recording was discarded."
                     }
                     bytes.fill(0)
+                    EvidenceVault.applyRetention(context, retentionLimit)
                     items = EvidenceVault.list(context)
                 }
             } catch (_: Exception) {
@@ -204,6 +207,7 @@ fun EvidenceCaptureCard() {
             status = "No photo was captured."
         } else if (EvidenceVault.savePhoto(context, bitmap)) {
             preview = bitmap
+            EvidenceVault.applyRetention(context, retentionLimit)
             items = EvidenceVault.list(context)
             status = "Photo encrypted and saved privately on this device."
         } else {
@@ -250,7 +254,23 @@ fun EvidenceCaptureCard() {
                 Text("● RECORDING — microphone active", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleSmall)
             }
             status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            Text("Saved evidence: ${items.size}", style = MaterialTheme.typography.titleMedium)
+            Text("Evidence retention", style = MaterialTheme.typography.titleMedium)
+            Text("Keep the newest encrypted items. Older items are deleted when the limit is applied.", style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(10, 25, 50, 100).forEach { limit ->
+                    OutlinedButton(
+                        onClick = {
+                            if (EvidenceVault.setRetentionLimit(context, limit)) {
+                                retentionLimit = limit
+                                items = EvidenceVault.list(context)
+                                status = "Evidence retention set to the newest $limit items."
+                            } else status = "Could not apply evidence retention. Some older files may remain."
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("$limit", maxLines = 1) }
+                }
+            }
+            Text("Saved evidence: ${items.size} / $retentionLimit", style = MaterialTheme.typography.titleMedium)
             items.forEach { item ->
                 val isAudio = item.file.name.startsWith("evidence_audio_")
                 Row(
