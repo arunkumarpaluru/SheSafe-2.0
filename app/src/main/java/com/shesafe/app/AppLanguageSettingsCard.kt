@@ -23,38 +23,56 @@ import androidx.compose.ui.unit.dp
 fun AppLanguageSettingsCard() {
     val context = LocalContext.current
     var selected by remember { mutableStateOf(AppLocaleManager.selectedLanguage(context)) }
-    var expanded by remember { mutableStateOf(false) }
+    var secondary by remember { mutableStateOf(AppLocaleManager.secondaryLanguage(context)) }
+    var primaryExpanded by remember { mutableStateOf(false) }
+    var secondaryExpanded by remember { mutableStateOf(false) }
     val current = AppLanguagePolicy.languages.firstOrNull { it.tag == selected }
+    val second = AppLanguagePolicy.languages.firstOrNull { it.tag == secondary }
+
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("App language", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
-            Text("Choose English or any of the 22 scheduled Indian languages. The app restarts to apply your choice.")
-            Button(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Primary app language", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+            Text("Choose the language used for app screens and the first SOS message.")
+            Button(onClick = { primaryExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (selected == AppLanguagePolicy.SYSTEM) "Use device language" else current?.label ?: "Use device language")
             }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                DropdownMenuItem(
-                    text = { Text("Use device language") },
-                    onClick = {
-                        expanded = false
-                        selected = AppLanguagePolicy.SYSTEM
+            DropdownMenu(expanded = primaryExpanded, onDismissRequest = { primaryExpanded = false }) {
+                DropdownMenuItem(text = { Text("Use device language") }, onClick = {
+                    primaryExpanded = false
+                    selected = AppLanguagePolicy.SYSTEM
+                    AppLocaleManager.setLanguage(context, selected)
+                    (context as? Activity)?.recreate()
+                })
+                AppLanguagePolicy.languages.forEach { language ->
+                    DropdownMenuItem(text = { Text(language.label) }, onClick = {
+                        primaryExpanded = false
+                        selected = language.tag
                         AppLocaleManager.setLanguage(context, selected)
                         (context as? Activity)?.recreate()
-                    }
-                )
-                AppLanguagePolicy.languages.forEach { language ->
-                    DropdownMenuItem(
-                        text = { Text(language.label) },
-                        onClick = {
-                            expanded = false
-                            selected = language.tag
-                            AppLocaleManager.setLanguage(context, selected)
-                            (context as? Activity)?.recreate()
-                        }
-                    )
+                    })
                 }
             }
-            Text("Selected: " + (if (selected == AppLanguagePolicy.SYSTEM) "Device language" else current?.label ?: "Device language"))
+            Text("Secondary SOS language", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+            Text("Optional: append a second-language version to emergency SMS messages. It does not change the app screens.")
+            Button(onClick = { secondaryExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (secondary.isBlank()) "No second language" else second?.label ?: "No second language")
+            }
+            DropdownMenu(expanded = secondaryExpanded, onDismissRequest = { secondaryExpanded = false }) {
+                DropdownMenuItem(text = { Text("No second language") }, onClick = {
+                    secondaryExpanded = false
+                    secondary = ""
+                    AppLocaleManager.setSecondaryLanguage(context, secondary)
+                })
+                AppLanguagePolicy.languages.forEach { language ->
+                    DropdownMenuItem(text = { Text(language.label) }, onClick = {
+                        secondaryExpanded = false
+                        secondary = language.tag
+                        AppLocaleManager.setSecondaryLanguage(context, secondary)
+                    })
+                }
+            }
+            Text("Primary: " + (if (selected == AppLanguagePolicy.SYSTEM) "Device language" else current?.label ?: "Device language"))
+            Text("SOS secondary: " + (second?.label ?: "Off"))
         }
     }
 }
