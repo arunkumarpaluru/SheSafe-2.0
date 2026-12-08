@@ -170,7 +170,7 @@ class JourneyCheckInWorker(context: Context, params: WorkerParameters) : Worker(
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .build()
-        NotificationManagerCompat.from(applicationContext).notify(4202, notification)
+        try { NotificationManagerCompat.from(applicationContext).notify(4202, notification) } catch (_: SecurityException) { return Result.success() }
         return Result.success()
     }
 }
@@ -253,7 +253,7 @@ class JourneyEscalationWorker(context: Context, params: WorkerParameters) : Work
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
         )
         builder.setContentIntent(openAppIntent)
-        NotificationManagerCompat.from(applicationContext).notify(4204, builder.build())
+        try { NotificationManagerCompat.from(applicationContext).notify(4204, builder.build()) } catch (_: SecurityException) { return Result.success() }
         return Result.success()
     }
 }
