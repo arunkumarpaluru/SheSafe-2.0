@@ -46,6 +46,11 @@ object LocationSessionStorage {
     fun deactivate(context: Context): Boolean =
         SecureStorage.preferences(context).edit().putBoolean("location_session_active", false).commit()
 
+    /** Stops collection while retaining history for the user to review. */
+    @Synchronized
+    fun deactivate(context: Context): Boolean =
+        SecureStorage.preferences(context).edit().putBoolean("location_session_active", false).commit()
+
     /** Stops future callback writes before deleting retained coordinates. */
     @Synchronized
     fun clear(context: Context): Boolean =
