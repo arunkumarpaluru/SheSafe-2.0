@@ -876,6 +876,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 item { EvidenceCaptureCard() }
                 item { WearableBleSetupCard() }
                 item { LiveLocationSessionCard(contacts) }
+                item { OfflineEmergencyResourcesCard() }
                 item {
                     Text("Personal safety", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
