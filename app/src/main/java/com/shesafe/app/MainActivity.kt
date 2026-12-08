@@ -1051,7 +1051,7 @@ private fun SafeJourneyCard() {
     var destination by remember { mutableStateOf(SafeJourneyStore.destination(context)) }
     var minutes by remember { mutableStateOf("30") }
     var active by remember { mutableStateOf(SafeJourneyStore.active(context)) }
-    var notifyGuardian by remember { mutableStateOf(SafeJourneyStore.guardianEscalationEnabled(context)) }
+    var notifyGuardian by remember { mutableStateOf(SafeJourneyStore.guardianPromptEnabled(context)) }
     var journeyMessage by remember { mutableStateOf<String?>(null) }
     val reminderStatus = JourneyReminderStatusPolicy.assess(active, SafeJourneyStore.eta(context), System.currentTimeMillis())
     fun notificationsEnabledNow(): Boolean {
@@ -1089,7 +1089,7 @@ private fun SafeJourneyCard() {
             ) {
                 Column(Modifier.weight(1f)) {
                     Text("Offer guardian notification if check-in is missed")
-                    Text("Adds a Notify guardian action to the due reminder. It opens your SMS composer; no message is sent automatically.", style = MaterialTheme.typography.bodySmall)
+                    Text("If you still have not checked in 10 minutes after the due reminder, SheSafe offers a notification with an SMS draft to your primary contact. You review and send it.", style = MaterialTheme.typography.bodySmall)
                 }
                 Switch(checked = notifyGuardian, onCheckedChange = { notifyGuardian = it }, enabled = !active)
             }
