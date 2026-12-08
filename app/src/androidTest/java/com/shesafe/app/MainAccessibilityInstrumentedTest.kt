@@ -47,4 +47,26 @@ class MainAccessibilityInstrumentedTest {
             .assertIsDisplayed()
     }
 
+    @Test
+    fun dismissingCountdownWithBackAnnouncesThatNoAlertWasSent() {
+        composeRule.activityRule.scenario.onActivity { activity ->
+            SecureStorage.preferences(activity).edit().putInt("sos_countdown_seconds", 5).commit()
+        }
+        composeRule.activityRule.scenario.recreate()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithContentDescription(
+            "Open emergency SOS confirmation. If confirmed, SheSafe attempts SMS to all saved contacts and calls the primary contact."
+        ).performClick()
+        composeRule.onNodeWithText("Start countdown").performClick()
+        composeRule.onNodeWithText("SOS starts in 5 seconds").assertIsDisplayed()
+
+        composeRule.activityRule.scenario.onActivity { activity ->
+            activity.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("SOS cancelled before sending. No alert was sent.")
+            .assertIsDisplayed()
+    }
+
 }
