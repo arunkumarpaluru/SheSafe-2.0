@@ -910,17 +910,26 @@ private fun SafeJourneyCard() {
     var active by remember { mutableStateOf(SafeJourneyStore.active(context)) }
     var journeyMessage by remember { mutableStateOf<String?>(null) }
     val reminderStatus = JourneyReminderStatusPolicy.assess(active, SafeJourneyStore.eta(context), System.currentTimeMillis())
-    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted || android.os.Build.VERSION.SDK_INT < 33) {
-            val value = minutes.toIntOrNull()?.coerceIn(1, 1440) ?: 30
-            active = SafeJourneyStore.start(context, destination.ifBlank { "your destination" }, value)
-            journeyMessage = if (active) "Journey reminder scheduled." else "Could not save or schedule the reminder. Please try again."
+    val notificationsEnabled = androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+        (android.os.Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+    fun scheduleJourney() {
+        val value = minutes.toIntOrNull()
+        if (value == null || value !in 1..1440) {
+            journeyMessage = "Enter a check-in time between 1 and 1440 minutes."
+            return
         }
+        active = SafeJourneyStore.start(context, destination.ifBlank { "your destination" }, value)
+        journeyMessage = JourneyNotificationPolicy.startMessage(active, notificationsEnabled)
+    }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
+        // A denied notification permission must not prevent saving an in-app journey reminder.
+        scheduleJourney()
     }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Safe Journey", style = MaterialTheme.typography.titleLarge)
             Text("Set an arrival check-in reminder. This reminder does not automatically contact guardians or emergency services.", style = MaterialTheme.typography.bodySmall)
+            if (!notificationsEnabled) Text("Notifications are disabled. You can still save and view the journey ETA here, but Android may not show the reminder notification.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(destination, { destination = it }, label = { Text("Destination (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(4) }, label = { Text("Check-in after minutes (1–1440)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             journeyMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
@@ -949,8 +958,7 @@ private fun SafeJourneyCard() {
                             if (android.os.Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                                 notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                             } else {
-                                active = SafeJourneyStore.start(context, destination.ifBlank { "your destination" }, value)
-                                journeyMessage = if (active) "Journey reminder scheduled." else "Could not save or schedule the reminder. Please try again."
+                                scheduleJourney()
                             }
                         }
                     },
