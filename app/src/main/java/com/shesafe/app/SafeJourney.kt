@@ -218,8 +218,9 @@ class JourneyEscalationWorker(context: Context, params: WorkerParameters) : Work
             .setAutoCancel(true)
 
         if (JourneyGuardianEscalationPolicy.shouldOffer(enabled, primaryPhone)) {
+            val recipient = primaryPhone ?: return Result.success()
             val message = "SheSafe journey check-in overdue for $destination. I have not checked in. Please try calling me. This message is only sent if I review it and tap Send."
-            val smsIntent = Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", primaryPhone, null))
+            val smsIntent = Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", recipient, null))
                 .putExtra("sms_body", message)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             val smsPendingIntent = android.app.PendingIntent.getActivity(
