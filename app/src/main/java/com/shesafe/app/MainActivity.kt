@@ -293,7 +293,15 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         val eventId = UUID.randomUUID().toString()
         val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.getDefault()).format(Date())
         val locationLine = lastKnownLocationText(freshLocation)
-        val message = getString(R.string.sos_sms_body, eventId, time, locationLine)
+        val primaryMessage = getString(R.string.sos_sms_body, eventId, time, locationLine)
+        val secondaryTag = AppLocaleManager.secondaryLanguage(this)
+        val secondaryMessage = if (secondaryTag.isNotBlank() &&
+            secondaryTag != AppLocaleManager.selectedLanguage(this) &&
+            secondaryTag != Locale.getDefault().toLanguageTag()) {
+            AppLocaleManager.contextForLanguage(this, secondaryTag)
+                .getString(R.string.sos_sms_body, eventId, time, locationLine)
+        } else ""
+        val message = if (secondaryMessage.isNotBlank()) "$primaryMessage\\n\\n$secondaryMessage" else primaryMessage
         val smsAllowed = ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
         val callAllowed = ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
         val results = mutableListOf<String>()
