@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun SafetyToolsCard() {
@@ -28,6 +29,9 @@ fun SafetyToolsCard() {
     var torchOn by remember { mutableStateOf(false) }
     var fakeCallVisible by remember { mutableStateOf(false) }
     var fakeCaller by remember { mutableStateOf("Trusted contact") }
+    var fakeCallDelaySeconds by remember { mutableIntStateOf(5) }
+    var fakeCallStatus by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
 
     val cameraPermission = rememberLauncherForActivityResult(
@@ -118,19 +122,33 @@ fun SafetyToolsCard() {
                 "Shows a clearly simulated call screen as an excuse to step away. It does not place a real call.",
                 style = MaterialTheme.typography.bodySmall
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Family", "Friend", "Work").forEach { caller ->
-                    FilterChip(
-                        selected = fakeCaller == caller,
-                        onClick = { fakeCaller = caller },
-                        label = { Text(caller) }
-                    )
-                }
-            }
-            OutlinedButton(
-                onClick = { fakeCallVisible = true },
+            OutlinedTextField(
+                value = fakeCaller,
+                onValueChange = { fakeCaller = it.take(40) },
+                label = { Text("Displayed caller name") },
+                singleLine = true,
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Show simulated incoming call") }
+            )
+            Text("Call delay: $fakeCallDelaySeconds seconds", style = MaterialTheme.typography.bodySmall)
+            Slider(
+                value = fakeCallDelaySeconds.toFloat(),
+                onValueChange = { fakeCallDelaySeconds = it.toInt().coerceIn(0, 60) },
+                valueRange = 0f..60f,
+                steps = 11
+            )
+            OutlinedButton(
+                onClick = {
+                    fakeCallStatus = "Simulation scheduled."
+                    scope.launch {
+                        delay(fakeCallDelaySeconds * 1000L)
+                        fakeCallVisible = true
+                        fakeCallStatus = "Simulated call displayed."
+                    }
+                },
+                enabled = fakeCaller.isNotBlank(),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (fakeCallDelaySeconds == 0) "Show simulated incoming call" else "Schedule simulated call") }
+            fakeCallStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             error?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
