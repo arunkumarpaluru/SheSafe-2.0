@@ -27,7 +27,7 @@ class LocationSessionStorageInstrumentedTest {
     fun callbackCannotRecreateLocationHistoryAfterClear() {
         val prefs = SecureStorage.preferences(context)
         assertTrue(LocationSessionStorage.clear(context))
-        prefs.edit().putBoolean("location_session_active", true).commit()
+        assertTrue(LocationSessionStorage.activate(context))
 
         assertTrue(LocationSessionStorage.appendIfActive(context, location()))
         assertEquals(1, JSONArray(prefs.getString("location_session_points", "[]")).length())
