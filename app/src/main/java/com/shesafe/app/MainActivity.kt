@@ -143,7 +143,16 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SafetyHistoryStore.refresh(this)
-        setContent { SheSafeTheme { SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestFeaturePermissions, ::requestBackgroundLocation, permissionRevision) } }
+        setContent {
+            SheSafeTheme {
+                AppPinGate(
+                    onDuressTriggered = { runHelp(readContacts()) },
+                    onEmergency = { runHelp(readContacts()) }
+                ) {
+                    SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestFeaturePermissions, ::requestBackgroundLocation, permissionRevision)
+                }
+            }
+        }
     }
 
     private fun requestFeaturePermissions() {
