@@ -67,8 +67,8 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           cores: 2
-          ram-size: 2048M
-          heap-size: 512M
+          ram-size: 4096M
+          heap-size: 1024M
           script: |
             adb logcat -c
-            gradle --no-daemon connectedDebugAndroidTest || { echo "===== Android instrumentation failure diagnostics ====="; adb devices -l || true; adb shell dumpsys activity processes || true; adb logcat -d -v threadtime | grep -E -i 'FATAL EXCEPTION|AndroidRuntime|Process:|Instrumentation|am_crash|am_anr|lowmemorykiller|lmkd|SIGABRT|SIGSEGV|TestRunner|Process .* has died' | tail -n 300 || true; exit 1; }
+            gradle --no-daemon connectedDebugAndroidTest || { echo "===== Android instrumentation failure diagnostics ====="; adb devices -l || true; adb shell dumpsys activity processes || true; adb logcat -b all -d -v threadtime | grep -E -i 'FATAL EXCEPTION|AndroidRuntime|Process:|Instrumentation|am_crash|am_anr|lowmemorykiller|lmkd|SIGABRT|SIGSEGV|TestRunner|Process .* has died|Killing .*com.shesafe|out of memory|oom' | tail -n 500 || true; exit 1; }
