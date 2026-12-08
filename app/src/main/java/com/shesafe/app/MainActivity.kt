@@ -116,7 +116,13 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             val label = when (deniedPermission) {
                 Manifest.permission.SEND_SMS -> "SMS"
                 Manifest.permission.CALL_PHONE -> "Phone call"
-                else -> deniedPermission.substringAfterLast('.')
+                Manifest.permission.ACCESS_FINE_LOCATION -> "Precise location"
+                Manifest.permission.CAMERA -> "Camera"
+                Manifest.permission.ACTIVITY_RECOGNITION -> "Motion detection"
+                Manifest.permission.POST_NOTIFICATIONS -> "Notifications"
+                Manifest.permission.BLUETOOTH_SCAN -> "Bluetooth scan"
+                Manifest.permission.BLUETOOTH_CONNECT -> "Bluetooth connect"
+                else -> "Requested"
             }
             val wasRequestedBefore = permissionRequestPreferences()
                 .getStringSet(KEY_COMPLETED_PERMISSION_REQUESTS, emptySet())
@@ -126,11 +132,15 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                 wasRequestedBefore = wasRequestedBefore,
                 shouldShowRationale = shouldShowRequestPermissionRationale(deniedPermission)
             )
-            Toast.makeText(
-                this,
-                EmergencyPermissionPolicy.permissionRecoveryMessage(label),
-                Toast.LENGTH_LONG
-            ).show()
+            val recoveryMessage = if (
+                deniedPermission == Manifest.permission.SEND_SMS ||
+                deniedPermission == Manifest.permission.CALL_PHONE
+            ) {
+                EmergencyPermissionPolicy.permissionRecoveryMessage(label)
+            } else {
+                "$label permission was denied. You can review it later in Profile & settings > Permission center."
+            }
+            Toast.makeText(this, recoveryMessage, Toast.LENGTH_LONG).show()
             if (permanentlyDenied) permanentDenialLabels += label
         }
         recordCompletedPermissionRequests(grants.keys)
