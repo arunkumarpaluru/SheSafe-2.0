@@ -33,6 +33,8 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-functions")
+    // Activity Result permission APIs require FragmentActivity-compatible Fragment APIs.
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
     implementation("androidx.activity:activity-compose:1.9.3")
