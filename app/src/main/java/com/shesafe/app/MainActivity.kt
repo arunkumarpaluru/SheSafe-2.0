@@ -37,6 +37,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
@@ -666,7 +668,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                 Text(if (selectedTab == 2) "Emergency SOS" else "Your safety comes first", color = ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                                 Button(
                                     onClick = { confirm = true },
-                                    modifier = Modifier.size(if (selectedTab == 2) 176.dp else 154.dp),
+                                    modifier = Modifier.size(if (selectedTab == 2) 176.dp else 154.dp).semantics { contentDescription = "Open emergency SOS confirmation. If confirmed, SheSafe attempts SMS to all saved contacts and calls the primary contact." },
                                     shape = CircleShape,
                                     colors = ButtonDefaults.buttonColors(containerColor = pink),
                                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp)
