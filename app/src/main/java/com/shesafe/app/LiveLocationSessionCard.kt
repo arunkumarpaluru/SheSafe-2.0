@@ -153,7 +153,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
             OutlinedButton(
                 onClick = {
                     LocationSharingService.stop(context)
-                    prefs.edit().remove("location_session_points").remove("location_session_last_fix").putBoolean("location_session_active", false).commit()
+                    LocationSessionStorage.clear(context)
                     active = false
                     lastFix = 0L
                     pointCount = 0
