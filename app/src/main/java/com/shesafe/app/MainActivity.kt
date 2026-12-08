@@ -104,8 +104,10 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         val smsGranted = grants[Manifest.permission.SEND_SMS] == true || ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
         val callGranted = grants[Manifest.permission.CALL_PHONE] == true || ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
         permissionRevision++
-        pendingHelp?.invoke()
+        // Clear the one-shot action before invoking it so exceptions cannot leave SOS locked.
+        val helpAfterPermissionRequest = pendingHelp
         pendingHelp = null
+        helpAfterPermissionRequest?.invoke()
         EmergencyPermissionPolicy.deniedCriticalPermissions(
             requestedPermissions = grants.keys,
             smsGranted = smsGranted,
@@ -113,11 +115,12 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             smsPermission = Manifest.permission.SEND_SMS,
             callPermission = Manifest.permission.CALL_PHONE
         ).forEach { deniedPermission ->
-            val message = when (deniedPermission) {
-                Manifest.permission.SEND_SMS -> "SMS permission denied."
-                Manifest.permission.CALL_PHONE -> "Call permission denied."
+            val label = when (deniedPermission) {
+                Manifest.permission.SEND_SMS -> "SMS"
+                Manifest.permission.CALL_PHONE -> "Phone call"
                 else -> return@forEach
             }
+            val message = EmergencyPermissionPolicy.permissionRecoveryMessage(label)
             Toast.makeText(this, message, Toast.LENGTH_LONG).show()
         }
     }
