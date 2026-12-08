@@ -1,0 +1,32 @@
+package com.shesafe.app
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LocationSnapshotPolicyTest {
+    private val now = 1_800_000_000_000L
+
+    @Test fun acceptsRecentSnapshot() {
+        assertTrue(LocationSnapshotPolicy.isShareable(now - 60_000L, now))
+    }
+
+    @Test fun acceptsSnapshotAtFiveMinuteBoundary() {
+        assertTrue(LocationSnapshotPolicy.isShareable(now - LocationSnapshotPolicy.MAX_AGE_MILLIS, now))
+    }
+
+    @Test fun rejectsSnapshotOlderThanFiveMinutes() {
+        assertFalse(LocationSnapshotPolicy.isShareable(now - LocationSnapshotPolicy.MAX_AGE_MILLIS - 1L, now))
+    }
+
+    @Test fun rejectsTimestampBeyondAllowedFutureClockSkew() {
+        assertTrue(LocationSnapshotPolicy.isShareable(now + 30_000L, now))
+        assertFalse(LocationSnapshotPolicy.isShareable(now + 30_001L, now))
+    }
+
+    @Test fun rejectsMissingOrInvalidTimestamps() {
+        assertFalse(LocationSnapshotPolicy.isShareable(0L, now))
+        assertFalse(LocationSnapshotPolicy.isShareable(-1L, now))
+        assertFalse(LocationSnapshotPolicy.isShareable(now, 0L))
+    }
+}
