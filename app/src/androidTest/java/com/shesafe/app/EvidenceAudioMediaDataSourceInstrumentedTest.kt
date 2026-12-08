@@ -25,6 +25,17 @@ class EvidenceAudioMediaDataSourceInstrumentedTest {
     }
 
     @Test
+    fun zeroLengthReadReturnsZeroWithoutConsumingAudio() {
+        val source = EvidenceAudioMediaDataSource(byteArrayOf(7, 8, 9))
+        val output = ByteArray(3)
+
+        assertEquals(0, source.readAt(0L, output, 0, 0))
+        assertEquals(3, source.readAt(0L, output, 0, 3))
+        assertArrayEquals(byteArrayOf(7, 8, 9), output)
+        source.close()
+    }
+
+    @Test
     fun closeClearsDecryptedAudioBuffer() {
         val sourceBytes = byteArrayOf(1, 2, 3, 4)
         val source = EvidenceAudioMediaDataSource(sourceBytes)
