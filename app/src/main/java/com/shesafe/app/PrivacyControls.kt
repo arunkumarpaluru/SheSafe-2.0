@@ -27,6 +27,17 @@ object PrivacyControls {
                 .remove("sos_countdown_seconds")
                 .remove("low_battery_alerts_enabled")
                 .remove("history_retention_limit")
+                .remove("emergency_pin_salt")
+                .remove("emergency_pin_hash")
+                .remove("duress_pin_salt")
+                .remove("duress_pin_hash")
+                .remove("pin_failed_attempts")
+                .remove("pin_locked_until")
+                .remove("location_session_active")
+                .remove("location_session_last_fix")
+                .remove("location_session_points")
+                .remove("location_session_retention")
+                .remove("offline_emergency_resources")
                 .commit()
         } catch (_: Exception) { false }
         if (!encryptedDeleted) return false
@@ -42,6 +53,10 @@ object PrivacyControls {
             if (!cleared) legacyDeleted = false
         }
 
+        // Stop the user-started foreground location service before deleting its history.
+        try { LocationSharingService.stop(appContext) } catch (_: Exception) { }
+        val evidenceDeleted = try { EvidenceVault.clearAll(appContext) } catch (_: Exception) { false }
+
         try {
             WorkManager.getInstance(appContext).cancelUniqueWork("shesafe-safe-journey-checkin")
             WorkManager.getInstance(appContext).cancelUniqueWork("shesafe-safe-journey-escalation")
@@ -52,6 +67,6 @@ object PrivacyControls {
             manager.cancel(4204)
             manager.cancel(4301)
         } catch (_: Exception) { }
-        return legacyDeleted
+        return legacyDeleted && evidenceDeleted
     }
 }
