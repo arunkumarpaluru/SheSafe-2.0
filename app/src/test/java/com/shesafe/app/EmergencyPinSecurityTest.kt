@@ -52,9 +52,12 @@ class EmergencyPinSecurityTest {
         val nearMaximum = EmergencyPinLockoutPolicy.State(4, 0L)
         val locked = EmergencyPinLockoutPolicy.recordFailure(nearMaximum, Long.MAX_VALUE - 10L)
         assertEquals(Long.MAX_VALUE, locked.lockedUntilMillis)
+        val maximumRemaining = EmergencyPinLockoutPolicy.State(Int.MAX_VALUE, Long.MAX_VALUE)
         assertEquals(Long.MAX_VALUE, EmergencyPinLockoutPolicy.remainingLockoutMillis(
-            EmergencyPinLockoutPolicy.State(Int.MAX_VALUE, Long.MAX_VALUE), Long.MIN_VALUE
+            maximumRemaining, Long.MIN_VALUE
         ))
+        assertEquals(Long.MAX_VALUE / 1_000L + 1L,
+            EmergencyPinLockoutPolicy.remainingLockoutSeconds(maximumRemaining, Long.MIN_VALUE))
         assertEquals(Int.MAX_VALUE, EmergencyPinLockoutPolicy.recordFailure(
             EmergencyPinLockoutPolicy.State(Int.MAX_VALUE, 0L), 1_000L
         ).failures)
