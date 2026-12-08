@@ -164,7 +164,6 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             Manifest.permission.ACTIVITY_RECOGNITION
         )
         if (android.os.Build.VERSION.SDK_INT >= 33) requested += Manifest.permission.POST_NOTIFICATIONS
-        if (android.os.Build.VERSION.SDK_INT >= 31) requested += Manifest.permission.BLUETOOTH_CONNECT
         val missing = requested.distinct().filter {
             ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
         }
@@ -858,8 +857,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                             Text("Permission center", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
                             Text("Android controls these permissions. SheSafe cannot grant them automatically.", style = MaterialTheme.typography.bodySmall, color = muted)
                             val permissionChecks = listOf("SMS" to Manifest.permission.SEND_SMS, "Phone calls" to Manifest.permission.CALL_PHONE, "Precise location" to Manifest.permission.ACCESS_FINE_LOCATION, "Camera" to Manifest.permission.CAMERA, "Motion detection" to Manifest.permission.ACTIVITY_RECOGNITION) +
-                                (if (android.os.Build.VERSION.SDK_INT >= 33) listOf("Notifications" to Manifest.permission.POST_NOTIFICATIONS) else emptyList()) +
-                                (if (android.os.Build.VERSION.SDK_INT >= 31) listOf("Bluetooth scan" to Manifest.permission.BLUETOOTH_SCAN, "Bluetooth connect" to Manifest.permission.BLUETOOTH_CONNECT) else emptyList())
+                                (if (android.os.Build.VERSION.SDK_INT >= 33) listOf("Notifications" to Manifest.permission.POST_NOTIFICATIONS) else emptyList())
                             permissionChecks.forEach { (label, permission) ->
                                 val granted = ContextCompat.checkSelfPermission(appContext, permission) == PackageManager.PERMISSION_GRANTED
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -874,7 +872,6 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 }
                 item { EmergencyPinSettingsCard() }
                 item { EvidenceCaptureCard() }
-                item { WearableBleSetupCard() }
                 item { LiveLocationSessionCard(contacts) }
                 item { OfflineEmergencyResourcesCard() }
                 item {
