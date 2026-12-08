@@ -114,7 +114,7 @@ class LocationSharingService : Service(), LocationListener {
     private fun stopSession() {
         active = false
         runCatching { locationManager?.removeUpdates(this) }
-        runCatching { LocationSessionStorage.clear(this) }
+        runCatching { LocationSessionStorage.deactivate(this) }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -153,7 +153,7 @@ class LocationSharingService : Service(), LocationListener {
     override fun onDestroy() {
         active = false
         runCatching { locationManager?.removeUpdates(this) }
-        runCatching { LocationSessionStorage.clear(this) }
+        runCatching { LocationSessionStorage.deactivate(this) }
         super.onDestroy()
     }
 
