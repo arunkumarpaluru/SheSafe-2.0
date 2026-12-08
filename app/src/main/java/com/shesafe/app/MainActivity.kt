@@ -180,12 +180,23 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             return
         }
         lastHelpRequest = now
-        val needed = mutableListOf<String>()
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) needed += Manifest.permission.SEND_SMS
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) needed += Manifest.permission.CALL_PHONE
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED && ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) needed += Manifest.permission.ACCESS_FINE_LOCATION
-        if (needed.isNotEmpty()) { pendingHelp = { executeHelp(contacts) }; permissionLauncher.launch(needed.toTypedArray()) }
-        else executeHelp(contacts)
+        val needed = EmergencyPermissionPolicy.missingCriticalPermissions(
+            smsGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED,
+            callGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED,
+            smsPermission = Manifest.permission.SEND_SMS,
+            callPermission = Manifest.permission.CALL_PHONE
+        )
+        if (needed.isNotEmpty()) {
+            pendingHelp = {
+                val latestContacts = readContacts()
+                if (latestContacts.isEmpty()) {
+                    Toast.makeText(this, "No emergency contacts are currently saved; no alert was sent.", Toast.LENGTH_LONG).show()
+                } else {
+                    executeHelp(latestContacts)
+                }
+            }
+            permissionLauncher.launch(needed.toTypedArray())
+        } else executeHelp(contacts)
     }
 
     private fun executeHelp(contacts: List<EmergencyContact>) {

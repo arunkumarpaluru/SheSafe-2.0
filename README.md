@@ -8,7 +8,7 @@ Offline-first Android personal-safety application.
 - Android 11+ app shell with system light/dark theme.
 - Local emergency contact list (1–5 contacts) stored on-device.
 - Exactly one primary contact.
-- HELP workflow attempts a separate carrier SMS for each saved contact and initiates a call to the primary contact only, subject to runtime permissions and device/Android restrictions.
+- HELP workflow attempts a separate carrier SMS for each saved contact and initiates a call to the primary contact only, subject to runtime permissions and device/Android restrictions. SMS/call permission prompts do not block the alert on optional location permission; the message clearly reports when location is unavailable. If contacts change while a permission prompt is open, the latest saved contact list is used.
 - Emergency event ID and timestamp included in the message.
 - Local emergency history screen retaining up to 100 recent events.
 - Per-recipient SMS sent and delivery callbacks using Android `PendingIntent` broadcasts, including multipart-message part aggregation.
