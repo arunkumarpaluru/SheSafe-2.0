@@ -494,6 +494,8 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     var contactError by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf(SafetyResultStore.lastResult) }
     var confirm by remember { mutableStateOf(false) }
+    var clearPersonalDataConfirm by remember { mutableStateOf(false) }
+    var privacyMessage by remember { mutableStateOf<String?>(null) }
     var contactsExpanded by remember { mutableStateOf(true) }
     var historyExpanded by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -756,6 +758,11 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         OutlinedButton(onClick = { selectedTab = 7 }, modifier = Modifier.fillMaxWidth()) { Text("Open Safety Tools") }
                         OutlinedButton(onClick = { selectedTab = 5 }, modifier = Modifier.fillMaxWidth()) { Text("Open AI Voice Companion") }
                         OutlinedButton(onClick = { selectedTab = 8 }, modifier = Modifier.fillMaxWidth()) { Text("Open Offline Emergency Guide") }
+                        HorizontalDivider()
+                        Text("Privacy and data controls", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
+                        Text("Delete locally stored emergency contacts, medical details, event history and Safe Journey reminder data. This cannot be undone.", style = MaterialTheme.typography.bodySmall, color = muted)
+                        OutlinedButton(onClick = { clearPersonalDataConfirm = true }, modifier = Modifier.fillMaxWidth()) { Text("Delete all local safety data") }
+                        privacyMessage?.let { Text(it, color = muted, style = MaterialTheme.typography.bodySmall) }
                     }
                 }
                 item {
@@ -766,6 +773,25 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
         }
     }
 
+    if (clearPersonalDataConfirm) AlertDialog(
+        onDismissRequest = { clearPersonalDataConfirm = false },
+        title = { Text("Delete all local safety data?") },
+        text = { Text("This permanently deletes saved emergency contacts, Medical ID, emergency history and Safe Journey details on this device. Pending journey reminders will be cancelled. This does not contact anyone.") },
+        confirmButton = {
+            TextButton(onClick = {
+                clearPersonalDataConfirm = false
+                if (PrivacyControls.clearAllPersonalData(appContext)) {
+                    persist(emptyList())
+                    SafetyHistoryStore.refresh(appContext)
+                    privacyMessage = "Local safety data deleted from this device."
+                    result = "Local safety data deleted."
+                } else {
+                    privacyMessage = "Could not confirm deletion. Please try again."
+                }
+            }) { Text("Delete data") }
+        },
+        dismissButton = { TextButton(onClick = { clearPersonalDataConfirm = false }) { Text("Cancel") } }
+    )
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
         title = { Text("Send emergency alert?") },

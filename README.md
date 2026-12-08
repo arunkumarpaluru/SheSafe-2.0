@@ -52,3 +52,8 @@ GitHub Actions workflow `.github/workflows/android-build.yml` runs unit tests, A
 ## Roadmap and validation boundary
 
 Planned work is being delivered in feature-group commits rather than one change per small task. Remaining candidate areas include optional guardian escalation, missed-journey escalation, foreground/background monitoring within Android limits, reboot recovery, fresh and periodic location updates, discreet SOS UI, local emergency PIN, two-way human acknowledgement, additional accessibility/localization, offline speech/AI packs, Bluetooth/wearable triggers, privacy/retention controls, and broader device QA. These are not implemented by this roadmap note. Features that initiate messages/calls, collect location, record evidence, or monitor in the background require explicit user controls, permission review, failure-state handling, and physical-device testing before being described as operational.
+
+
+## Local data deletion controls
+
+The Profile screen provides an explicit delete-all-local-safety-data action. After confirmation, it removes encrypted emergency contacts, emergency history, Medical ID, and Safe Journey state, then attempts to cancel the scheduled Safe Journey notification. This action does not send an alert. SMS retry work already queued will find no matching event record and should exit without resending. Verify deletion and cancellation on a physical device before release.
