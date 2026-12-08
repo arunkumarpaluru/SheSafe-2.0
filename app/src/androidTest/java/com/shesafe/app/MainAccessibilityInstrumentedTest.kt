@@ -86,6 +86,12 @@ class MainAccessibilityInstrumentedTest {
             .performTextInput("+919876543211")
         composeRule.onNodeWithText("＋  Add trusted contact").performClick()
 
+        composeRule.onNodeWithContentDescription("Asha, +919876543210")
+            .assertIsDisplayed()
+            .assert(hasStateDescription("Primary contact"))
+        composeRule.onNodeWithContentDescription("Mira, +919876543211")
+            .assertIsDisplayed()
+            .assert(hasStateDescription("Not primary contact"))
         composeRule.onNodeWithContentDescription("Remove Asha from trusted contacts")
             .assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Make Mira primary contact")
