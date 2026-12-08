@@ -38,6 +38,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.core.content.ContextCompat
@@ -990,7 +992,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     )
     if (countdownActive) AlertDialog(
         onDismissRequest = { countdownActive = false; countdownRemaining = 0 },
-        title = { Text("SOS starts in $countdownRemaining seconds") },
+        title = { Text("SOS starts in $countdownRemaining seconds", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) },
         text = { Text("Cancel now if this was accidental. No SMS or call has been started yet.") },
         confirmButton = { TextButton(onClick = { countdownActive = false; countdownRemaining = 0; result = "SOS cancelled before sending. No alert was sent." }) { Text("Cancel SOS") } },
         dismissButton = {}
