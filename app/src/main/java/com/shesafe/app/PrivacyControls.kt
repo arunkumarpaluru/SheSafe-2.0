@@ -16,6 +16,8 @@ object PrivacyControls {
     fun clearAllPersonalData(context: Context): Boolean {
         val appContext = context.applicationContext
         val prefs = try { SecureStorage.preferences(appContext) } catch (_: Exception) { return false }
+        // Serialize against GPS callbacks before removing the opt-in marker and points.
+        val locationDeleted = try { LocationSessionStorage.clear(appContext) } catch (_: Exception) { false }
         val encryptedDeleted = try {
             prefs.edit()
                 .remove("contacts")
@@ -67,6 +69,6 @@ object PrivacyControls {
             manager.cancel(4204)
             manager.cancel(4301)
         } catch (_: Exception) { }
-        return legacyDeleted && evidenceDeleted
+        return locationDeleted && legacyDeleted && evidenceDeleted
     }
 }
