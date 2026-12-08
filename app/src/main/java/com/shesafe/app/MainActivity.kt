@@ -572,7 +572,12 @@ class SmsStatusReceiver : BroadcastReceiver() {
                 val values = (0 until partCount).map { partStatuses.optString(it, "Pending") }
                 val aggregate = SmsStatusPolicy.aggregate(values, isDelivery)
                 recipient.put(if (isDelivery) "deliveryStatus" else "sentStatus", aggregate)
-                if (!isDelivery && !success && currentAttempt < SmsRetryWorker.MAX_RETRIES) {
+                if (SmsRetryPolicy.shouldRetryAfterCallback(
+                        isDelivery = isDelivery,
+                        success = success,
+                        retryCount = currentAttempt,
+                        maxRetries = SmsRetryWorker.MAX_RETRIES
+                    )) {
                     shouldRetry = true
                     retryNumber = currentAttempt
                 }
