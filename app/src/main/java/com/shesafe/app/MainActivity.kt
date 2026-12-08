@@ -834,11 +834,21 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                         Text(c.phone, style = MaterialTheme.typography.bodySmall, color = muted)
                                         if (c.primary) Text("PRIMARY CONTACT", color = pink, style = MaterialTheme.typography.labelSmall)
                                     }
-                                    if (!c.primary) TextButton(onClick = { persist(contacts.map { it.copy(primary = it.id == c.id) }) }) { Text("Make primary") }
-                                    TextButton(onClick = {
-                                        val left = contacts.filterNot { it.id == c.id }
-                                        persist(if (left.isNotEmpty() && left.none { it.primary }) left.mapIndexed { i, v -> v.copy(primary = i == 0) } else left)
-                                    }) { Text("Remove") }
+                                    if (!c.primary) TextButton(
+                                        onClick = { persist(contacts.map { it.copy(primary = it.id == c.id) }) },
+                                        modifier = Modifier.semantics {
+                                            contentDescription = "Make ${c.name} primary contact"
+                                        }
+                                    ) { Text("Make primary") }
+                                    TextButton(
+                                        onClick = {
+                                            val left = contacts.filterNot { it.id == c.id }
+                                            persist(if (left.isNotEmpty() && left.none { it.primary }) left.mapIndexed { i, v -> v.copy(primary = i == 0) } else left)
+                                        },
+                                        modifier = Modifier.semantics {
+                                            contentDescription = "Remove ${c.name} from trusted contacts"
+                                        }
+                                    ) { Text("Remove") }
                                 }
                                 HorizontalDivider(color = Color(0xFFF4DCE6))
                             }
