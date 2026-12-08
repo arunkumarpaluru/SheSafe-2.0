@@ -51,6 +51,13 @@ class EmergencyTriggerPolicyTest {
         assertEquals(false, EmergencyTriggerPolicy.shouldStartHelpRequest(52000L, 50000L, 3000L, false))
     }
 
+    @Test fun countdownDispatchRequiresActiveCountdownAndForegroundApp() {
+        assertEquals(true, EmergencyTriggerPolicy.shouldDispatchCountdownSos(true, true))
+        assertEquals(false, EmergencyTriggerPolicy.shouldDispatchCountdownSos(false, true))
+        assertEquals(false, EmergencyTriggerPolicy.shouldDispatchCountdownSos(true, false))
+        assertEquals(false, EmergencyTriggerPolicy.shouldDispatchCountdownSos(false, false))
+    }
+
     @Test fun volumeGestureRequiresFivePressesWithinFourSeconds() {
         assertEquals(true, EmergencyTriggerPolicy.shouldTriggerGesture(5, 1000L, 4800L, 5, 4000L, 0L, 20000L))
         assertEquals(false, EmergencyTriggerPolicy.shouldTriggerGesture(4, 1000L, 2000L, 5, 4000L, 0L, 20000L))
