@@ -317,8 +317,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                 try { SmsRetryWorker.enqueue(this, eventId, c.phone, 0) } catch (_: Exception) {
                     updateRecipientStatus(eventId, c.phone, "sentStatus", "Failed: retry scheduler unavailable")
                 }
-                results += "SMS submission failed for " + c.name + "; bounded retry queued if Android permits."            }
-        } else results += "SMS permission unavailable; no SMS attempted."
+                results += "SMS submission failed for " + c.name + "; bounded retry queued if Android permits."            }        } else results += "SMS permission unavailable; no SMS attempted."
         val primary = contacts.firstOrNull { it.primary }
         if (primary != null && callAllowed) {
             try { startActivity(Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(primary.phone)))); results += "Call initiated to primary contact " + primary.name + "." }
@@ -637,8 +636,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                 icon,
                                 
                                 fontSize = if (index == 2) 22.sp else 20.sp,                                fontWeight = FontWeight.Bold
-                            )
-                        },
+                            )                        },
                         label = { Text(label, style = MaterialTheme.typography.labelSmall) },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = pink, selectedTextColor = pink, indicatorColor = Color(0xFFFFE0EB))
                     )
@@ -716,7 +714,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             FeatureTile("✦", "Safety Tools", "Alarm & torch", Modifier.weight(1f)) { selectedTab = 7 }
-                            FeatureTile("◉", "AI Companion", "Voice check-in", Modifier.weight(1f)) { selectedTab = 5 }
+                            FeatureTile("◉", "Safety Companion", "Guided voice check-in", Modifier.weight(1f)) { selectedTab = 5 }
                             FeatureTile("⚙", "Permissions", "Device access", Modifier.weight(1f)) { selectedTab = 4 }
                         }
                     }
@@ -870,7 +868,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         OutlinedButton(onClick = { selectedTab = 2 }, modifier = Modifier.fillMaxWidth()) { Text("Manage trusted contacts") }
                         OutlinedButton(onClick = { selectedTab = 6 }, modifier = Modifier.fillMaxWidth()) { Text("Open Medical ID") }
                         OutlinedButton(onClick = { selectedTab = 7 }, modifier = Modifier.fillMaxWidth()) { Text("Open Safety Tools") }
-                        OutlinedButton(onClick = { selectedTab = 5 }, modifier = Modifier.fillMaxWidth()) { Text("Open AI Voice Companion") }
+                        OutlinedButton(onClick = { selectedTab = 5 }, modifier = Modifier.fillMaxWidth()) { Text("Open Safety Companion") }
                         OutlinedButton(onClick = { selectedTab = 8 }, modifier = Modifier.fillMaxWidth()) { Text("Open Offline Emergency Guide") }
                         HorizontalDivider()
                         Text("Low-battery warning", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
@@ -895,7 +893,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         }
                         HorizontalDivider()
                         Text("SOS countdown", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
-                        Text("Add a short cancellation window before a manual SOS sends messages or places the primary-contact call. Hardware and voice triggers remain immediate.", style = MaterialTheme.typography.bodySmall, color = muted)
+                        Text("Add a short cancellation window before a manual SOS sends messages or places the primary-contact call. Hardware triggers remain immediate.", style = MaterialTheme.typography.bodySmall, color = muted)
                         OutlinedTextField(
                             value = countdownInput,
                             onValueChange = { countdownInput = it.filter(Char::isDigit).take(2) },
@@ -957,8 +955,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
         text = { Text("This permanently deletes saved emergency contacts, Medical ID, emergency history and Safe Journey details on this device. Pending journey reminders will be cancelled. This does not contact anyone.") },
         confirmButton = {            TextButton(onClick = {
                 clearPersonalDataConfirm = false
-                if (PrivacyControls.clearAllPersonalData(appContext)) {
-                    persist(emptyList())
+                if (PrivacyControls.clearAllPersonalData(appContext)) {                    persist(emptyList())
                     SafetyHistoryStore.refresh(appContext)
                     privacyMessage = "Local safety data deleted from this device."
                     result = "Local safety data deleted."
