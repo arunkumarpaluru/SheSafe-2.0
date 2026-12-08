@@ -158,7 +158,7 @@ fun EmergencyPinSettingsCard() {
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             message?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
             Text(
-                "Important: these verifiers are saved, but the app does not yet require a PIN at launch or execute an emergency action when a duress PIN is entered. Do not rely on this configuration as an active duress alert until that entry flow is implemented and device-tested.",
+                "The regular PIN gates app startup. Entering the configured duress PIN opens the app and starts the normal SOS workflow to saved contacts. SOS depends on Android permissions, carrier and device availability; test only with consenting contacts.",
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
             )
