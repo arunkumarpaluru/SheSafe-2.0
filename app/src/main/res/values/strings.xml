@@ -1,16 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_name">SHE SAFE 2.0</string>
-    <string name="pin_gate_title">SHE SAFE 2.0 is locked</string>
-    <string name="pin_gate_prompt">Enter your regular PIN to open your safety dashboard.</string>
-    <string name="pin_gate_label">Emergency PIN</string>
-    <string name="pin_gate_unlock">Unlock SHE SAFE 2.0</string>
-    <string name="pin_gate_emergency">Emergency SOS without unlocking</string>
-    <string name="pin_gate_attempts">Failed attempts this session: %1$d</string>
-    <string name="pin_gate_locked">PIN entry is locked for %1$d more seconds.</string>
-    <string name="pin_gate_wait">Too many attempts. Wait before trying again.</string>
-    <string name="pin_gate_invalid">PIN not accepted. Try again.</string>
-    <string name="pin_gate_explanation">Emergency SOS remains available while the app is locked. A configured duress PIN starts the normal SOS workflow and opens the app. SOS depends on contacts, Android permissions, carrier and device availability.</string>
     <string name="sos_sms_body">SHE SAFE EMERGENCY ALERT
 Event: %1$s
 Time: %2$s
