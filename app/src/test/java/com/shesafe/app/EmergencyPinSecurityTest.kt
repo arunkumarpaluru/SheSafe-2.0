@@ -48,6 +48,18 @@ class EmergencyPinSecurityTest {
         assertEquals(62_000L, state.lockedUntilMillis)
     }
 
+    @Test fun lockoutArithmeticSaturatesAtNumericBoundaries() {
+        val nearMaximum = EmergencyPinLockoutPolicy.State(4, 0L)
+        val locked = EmergencyPinLockoutPolicy.recordFailure(nearMaximum, Long.MAX_VALUE - 10L)
+        assertEquals(Long.MAX_VALUE, locked.lockedUntilMillis)
+        assertEquals(Long.MAX_VALUE, EmergencyPinLockoutPolicy.remainingLockoutMillis(
+            EmergencyPinLockoutPolicy.State(Int.MAX_VALUE, Long.MAX_VALUE), Long.MIN_VALUE
+        ))
+        assertEquals(Int.MAX_VALUE, EmergencyPinLockoutPolicy.recordFailure(
+            EmergencyPinLockoutPolicy.State(Int.MAX_VALUE, 0L), 1_000L
+        ).failures)
+    }
+
     @Test fun lockoutExpiresAndSuccessfulEntryResetsFailures() {
         val state = EmergencyPinLockoutPolicy.State(7, 90_000L)
         assertEquals(10_000L, EmergencyPinLockoutPolicy.remainingLockoutMillis(state, 80_000L))
