@@ -31,7 +31,7 @@ This plan tracks the eight incomplete workstreams. A workstream is not complete 
 - Offer bounded retention choices, delete oldest items first, and report partial deletion failures honestly.
 - Never delete evidence silently when a retention change fails.
 - Acceptance: retention-policy unit tests, encrypted-file instrumentation tests, interruption tests, and playback lifecycle tests.
-- Current branch work: configurable 10/25/50/100-item retention and deterministic retention tests added; device-level verification remains.
+- Current branch work: configurable 10/25/50/100-item retention, oldest-first deletion, encrypted-file instrumentation coverage, decrypted-photo buffer clearing, and screen-reader selection state added. Opening the evidence screen no longer silently applies/deletes to the saved retention limit. Device-level playback/interruption verification remains.
 
 ## 5. Offline maps and emergency-service directory
 - Select an offline map/data provider with explicit licensing, attribution, update cadence, and storage limits.
@@ -53,13 +53,19 @@ This plan tracks the eight incomplete workstreams. A workstream is not complete 
 - Verify focus order, touch target size, text scaling, contrast, dialog announcements, and dynamic status announcements.
 - Do not rely on color, iconography, or position alone to communicate state.
 - Acceptance: Compose accessibility tests plus TalkBack walkthroughs at default and enlarged font/display sizes.
-- Current branch work: added a descriptive accessibility label to evidence photo capture; full-app audit remains.
+- Current branch work: added descriptive labels for evidence capture/playback/delete actions, retention selection state, SOS, trusted-contact controls, permission controls and navigation. Full focus-order, touch-target, text-scaling, contrast and TalkBack audit remains.
 
 ## 8. Automated UI and physical-device validation
 - Keep deterministic policy/unit tests in CI and execute Compose instrumentation tests on a stable Android emulator.
 - Record device model, Android/API version, app commit, SIM/carrier, test date, and outcome for physical tests.
 - Cover SMS/call permissions, multipart SMS callbacks, location-provider changes, foreground-service lifecycle, reboot, force-stop, battery restrictions, evidence lifecycle, BLE accessories, and offline data.
 - Acceptance: reproducible CI reports and completed physical-device QA checklist; APK compilation alone is not a passed UI test.
+
+
+### Additional security/privacy hardening added on the current branch
+- Emergency PIN lockout arithmetic now saturates safely at integer/time boundaries, with unit coverage.
+- Explicit privacy reset now removes regular and duress PIN salts/hashes plus persisted lockout counters; an instrumentation test covers PIN credentials, evidence, location state and legacy Medical ID/Safe Journey stores.
+- These changes do not provide PIN recovery or identity re-enrollment. A user who clears data must configure credentials again through the app's supported setup flow.
 
 ## Delivery rule
 Implement independent work in parallel, but serialize edits to shared files and integrate behind one reviewed feature branch. Do not claim a blocked workstream is implemented. Do not merge or publish a release until its acceptance evidence and the repository release gates are satisfied.
