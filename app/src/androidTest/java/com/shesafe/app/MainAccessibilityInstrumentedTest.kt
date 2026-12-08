@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -67,6 +68,29 @@ class MainAccessibilityInstrumentedTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("SOS cancelled before sending. No alert was sent.")
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun trustedContactActionsHaveContactSpecificAccessibleLabels() {
+        composeRule.onNodeWithText("SOS").performClick()
+        composeRule.onNodeWithText("Contact name (max 60 characters)")
+            .performTextInput("Asha")
+        composeRule.onNodeWithText("Phone with country code")
+            .performTextInput("+919876543210")
+        composeRule.onNodeWithText("＋  Add trusted contact").performClick()
+
+        composeRule.onNodeWithText("Contact name (max 60 characters)")
+            .performTextInput("Mira")
+        composeRule.onNodeWithText("Phone with country code")
+            .performTextInput("+919876543211")
+        composeRule.onNodeWithText("＋  Add trusted contact").performClick()
+
+        composeRule.onNodeWithContentDescription("Remove Asha from trusted contacts")
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Make Mira primary contact")
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Remove Mira from trusted contacts")
             .assertIsDisplayed()
     }
 

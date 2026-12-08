@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, improvement/privacy-and-release-hardening, improvement/emulator-instrumentation-ci, improvement/permission-center-and-emulator-stability, improvement/sos-trigger-reliability-accessibility]
+    branches: [main, improvement/privacy-and-release-hardening, improvement/emulator-instrumentation-ci, improvement/permission-center-and-emulator-stability, improvement/sos-trigger-reliability-accessibility, improvement/trusted-contact-accessible-actions]
   workflow_dispatch:
 
 permissions:
