@@ -75,9 +75,18 @@ class SmsRetryPolicyTest {
 
     @Test fun callbackIdentityRejectsNegativeAndStaleAttempts() {
         assertEquals(false, SmsRetryPolicy.isValidCallback(0, 1, -1))
-        assertEquals(false, SmsRetryPolicy.isValidCallback(0, 1, 0, 1))
+        assertEquals(true, SmsRetryPolicy.isValidCallback(0, 1, 0, 1))
         assertEquals(true, SmsRetryPolicy.isValidCallback(0, 1, 1, 1))
-        assertEquals(true, SmsRetryPolicy.isValidCallback(0, 1, 2, 1))
+        assertEquals(false, SmsRetryPolicy.isValidCallback(0, 1, 2, 1))
+    }
+
+    @Test fun callbackRejectsPartCountThatDoesNotMatchStoredMessage() {
+        assertEquals(false, SmsRetryPolicy.isValidCallback(0, 2, 0, 0, 3))
+        assertEquals(true, SmsRetryPolicy.isValidCallback(1, 2, 0, 0, 2))
+    }
+
+    @Test fun delayedEarlierDeliveryReceiptIsStillAcceptedAfterSmsRetryStarts() {
+        assertEquals(true, SmsRetryPolicy.isValidCallback(0, 1, 0, 1, 1))
     }
 
     @Test fun callbackIdentityAcceptsValidFirstAndRetrySegments() {

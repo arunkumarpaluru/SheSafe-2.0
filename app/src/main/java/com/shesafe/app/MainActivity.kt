@@ -398,7 +398,14 @@ class SmsStatusReceiver : BroadcastReceiver() {
                 val recipient = recipients.optJSONObject(j) ?: continue
                 if (recipient.optString("phone") != phone) continue
                 val currentAttempt = recipient.optInt("retryCount", 0)
-                if (!SmsRetryPolicy.isValidCallback(partIndex, partCount, callbackAttempt, currentAttempt)) break
+                val expectedPartCount = recipient.optInt("partCount", 0).takeIf { it > 0 }
+                    ?: try {
+                        @Suppress("DEPRECATION")
+                        SmsManager.getDefault().divideMessage(event.optString("message")).size
+                    } catch (_: Exception) { 0 }
+                if (!SmsRetryPolicy.isValidCallback(
+                        partIndex, partCount, callbackAttempt, currentAttempt, expectedPartCount
+                    )) break
                 val partStatuses = recipient.optJSONArray(partKey) ?: JSONArray()
                 val attemptKey = if (isDelivery) "deliveryPartAttempts" else "sentPartAttempts"
                 val partAttempts = recipient.optJSONArray(attemptKey) ?: JSONArray()
