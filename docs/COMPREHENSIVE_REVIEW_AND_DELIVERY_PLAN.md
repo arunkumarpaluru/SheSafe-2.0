@@ -12,7 +12,7 @@ The repository itself correctly describes the product as an early development bu
 
 - An earlier Android Actions run failed during Android resource linking because the locale configuration resource was missing at that commit.
 - A later run passed unit tests, Android lint, and debug APK assembly; its instrumentation APK compilation was still in progress at the time of this review.
-- The repository workflow compiles the instrumentation APK but does not execute the instrumentation tests on an emulator or physical device.
+- The baseline repository workflow compiled the instrumentation APK but did not execute tests. The emulator-instrumentation branch adds a separate API 35 Android Emulator job that runs connectedDebugAndroidTest and uploads test reports.
 - CI success is necessary, but it does not validate SMS delivery, carrier calling, foreground-service behavior, camera/microphone lifecycle, BLE accessories, reboot recovery, or OEM battery restrictions.
 
 ## Findings and changes in this branch
