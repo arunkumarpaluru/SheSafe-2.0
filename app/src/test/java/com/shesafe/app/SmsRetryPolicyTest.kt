@@ -85,6 +85,11 @@ class SmsRetryPolicyTest {
         assertEquals(true, SmsRetryPolicy.isValidCallback(2, 3, 2, 1))
     }
 
+    @Test fun initialSendAndDeliveryCallbacksUseAttemptZero() {
+        assertEquals(true, SmsRetryPolicy.isValidCallback(0, 1, 0, 0))
+        assertEquals(true, SmsRetryPolicy.isValidCallback(0, 1, 0))
+    }
+
     @Test fun allSuccessfulSegmentsProduceNoRetryTargets() {
         assertEquals(emptyList<Int>(), SmsRetryPolicy.failedSegments(listOf("OK")))
     }
