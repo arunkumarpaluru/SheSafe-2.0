@@ -801,7 +801,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             FeatureTile("⌖", "Safe Journey", "Check-in timer", Modifier.weight(1f)) { selectedTab = 1 }
                             FeatureTile("♥", "Medical ID", "Health details", Modifier.weight(1f)) { selectedTab = 6 }
-                            FeatureTile("♧", "Trusted Contacts", contacts.size.toString() + " saved", Modifier.weight(1f)) { selectedTab = 2 }
+                            FeatureTile("♧", "Trusted Contacts", contacts.size.toString() + " saved", Modifier.weight(1f)) { selectedTab = 9 }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             FeatureTile("✦", "Safety Tools", "Alarm & torch", Modifier.weight(1f)) { selectedTab = 7 }
@@ -830,7 +830,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                     Text("Trusted contacts", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
                                     Text(contacts.size.toString() + " of 5 saved", color = muted, style = MaterialTheme.typography.bodySmall)
                                 }
-                                TextButton(onClick = { selectedTab = 2 }) { Text("Manage") }
+                                TextButton(onClick = { selectedTab = 9 }) { Text("Manage") }
                             }
                             if (contacts.isEmpty()) Text("Add someone you trust so they can receive an emergency alert.", color = muted, style = MaterialTheme.typography.bodySmall)
                             else contacts.forEach { c -> Text((if (c.primary) "★  " else "•  ") + c.name + "  ·  " + c.phone, color = ink) }
