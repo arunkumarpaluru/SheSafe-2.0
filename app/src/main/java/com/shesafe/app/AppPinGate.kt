@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import android.util.Base64
 
 @Composable
@@ -56,14 +57,14 @@ fun AppPinGate(
             modifier = Modifier.fillMaxSize().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("SheSafe is locked", style = MaterialTheme.typography.headlineMedium)
-            Text("Enter your regular PIN to open your safety dashboard.")
+            Text(stringResource(R.string.pin_gate_title), style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.pin_gate_prompt))
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
                         value = pin,
                         onValueChange = { pin = it.filter(Char::isDigit).take(12); error = null },
-                        label = { Text("Emergency PIN") },
+                        label = { Text(stringResource(R.string.pin_gate_label)) },
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                         singleLine = true,
@@ -75,7 +76,7 @@ fun AppPinGate(
                             val state = EmergencyPinLockoutPolicy.State(attempts, lockedUntil)
                             val remaining = EmergencyPinLockoutPolicy.remainingLockoutMillis(state, now)
                             if (remaining > 0L) {
-                                error = "PIN entry is locked for " + ((remaining + 999L) / 1000L) + " more seconds."
+                                error = context.getString(R.string.pin_gate_locked, (remaining + 999L) / 1000L)
                             } else {
                                 val candidate = pin.toCharArray()
                                 try {
@@ -96,7 +97,7 @@ fun AppPinGate(
                                             attempts = next.failures; lockedUntil = next.lockedUntilMillis
                                             prefs?.edit()?.putInt("pin_failed_attempts", attempts)?.putLong("pin_locked_until", lockedUntil)?.commit()
                                             pin = ""
-                                            error = if (lockedUntil > now) "Too many attempts. Wait before trying again." else "PIN not accepted. Try again."
+                                            error = if (lockedUntil > now) context.getString(R.string.pin_gate_wait) else context.getString(R.string.pin_gate_invalid)
                                         }
                                     }
                                 } finally { candidate.fill(0.toChar()) }
@@ -104,16 +105,16 @@ fun AppPinGate(
                         },
                         enabled = pin.length in EmergencyPinSecurity.MIN_PIN_LENGTH..EmergencyPinSecurity.MAX_PIN_LENGTH,
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Unlock SheSafe") }
+                    ) { Text(stringResource(R.string.pin_gate_unlock)) }
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                    Text("Failed attempts this session: $attempts", style = MaterialTheme.typography.labelSmall)
+                    Text(stringResource(R.string.pin_gate_attempts, attempts), style = MaterialTheme.typography.labelSmall)
                 }
             }
             Button(onClick = onEmergency, modifier = Modifier.fillMaxWidth()) {
-                Text("Emergency SOS without unlocking")
+                Text(stringResource(R.string.pin_gate_emergency))
             }
             Text(
-                "The emergency SOS action remains available while the app is locked. A configured duress PIN triggers the normal SOS workflow and opens the app. SOS still depends on contacts, Android permissions, carrier and device availability.",
+                stringResource(R.string.pin_gate_explanation),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
             )
