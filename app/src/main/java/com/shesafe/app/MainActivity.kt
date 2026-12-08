@@ -317,8 +317,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                 try { SmsRetryWorker.enqueue(this, eventId, c.phone, 0) } catch (_: Exception) {
                     updateRecipientStatus(eventId, c.phone, "sentStatus", "Failed: retry scheduler unavailable")
                 }
-                results += "SMS submission failed for " + c.name + "; bounded retry queued if Android permits."            }        } else results += "SMS permission unavailable; no SMS attempted."
-        val primary = contacts.firstOrNull { it.primary }
+                results += "SMS submission failed for " + c.name + "; bounded retry queued if Android permits."            }        } else results += "SMS permission unavailable; no SMS attempted."        val primary = contacts.firstOrNull { it.primary }
         if (primary != null && callAllowed) {
             try { startActivity(Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(primary.phone)))); results += "Call initiated to primary contact " + primary.name + "." }
             catch (e: Exception) { results += "Primary call failed: " + (e.message ?: "unknown error") }
@@ -637,8 +636,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                 
                                 fontSize = if (index == 2) 22.sp else 20.sp,                                fontWeight = FontWeight.Bold
                             )                        },
-                        label = { Text(label, style = MaterialTheme.typography.labelSmall) },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = pink, selectedTextColor = pink, indicatorColor = Color(0xFFFFE0EB))
+                        label = { Text(label, style = MaterialTheme.typography.labelSmall) },                        colors = NavigationBarItemDefaults.colors(selectedIconColor = pink, selectedTextColor = pink, indicatorColor = Color(0xFFFFE0EB))
                     )
                 }
             }
@@ -862,6 +860,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         }
                     }
                 }
+                item { EmergencyPinSettingsCard() }
                 item {
                     Text("Personal safety", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -957,8 +956,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 clearPersonalDataConfirm = false
                 if (PrivacyControls.clearAllPersonalData(appContext)) {                    persist(emptyList())
                     SafetyHistoryStore.refresh(appContext)
-                    privacyMessage = "Local safety data deleted from this device."
-                    result = "Local safety data deleted."
+                    privacyMessage = "Local safety data deleted from this device."                    result = "Local safety data deleted."
                 } else {
                     privacyMessage = "Could not confirm deletion. Please try again."
                 }
