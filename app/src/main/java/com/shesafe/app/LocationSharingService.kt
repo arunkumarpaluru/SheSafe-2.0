@@ -93,28 +93,8 @@ class LocationSharingService : Service(), LocationListener {
     override fun onLocationChanged(location: Location) {
         if (!active || !location.latitude.isFinite() || !location.longitude.isFinite()) return
         if (location.latitude !in -90.0..90.0 || location.longitude !in -180.0..180.0) return
-        val prefs = runCatching { SecureStorage.preferences(this) }.getOrNull() ?: return
-        // A privacy reset removes this opt-in marker before the asynchronous STOP
-        // command is processed. Do not write another location point after deletion.
-        if (!prefs.getBoolean("location_session_active", false)) {
-            stopSession()
-            return
-        }
-        val points = try { JSONArray(prefs.getString("location_session_points", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-        points.put(
-            JSONObject()
-                .put("latitude", location.latitude)
-                .put("longitude", location.longitude)
-                .put("capturedAt", location.time)
-                .put("accuracyMeters", if (location.hasAccuracy()) location.accuracy.toDouble() else JSONObject.NULL)
-        )
-        val retention = prefs.getInt("location_session_retention", RETENTION_POINTS).coerceIn(10, RETENTION_POINTS)
-        while (points.length() > retention) points.remove(0)
-        prefs.edit()
-            .putString("location_session_points", points.toString())
-            .putBoolean("location_session_active", true)
-            .putLong("location_session_last_fix", location.time)
-            .commit()
+        runCatching { LocationSessionStorage.appendIfActive(this, location) }
+            .onFailure { stopSession() }
     }
 
     override fun onProviderEnabled(provider: String) = Unit
