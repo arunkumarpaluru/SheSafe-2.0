@@ -106,9 +106,9 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(Modifier.weight(1f)) {
                     Text("Share live location with a guardian")
-                    Text("Off by default. When enabled, SheSafe creates a temporary private link and uploads the latest location while this foreground session runs. You choose and send the link yourself.", style = MaterialTheme.typography.bodySmall)
+                    Text(if (contacts.isEmpty()) "Add at least one trusted contact before enabling guardian sharing. Off by default; the link is created only after you start the session." else "Off by default. When enabled, SheSafe creates a temporary private link and uploads the latest location while this foreground session runs. You choose and send the link yourself.", style = MaterialTheme.typography.bodySmall)
                 }
-                Switch(checked = remoteConsent, onCheckedChange = { remoteConsent = it }, enabled = !active && !creatingShare)
+                Switch(checked = remoteConsent, onCheckedChange = { remoteConsent = it }, enabled = !active && !creatingShare && contacts.isNotEmpty())
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
