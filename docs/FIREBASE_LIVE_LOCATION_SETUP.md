@@ -30,6 +30,8 @@ This repository now contains a Firebase backend scaffold for time-limited SOS an
 - Share tokens are high entropy, but the Hosting/Functions endpoint still needs production abuse monitoring and App Check for authenticated app calls.
 - Do not put service-account JSON or Admin SDK credentials in the Android app or Git repository.
 
-## Important integration status
+## Android integration status
 
-This is backend source/configuration scaffolding, not a deployed service. The Android location service still stores fixes locally only until Firebase project registration, SDK wiring, session-link delivery, and foreground service integration are completed and tested. The viewer URL will not work until Hosting and Functions are deployed to the same Firebase project.
+The Profile & settings live-location card now has an opt-in remote guardian mode. When a trusted contact exists and the user explicitly enables the switch before starting a session, the app creates a temporary SOS-purpose session, starts the foreground location service with that session ID, uploads the latest fix no more often than every 30 seconds, and opens an SMS composer for the user to review and send the guardian link. Stopping the service requests server-side revocation. Local-only collection remains the default.
+
+This is not yet the complete SOS and Safe Journey integration. The SOS action and Safe Journey lifecycle do not yet create their own purpose-specific sessions or automatically revoke them on SOS completion, check-in, cancellation, or expiry. The Firebase project must still be registered/configured and the Functions, Firestore rules, and Hosting deployed. Real-device testing is required before relying on it.
