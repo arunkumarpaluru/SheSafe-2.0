@@ -6,7 +6,7 @@ This repository now contains a Firebase backend scaffold for time-limited SOS an
 
 1. Create a Firebase project in the Firebase Console.
 2. Register an Android app with package name `com.shesafe.app`.
-3. Download `google-services.json` and place it at `app/google-services.json`. The file contains project/app identifiers, not a server credential; still avoid committing it if you prefer to keep environment configuration outside the repository.
+3. Register the Android app with package name `com.shesafe.app`, download `google-services.json`, and place it at `app/google-services.json`. The Gradle build applies the Google Services plugin only when this file exists. The file contains client app configuration, not an Admin SDK credential; never put service-account keys in the app or repository.
 4. Enable Firebase Authentication and the Anonymous sign-in provider for the initial device-owner identity.
 5. Create a Cloud Firestore database.
 6. Install Firebase CLI, authenticate, select the project, and deploy:
@@ -14,7 +14,7 @@ This repository now contains a Firebase backend scaffold for time-limited SOS an
 7. Set billing/plan requirements as shown in Firebase Console. Cloud Functions deployment may require the Blaze plan and a linked billing account. Set budget alerts before enabling live tracking.
 8. Configure Firestore TTL policies for the `expiresAt` field in both `locationSessions` and `locationShareTokens`. TTL deletion is asynchronous; application-level expiry checks remain authoritative.
 9. Enable Firebase App Check for the Android app (Play Integrity) and the guardian web client before enforcing App Check on callable functions. Do not enable enforcement until both clients send valid App Check tokens.
-10. Add Android Firebase Auth and Cloud Functions SDK dependencies and Google Services Gradle plugin after the Firebase project config is available.
+
 
 ## Security model
 
@@ -39,4 +39,4 @@ Three opt-in entry points are now wired in Android source:
 
 The foreground service stores recent points locally and uploads the latest valid point no more often than every 30 seconds while it receives location updates. It requests periodic provider updates even when stationary. Stopping the service requests remote revocation and clears local session metadata. Local-only collection and remote sharing remain separate; remote sharing is off by default.
 
-These changes are source integration, not proof of a deployed production service. The Firebase project must still be registered/configured and Functions, Firestore rules, and Hosting deployed. Anonymous Authentication must be enabled. Android configuration must be added. Real-device, network-loss, permission-revocation, expiry, and guardian-link revocation tests are required before relying on it. Android may restrict background location delivery; the viewer's timestamp is authoritative for freshness.
+These changes are source integration, not proof of a deployed production service. The Firebase project must still be registered/configured and Functions, Firestore rules, and Hosting deployed. Anonymous Authentication must be enabled, and `app/google-services.json` must be added before a Firebase-enabled APK can be built. Real-device, network-loss, permission-revocation, expiry, and guardian-link revocation tests are required before relying on it. Android may restrict background location delivery; the viewer's timestamp is authoritative for freshness.
