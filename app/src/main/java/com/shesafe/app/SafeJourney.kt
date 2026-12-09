@@ -97,6 +97,14 @@ object SafeJourneyStore {
         val prefs = SecureStorage.preferences(context)
         if (expectedEta != null && prefs.getLong(ETA_KEY, 0L) != expectedEta) return false
         if (!prefs.edit().putBoolean(ACTIVE_KEY, false).putBoolean(GUARDIAN_PROMPT_KEY, false).commit()) return false
+        val remoteSessionId = prefs.getString("remote_location_session_id", null)
+        if (!remoteSessionId.isNullOrBlank() &&
+            prefs.getString("remote_location_purpose", null) == "JOURNEY") {
+            FirebaseLocationSharing.stopSession(remoteSessionId)
+            prefs.edit().remove("remote_location_session_id").remove("remote_location_share_url")
+                .remove("remote_location_purpose").putBoolean("remote_location_sharing_active", false).commit()
+            LocationSharingService.stop(context)
+        }
         NotificationManagerCompat.from(context).cancel(4202)
         NotificationManagerCompat.from(context).cancel(4204)
         try {
