@@ -179,6 +179,7 @@ class LocationSharingService : Service(), LocationListener {
                 .putBoolean("location_session_active", false)
                 .putBoolean("remote_location_sharing_active", false)
                 .remove("remote_location_session_id")
+                .remove("remote_location_share_url")
                 .remove("remote_location_last_upload")
                 .commit()
         }
