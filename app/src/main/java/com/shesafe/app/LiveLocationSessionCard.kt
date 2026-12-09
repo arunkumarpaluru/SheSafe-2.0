@@ -48,6 +48,10 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
     var uploadError by remember { mutableStateOf(prefs.getString("remote_location_last_upload_error", null)) }
     var providerAvailable by remember { mutableStateOf(prefs.getBoolean("location_session_provider_available", true)) }
 
+    fun remoteSessionAlreadyActive(): Boolean =
+        prefs.getBoolean("remote_location_sharing_active", false) &&
+            !prefs.getString("remote_location_session_id", null).isNullOrBlank()
+
     fun refresh() {
         active = prefs.getBoolean("location_session_active", false)
         lastFix = prefs.getLong("location_session_last_fix", 0L)
@@ -82,6 +86,10 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
         if (locationGranted && notificationGranted) {
             runCatching {
                 if (remoteConsent) {
+                    if (remoteSessionAlreadyActive()) {
+                        status = "A guardian location session is already active. Stop it before starting another."
+                        return@runCatching
+                    }
                     status = "Creating a temporary guardian link…"
                     creatingShare = true
                     FirebaseLocationSharing.createSession(context, "MANUAL") { result ->
@@ -145,6 +153,10 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                         }
                         if (missing.isEmpty()) {
                             if (remoteConsent) {
+                                if (remoteSessionAlreadyActive()) {
+                                    status = "A guardian location session is already active. Stop it before starting another."
+                                    return@Button
+                                }
                                 creatingShare = true
                                 status = "Creating a temporary guardian link…"
                                 FirebaseLocationSharing.createSession(context, "MANUAL") { result ->
@@ -172,8 +184,8 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                             }
                         } else permissionLauncher.launch(missing.toTypedArray())
                     },
-                    enabled = !active
-                ) { Text("Start session") }
+                    enabled = !active && !creatingShare
+                ) { Text(if (creatingShare) "Starting…" else "Start session") }
                 OutlinedButton(
                     onClick = {
                         LocationSharingService.stop(context)
