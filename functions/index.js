@@ -2,7 +2,7 @@ const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https")
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const crypto = require("node:crypto");
-const { isValidShareToken, isValidLocationPoint } = require("./security");
+const { isValidShareToken, isValidLocationPoint, isLocationStale } = require("./security");
 
 initializeApp();
 const db = getFirestore();
@@ -97,7 +97,7 @@ exports.getSharedLocation = onRequest({ region: REGION, cors: false, maxInstance
   const contentType = String(req.get("content-type") || "").toLowerCase();
   if (!contentType.startsWith("application/json")) return res.status(415).json({ error: "JSON required" });
   const contentLength = Number(req.get("content-length") || 0);
-  if (Number.isFinite(contentLength) && contentLength > 1024) return res.status(413).json({ error: "Request too large" });
+  if ((Number.isFinite(contentLength) && contentLength > 1024) || Buffer.byteLength(JSON.stringify(req.body || {}), "utf8") > 1024) return res.status(413).json({ error: "Request too large" });
   const token = req.body?.token;
   if (!isValidShareToken(token)) return res.status(404).json({ error: "Share link is invalid or expired." });
   try {
@@ -113,7 +113,7 @@ exports.getSharedLocation = onRequest({ region: REGION, cors: false, maxInstance
     if (!point) return res.status(200).json({ status: "waiting", updatedAt: null, location: null });
     const ageMs = Date.now() - point.capturedAt.toMillis();
     return res.status(200).json({
-      status: ageMs > 2 * 60 * 1000 ? "stale" : "live",
+      status: isLocationStale(point.capturedAt.toMillis()) ? "stale" : "live",
       updatedAt: point.capturedAt.toMillis(),
       location: { latitude: point.latitude, longitude: point.longitude, accuracyMeters: point.accuracyMeters }
     });
