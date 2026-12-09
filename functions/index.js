@@ -42,10 +42,12 @@ exports.createLocationShare = onCall({ region: REGION, enforceAppCheck: false },
 exports.updateSharedLocation = onCall({ region: REGION, enforceAppCheck: false }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Authentication required.");
   const sessionId = clean(request.data?.sessionId, 80);
-  const latitude = Number(request.data?.latitude);
-  const longitude = Number(request.data?.longitude);
-  const accuracyMeters = Number(request.data?.accuracyMeters);
-  const capturedAtMillis = Number(request.data?.capturedAtMillis);
+  // Keep the callable payload type-strict: Number(null), Number(""), and
+  // numeric strings otherwise coerce to valid coordinates or timestamps.
+  const latitude = request.data?.latitude;
+  const longitude = request.data?.longitude;
+  const accuracyMeters = request.data?.accuracyMeters;
+  const capturedAtMillis = request.data?.capturedAtMillis;
   if (!sessionId || !isValidLocationPoint({ latitude, longitude, capturedAtMillis })) {
     throw new HttpsError("invalid-argument", "Invalid or stale location point.");
   }
