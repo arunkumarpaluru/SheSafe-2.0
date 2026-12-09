@@ -113,7 +113,9 @@ class LocationSharingService : Service(), LocationListener {
         val lastUpload = prefs.getLong("remote_location_last_upload", 0L)
         if (!remoteId.isNullOrBlank() && location.time - lastUpload >= 30_000L &&
             prefs.getBoolean("remote_location_sharing_active", false)) {
-            prefs.edit().putLong("remote_location_last_upload", location.time).commit()
+            prefs.edit().putLong("remote_location_last_upload", location.time)
+                .putLong("remote_location_last_upload_attempt", System.currentTimeMillis())
+                .remove("remote_location_last_upload_error").commit()
             FirebaseLocationSharing.updateLocation(
                 remoteId, location.latitude, location.longitude,
                 if (location.hasAccuracy()) location.accuracy else null,
@@ -122,12 +124,17 @@ class LocationSharingService : Service(), LocationListener {
                 if (result.isFailure) {
                     runCatching {
                         SecureStorage.preferences(this).edit()
-                            .putBoolean("remote_location_last_upload_failed", true).commit()
+                            .putBoolean("remote_location_last_upload_failed", true)
+                            .putString("remote_location_last_upload_error", result.exceptionOrNull()?.let { error ->
+                                if (error is com.google.firebase.functions.FirebaseFunctionsException) error.code.name else error.javaClass.simpleName
+                            } ?: "UPLOAD_FAILED").commit()
                     }
                 } else {
                     runCatching {
                         SecureStorage.preferences(this).edit()
-                            .putBoolean("remote_location_last_upload_failed", false).commit()
+                            .putBoolean("remote_location_last_upload_failed", false)
+                            .putLong("remote_location_last_upload_success", System.currentTimeMillis())
+                            .remove("remote_location_last_upload_error").commit()
                     }
                 }
             }
@@ -141,6 +148,7 @@ class LocationSharingService : Service(), LocationListener {
      */
     private fun requestAvailableProviders() {
         val manager = locationManager ?: return
+        runCatching { manager.removeUpdates(this) }
         val hasFine = ContextCompat.checkSelfPermission(
             this, Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
@@ -152,6 +160,12 @@ class LocationSharingService : Service(), LocationListener {
         }
         if ((hasFine || hasCoarse) && manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
             manager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 30_000L, 0f, this)
+        }
+        val providerAvailable = (hasFine && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) ||
+            ((hasFine || hasCoarse) && manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER))
+        runCatching {
+            SecureStorage.preferences(this).edit()
+                .putBoolean("location_session_provider_available", providerAvailable).commit()
         }
     }
 
