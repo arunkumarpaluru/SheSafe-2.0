@@ -74,6 +74,10 @@ class LocationSharingService : Service(), LocationListener {
                 SecureStorage.preferences(this).edit()
                     .putString("remote_location_session_id", requestedRemoteId)
                     .putBoolean("remote_location_sharing_active", true)
+                    .putBoolean("remote_location_last_upload_failed", false)
+                    .putLong("remote_location_last_upload_attempt", 0L)
+                    .putLong("remote_location_last_upload_success", 0L)
+                    .remove("remote_location_last_upload_error")
                     .commit()
             }
         }
@@ -110,11 +114,12 @@ class LocationSharingService : Service(), LocationListener {
         // Throttle remote updates to at most one per 30 seconds. A remote
         // session exists only after the user has explicitly shared its link.
         val remoteId = prefs.getString("remote_location_session_id", null)
+        val now = System.currentTimeMillis()
         val lastUpload = prefs.getLong("remote_location_last_upload", 0L)
-        if (!remoteId.isNullOrBlank() && location.time - lastUpload >= 30_000L &&
+        if (!remoteId.isNullOrBlank() && now - lastUpload >= 30_000L &&
             prefs.getBoolean("remote_location_sharing_active", false)) {
-            prefs.edit().putLong("remote_location_last_upload", location.time)
-                .putLong("remote_location_last_upload_attempt", System.currentTimeMillis())
+            prefs.edit().putLong("remote_location_last_upload", now)
+                .putLong("remote_location_last_upload_attempt", now)
                 .remove("remote_location_last_upload_error").commit()
             FirebaseLocationSharing.updateLocation(
                 remoteId, location.latitude, location.longitude,
