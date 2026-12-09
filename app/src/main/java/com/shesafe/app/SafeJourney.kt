@@ -12,13 +12,17 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.work.BackoffPolicy
 import androidx.work.Data
+import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import org.json.JSONArray
 import java.util.concurrent.TimeUnit
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.functions.FirebaseFunctions
 
 object SafeJourneyStore {
     private const val ACTIVE_KEY = "journey_active"
@@ -100,7 +104,23 @@ object SafeJourneyStore {
         val remoteSessionId = prefs.getString("remote_location_session_id", null)
         if (!remoteSessionId.isNullOrBlank() &&
             prefs.getString("remote_location_purpose", null) == "JOURNEY") {
-            FirebaseLocationSharing.stopSession(remoteSessionId)
+            // Persist a WorkManager revocation request before local metadata is
+            // cleared. It survives process death and retries transient failures.
+            val queued = runCatching {
+                val request = OneTimeWorkRequestBuilder<GuardianShareRevocationWorker>()
+                    .setInputData(Data.Builder().putString(GuardianShareRevocationWorker.KEY_SESSION_ID, remoteSessionId).build())
+                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                    .build()
+                WorkManager.getInstance(context).enqueueUniqueWork(
+                    GuardianShareRevocationWorker.workName(remoteSessionId),
+                    ExistingWorkPolicy.KEEP,
+                    request
+                )
+            }.isSuccess
+            if (!queued) {
+                // Best-effort immediate fallback if WorkManager cannot persist the job.
+                FirebaseLocationSharing.stopSession(remoteSessionId)
+            }
             prefs.edit().remove("remote_location_session_id").remove("remote_location_share_url")
                 .remove("remote_location_purpose").putBoolean("remote_location_sharing_active", false).commit()
             LocationSharingService.stop(context)
@@ -295,5 +315,34 @@ class JourneyCheckInActionReceiver : BroadcastReceiver() {
         val expectedEta = intent.getLongExtra(EXTRA_JOURNEY_ETA, -1L)
         if (expectedEta <= 0L) return
         SafeJourneyStore.checkIn(context, expectedEta)
+    }
+}
+
+
+/** Retries remote guardian-link revocation after a local journey check-in. */
+class GuardianShareRevocationWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
+    companion object {
+        const val KEY_SESSION_ID = "guardian_revocation_session_id"
+        fun workName(sessionId: String) = "shesafe-guardian-revoke-$sessionId"
+    }
+
+    override fun doWork(): Result {
+        val sessionId = inputData.getString(KEY_SESSION_ID)?.takeIf { it.isNotBlank() }
+            ?: return Result.failure()
+        return try {
+            // Firebase anonymous auth normally persists across process restarts.
+            // If it is unavailable, retry rather than silently dropping revocation.
+            if (com.google.firebase.auth.FirebaseAuth.getInstance().currentUser == null) {
+                Tasks.await(com.google.firebase.auth.FirebaseAuth.getInstance().signInAnonymously())
+            }
+            Tasks.await(
+                FirebaseFunctions.getInstance("asia-south1")
+                    .getHttpsCallable("stopLocationShare")
+                    .call(mapOf("sessionId" to sessionId))
+            )
+            Result.success()
+        } catch (_: Exception) {
+            Result.retry()
+        }
     }
 }
