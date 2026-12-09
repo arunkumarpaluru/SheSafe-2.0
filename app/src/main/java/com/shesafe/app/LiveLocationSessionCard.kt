@@ -46,6 +46,8 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
         active = prefs.getBoolean("location_session_active", false)
         lastFix = prefs.getLong("location_session_last_fix", 0L)
         pointCount = runCatching { org.json.JSONArray(prefs.getString("location_session_points", "[]")).length() }.getOrDefault(0)
+        remoteActive = prefs.getBoolean("remote_location_sharing_active", false)
+        shareUrl = prefs.getString("remote_location_share_url", null)
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
