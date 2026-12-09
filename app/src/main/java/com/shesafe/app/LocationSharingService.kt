@@ -34,10 +34,12 @@ class LocationSharingService : Service(), LocationListener {
         private const val RETENTION_POINTS = 500
 
         const val EXTRA_REMOTE_SESSION_ID = "remote_session_id"
+        const val EXTRA_REMOTE_SESSION_PURPOSE = "remote_session_purpose"
 
-        fun start(context: Context, remoteSessionId: String? = null) {
+        fun start(context: Context, remoteSessionId: String? = null, remotePurpose: String? = null) {
             val intent = Intent(context, LocationSharingService::class.java).setAction(ACTION_START)
             if (!remoteSessionId.isNullOrBlank()) intent.putExtra(EXTRA_REMOTE_SESSION_ID, remoteSessionId)
+            if (!remotePurpose.isNullOrBlank()) intent.putExtra(EXTRA_REMOTE_SESSION_PURPOSE, remotePurpose)
             ContextCompat.startForegroundService(context, intent)
         }
 
@@ -70,10 +72,12 @@ class LocationSharingService : Service(), LocationListener {
             return START_NOT_STICKY
         }
         val requestedRemoteId = intent.getStringExtra(EXTRA_REMOTE_SESSION_ID)
+        val requestedRemotePurpose = intent.getStringExtra(EXTRA_REMOTE_SESSION_PURPOSE)
         if (!requestedRemoteId.isNullOrBlank()) {
             runCatching {
                 SecureStorage.preferences(this).edit()
                     .putString("remote_location_session_id", requestedRemoteId)
+                    .apply { if (!requestedRemotePurpose.isNullOrBlank()) putString("remote_location_purpose", requestedRemotePurpose) }
                     .putBoolean("remote_location_sharing_active", true)
                     .putBoolean("remote_location_last_upload_failed", false)
                     .putLong("remote_location_last_upload_attempt", 0L)
