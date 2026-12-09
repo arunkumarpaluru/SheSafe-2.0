@@ -12,7 +12,9 @@ This repository now contains a Firebase backend scaffold for time-limited SOS an
 6. Install Firebase CLI, authenticate, select the project, and deploy:
    `firebase deploy --only functions,firestore:rules,hosting`
 7. Set billing/plan requirements as shown in Firebase Console. Cloud Functions deployment may require the Blaze plan and a linked billing account. Set budget alerts before enabling live tracking.
-8. Add Android Firebase Auth and Cloud Functions SDK dependencies and Google Services Gradle plugin after the Firebase project config is available.
+8. Configure Firestore TTL policies for the `expiresAt` field in both `locationSessions` and `locationShareTokens`. TTL deletion is asynchronous; application-level expiry checks remain authoritative.
+9. Enable Firebase App Check for the Android app (Play Integrity) and the guardian web client before enforcing App Check on callable functions. Do not enable enforcement until both clients send valid App Check tokens.
+10. Add Android Firebase Auth and Cloud Functions SDK dependencies and Google Services Gradle plugin after the Firebase project config is available.
 
 ## Security model
 
@@ -24,6 +26,8 @@ This repository now contains a Firebase backend scaffold for time-limited SOS an
 - Viewer endpoint returns only the latest point, never the route history.
 - Viewer responses are marked live, stale, or waiting. A stale fix is not presented as current.
 - Stop sharing revokes the session and its tokens.
+- The public guardian endpoint accepts only POSTed JSON, strict 43-character base64url bearer tokens, and small request bodies; responses disable caching and framing.
+- Share tokens are high entropy, but the Hosting/Functions endpoint still needs production abuse monitoring and App Check for authenticated app calls.
 - Do not put service-account JSON or Admin SDK credentials in the Android app or Git repository.
 
 ## Important integration status
