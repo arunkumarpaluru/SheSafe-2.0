@@ -66,7 +66,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                 if (remoteConsent) {
                     status = "Creating a temporary guardian link…"
                     creatingShare = true
-                    FirebaseLocationSharing.createSession(context, "SOS") { result ->
+                    FirebaseLocationSharing.createSession(context, "MANUAL") { result ->
                         creatingShare = false
                         result.onSuccess { session ->
                             prefs.edit()
