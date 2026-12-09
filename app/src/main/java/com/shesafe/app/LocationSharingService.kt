@@ -21,8 +21,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * User-started foreground location session. Location points stay on-device in
- * encrypted preferences; this service does not transmit them to anyone.
+ * User-started foreground location session. Points are retained locally and,
+ * only when the user explicitly creates a remote share, the latest fix is
+ * uploaded to that expiring Firebase session.
  */
 class LocationSharingService : Service(), LocationListener {
     companion object {
@@ -32,8 +33,11 @@ class LocationSharingService : Service(), LocationListener {
         private const val NOTIFICATION_ID = 4410
         private const val RETENTION_POINTS = 500
 
-        fun start(context: Context) {
+        const val EXTRA_REMOTE_SESSION_ID = "remote_session_id"
+
+        fun start(context: Context, remoteSessionId: String? = null) {
             val intent = Intent(context, LocationSharingService::class.java).setAction(ACTION_START)
+            if (!remoteSessionId.isNullOrBlank()) intent.putExtra(EXTRA_REMOTE_SESSION_ID, remoteSessionId)
             ContextCompat.startForegroundService(context, intent)
         }
 
@@ -64,6 +68,15 @@ class LocationSharingService : Service(), LocationListener {
             stopSelf()
             return START_NOT_STICKY
         }
+        val requestedRemoteId = intent.getStringExtra(EXTRA_REMOTE_SESSION_ID)
+        if (!requestedRemoteId.isNullOrBlank()) {
+            runCatching {
+                SecureStorage.preferences(this).edit()
+                    .putString("remote_location_session_id", requestedRemoteId)
+                    .putBoolean("remote_location_sharing_active", true)
+                    .commit()
+            }
+        }
         startForeground(NOTIFICATION_ID, buildNotification())
         active = true
         runCatching { requestAvailableProviders() }.onFailure { stopSession() }
@@ -93,6 +106,32 @@ class LocationSharingService : Service(), LocationListener {
             .putBoolean("location_session_active", true)
             .putLong("location_session_last_fix", location.time)
             .commit()
+
+        // Throttle remote updates to at most one per 30 seconds. A remote
+        // session exists only after the user has explicitly shared its link.
+        val remoteId = prefs.getString("remote_location_session_id", null)
+        val lastUpload = prefs.getLong("remote_location_last_upload", 0L)
+        if (!remoteId.isNullOrBlank() && location.time - lastUpload >= 30_000L &&
+            prefs.getBoolean("remote_location_sharing_active", false)) {
+            prefs.edit().putLong("remote_location_last_upload", location.time).commit()
+            FirebaseLocationSharing.updateLocation(
+                remoteId, location.latitude, location.longitude,
+                if (location.hasAccuracy()) location.accuracy else null,
+                location.time
+            ) { result ->
+                if (result.isFailure) {
+                    runCatching {
+                        SecureStorage.preferences(this).edit()
+                            .putBoolean("remote_location_last_upload_failed", true).commit()
+                    }
+                } else {
+                    runCatching {
+                        SecureStorage.preferences(this).edit()
+                            .putBoolean("remote_location_last_upload_failed", false).commit()
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -131,7 +170,17 @@ class LocationSharingService : Service(), LocationListener {
         active = false
         runCatching { locationManager?.removeUpdates(this) }
         runCatching {
-            SecureStorage.preferences(this).edit().putBoolean("location_session_active", false).commit()
+            val prefs = SecureStorage.preferences(this)
+            val remoteId = prefs.getString("remote_location_session_id", null)
+            if (!remoteId.isNullOrBlank() && prefs.getBoolean("remote_location_sharing_active", false)) {
+                FirebaseLocationSharing.stopSession(remoteId)
+            }
+            prefs.edit()
+                .putBoolean("location_session_active", false)
+                .putBoolean("remote_location_sharing_active", false)
+                .remove("remote_location_session_id")
+                .remove("remote_location_last_upload")
+                .commit()
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -161,7 +210,11 @@ class LocationSharingService : Service(), LocationListener {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
             .setContentTitle("SheSafe location session active")
-            .setContentText("Location is stored on this device only. Tap Stop to end the session.")
+            .setContentText(
+                if (SecureStorage.preferences(this).getBoolean("remote_location_sharing_active", false))
+                    "Your latest location is being shared through an expiring guardian link. Tap Stop to revoke it."
+                else "Location is stored on this device only. Tap Stop to end the session."
+            )
             .setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .addAction(android.R.drawable.ic_media_pause, "Stop", stopIntent)
@@ -172,8 +225,16 @@ class LocationSharingService : Service(), LocationListener {
         active = false
         runCatching { locationManager?.removeUpdates(this) }
         runCatching {
-            SecureStorage.preferences(this).edit()
+            val prefs = SecureStorage.preferences(this)
+            val remoteId = prefs.getString("remote_location_session_id", null)
+            if (!remoteId.isNullOrBlank() && prefs.getBoolean("remote_location_sharing_active", false)) {
+                FirebaseLocationSharing.stopSession(remoteId)
+            }
+            prefs.edit()
                 .putBoolean("location_session_active", false)
+                .putBoolean("remote_location_sharing_active", false)
+                .remove("remote_location_session_id")
+                .remove("remote_location_last_upload")
                 .commit()
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
