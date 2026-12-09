@@ -341,8 +341,16 @@ class GuardianShareRevocationWorker(context: Context, params: WorkerParameters) 
                     .call(mapOf("sessionId" to sessionId))
             )
             Result.success()
-        } catch (_: Exception) {
-            Result.retry()
+        } catch (error: Exception) {
+            val code = (error as? com.google.firebase.functions.FirebaseFunctionsException)?.code
+            when (code) {
+                com.google.firebase.functions.FirebaseFunctionsException.Code.PERMISSION_DENIED,
+                com.google.firebase.functions.FirebaseFunctionsException.Code.INVALID_ARGUMENT,
+                com.google.firebase.functions.FirebaseFunctionsException.Code.NOT_FOUND,
+                com.google.firebase.functions.FirebaseFunctionsException.Code.FAILED_PRECONDITION ->
+                    Result.failure()
+                else -> Result.retry()
+            }
         }
     }
 }
