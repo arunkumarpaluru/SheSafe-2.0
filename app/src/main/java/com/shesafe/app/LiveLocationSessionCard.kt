@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.delay
 
 @Composable
 fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
@@ -41,6 +42,11 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
     var remoteActive by remember { mutableStateOf(prefs.getBoolean("remote_location_sharing_active", false)) }
     var shareUrl by remember { mutableStateOf(prefs.getString("remote_location_share_url", null)) }
     var creatingShare by remember { mutableStateOf(false) }
+    var uploadAttempt by remember { mutableLongStateOf(prefs.getLong("remote_location_last_upload_attempt", 0L)) }
+    var uploadSuccess by remember { mutableLongStateOf(prefs.getLong("remote_location_last_upload_success", 0L)) }
+    var uploadFailed by remember { mutableStateOf(prefs.getBoolean("remote_location_last_upload_failed", false)) }
+    var uploadError by remember { mutableStateOf(prefs.getString("remote_location_last_upload_error", null)) }
+    var providerAvailable by remember { mutableStateOf(prefs.getBoolean("location_session_provider_available", true)) }
 
     fun refresh() {
         active = prefs.getBoolean("location_session_active", false)
@@ -48,6 +54,18 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
         pointCount = runCatching { org.json.JSONArray(prefs.getString("location_session_points", "[]")).length() }.getOrDefault(0)
         remoteActive = prefs.getBoolean("remote_location_sharing_active", false)
         shareUrl = prefs.getString("remote_location_share_url", null)
+        uploadAttempt = prefs.getLong("remote_location_last_upload_attempt", 0L)
+        uploadSuccess = prefs.getLong("remote_location_last_upload_success", 0L)
+        uploadFailed = prefs.getBoolean("remote_location_last_upload_failed", false)
+        uploadError = prefs.getString("remote_location_last_upload_error", null)
+        providerAvailable = prefs.getBoolean("location_session_provider_available", true)
+    }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            refresh()
+            delay(5_000L)
+        }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -128,7 +146,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                             if (remoteConsent) {
                                 creatingShare = true
                                 status = "Creating a temporary guardian link…"
-                                FirebaseLocationSharing.createSession(context, "SOS") { result ->
+                                FirebaseLocationSharing.createSession(context, "MANUAL") { result ->
                                     creatingShare = false
                                     result.onSuccess { session ->
                                         prefs.edit().putString("remote_location_session_id", session.sessionId)
@@ -168,7 +186,11 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                 OutlinedButton(onClick = { refresh(); status = "Session status refreshed." }) { Text("Refresh") }
             }
             if (remoteActive && !shareUrl.isNullOrBlank()) {
-                Text("Remote guardian sharing is active. Latest fixes are uploaded approximately every 30 seconds while the service is running.", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                Text("Remote guardian sharing is enabled. Upload attempts occur approximately every 30 seconds while the foreground service and a location provider are running.", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                if (!providerAvailable) Text("No permitted location provider is currently enabled. Turn on Location and check GPS/network permissions.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                if (uploadFailed) Text("Last guardian upload failed" + (uploadError?.let { " ($it)" } ?: "") + ". Check internet access and Firebase sign-in, then refresh.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                else if (uploadSuccess > 0L) Text("Last guardian upload succeeded: " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(uploadSuccess)), style = MaterialTheme.typography.bodySmall)
+                else if (uploadAttempt > 0L) Text("Waiting for the first confirmed guardian upload.", style = MaterialTheme.typography.bodySmall)
                 Button(onClick = {
                     val recipient = selectedPhone.ifBlank { contacts.firstOrNull()?.phone.orEmpty() }
                     if (recipient.isBlank()) status = "Add a trusted contact before sending a guardian link."
@@ -194,6 +216,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                     }
                 }, modifier = Modifier.fillMaxWidth()) { Text("Stop remote sharing and revoke link") }
             }
+            if (remoteActive && uploadAttempt > 0L) Text("Last upload attempt: " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(uploadAttempt)), style = MaterialTheme.typography.bodySmall)
             Text("Stored points: $pointCount (maximum $retention)", style = MaterialTheme.typography.bodySmall)
             Text("Location history retention", style = MaterialTheme.typography.labelLarge)
             androidx.compose.material3.Slider(
