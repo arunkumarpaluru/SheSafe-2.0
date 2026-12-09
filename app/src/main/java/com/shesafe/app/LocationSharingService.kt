@@ -48,6 +48,7 @@ class LocationSharingService : Service(), LocationListener {
 
     private var locationManager: LocationManager? = null
     private var active = false
+    private var remoteUploadInFlight = false
 
     override fun onCreate() {
         super.onCreate()
@@ -116,16 +117,22 @@ class LocationSharingService : Service(), LocationListener {
         val remoteId = prefs.getString("remote_location_session_id", null)
         val now = System.currentTimeMillis()
         val lastUpload = prefs.getLong("remote_location_last_upload", 0L)
-        if (!remoteId.isNullOrBlank() && now - lastUpload >= 30_000L &&
+        if (!remoteId.isNullOrBlank() && !remoteUploadInFlight && now - lastUpload >= 30_000L &&
             prefs.getBoolean("remote_location_sharing_active", false)) {
             prefs.edit().putLong("remote_location_last_upload", now)
                 .putLong("remote_location_last_upload_attempt", now)
                 .remove("remote_location_last_upload_error").commit()
+            remoteUploadInFlight = true
             FirebaseLocationSharing.updateLocation(
                 remoteId, location.latitude, location.longitude,
                 if (location.hasAccuracy()) location.accuracy else null,
                 location.time
             ) { result ->
+                remoteUploadInFlight = false
+                val currentPrefs = runCatching { SecureStorage.preferences(this) }.getOrNull()
+                // Ignore late callbacks from a revoked/replaced session.
+                if (!active || currentPrefs?.getString("remote_location_session_id", null) != remoteId ||
+                    currentPrefs.getBoolean("remote_location_sharing_active", false).not()) return@updateLocation
                 if (result.isFailure) {
                     runCatching {
                         SecureStorage.preferences(this).edit()
@@ -187,6 +194,7 @@ class LocationSharingService : Service(), LocationListener {
 
     private fun stopSession() {
         active = false
+        remoteUploadInFlight = false
         runCatching { locationManager?.removeUpdates(this) }
         runCatching {
             val prefs = SecureStorage.preferences(this)
