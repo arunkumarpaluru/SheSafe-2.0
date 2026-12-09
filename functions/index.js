@@ -15,7 +15,7 @@ const clean = (value, max) => typeof value === "string" ? value.trim().slice(0, 
 exports.createLocationShare = onCall({ region: REGION, enforceAppCheck: false }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in before starting location sharing.");
   const purpose = request.data?.purpose;
-  if (!["SOS", "JOURNEY"].includes(purpose)) throw new HttpsError("invalid-argument", "Invalid sharing purpose.");
+  if (!["SOS", "JOURNEY", "MANUAL"].includes(purpose)) throw new HttpsError("invalid-argument", "Invalid sharing purpose.");
   const requestedMinutes = Number(request.data?.expiresInMinutes || 60);
   if (!Number.isInteger(requestedMinutes) || requestedMinutes < 5 || requestedMinutes > 1440) {
     throw new HttpsError("invalid-argument", "Expiry must be between 5 minutes and 24 hours.");
