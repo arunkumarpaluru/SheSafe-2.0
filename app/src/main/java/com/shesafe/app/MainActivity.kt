@@ -419,7 +419,54 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         SafetyResultStore.lastResult = summary
         updateEmergencyEventResult(eventId, summary)
         SafetyHistoryStore.refresh(this)
+        offerSosLiveLocationShare()
         Toast.makeText(this, "Emergency actions attempted. SMS status will update when the carrier responds.", Toast.LENGTH_LONG).show()
+    }
+
+    /** Ask separately after SOS actions; the emergency call/SMS path is never delayed by remote-share consent. */
+    private fun offerSosLiveLocationShare() {
+        val prefs = SecureStorage.preferences(this)
+        if (!prefs.getBoolean("sos_live_location_prompt_enabled", false)) return
+        if (isFinishing || isDestroyed) return
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Share live location with trusted contacts?")
+            .setMessage("SOS has already been triggered. If you agree, SheSafe will create a temporary private guardian link and upload the latest location while the visible location service runs. You choose whether to send the link by SMS. Sharing expires automatically and can be stopped in Profile & settings.")
+            .setNegativeButton("Not now", null)
+            .setPositiveButton("Start live sharing") { _, _ ->
+                val hasLocation = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                    ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                if (!hasLocation) {
+                    Toast.makeText(this, "Grant location permission before starting live sharing.", Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                FirebaseLocationSharing.createSession(this, "SOS", 60) { result ->
+                    result.onSuccess { session ->
+                        prefs.edit().putString("remote_location_session_id", session.sessionId)
+                            .putString("remote_location_share_url", session.shareUrl)
+                            .putString("remote_location_purpose", "SOS")
+                            .putBoolean("remote_location_sharing_active", true).commit()
+                        runCatching { LocationSharingService.start(this, session.sessionId) }
+                            .onSuccess {
+                                val currentContacts = readContacts()
+                                val message = "Temporary SheSafe SOS live location link (expires automatically): " + session.shareUrl
+                                if (currentContacts.isNotEmpty() && openSmsComposer(currentContacts, message)) {
+                                    Toast.makeText(this, "Guardian link SMS composer opened. Review recipients and tap Send.", Toast.LENGTH_LONG).show()
+                                } else {
+                                    Toast.makeText(this, "Live sharing started. Open Profile & settings to review or share the guardian link.", Toast.LENGTH_LONG).show()
+                                }
+                            }
+                            .onFailure {
+                                FirebaseLocationSharing.stopSession(session.sessionId)
+                                prefs.edit().remove("remote_location_session_id").remove("remote_location_share_url")
+                                    .remove("remote_location_purpose").putBoolean("remote_location_sharing_active", false).commit()
+                                Toast.makeText(this, "Could not start live location service; guardian link revoked.", Toast.LENGTH_LONG).show()
+                            }
+                    }.onFailure {
+                        Toast.makeText(this, "Live location sharing unavailable: " + (it.message ?: "Firebase not configured"), Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            .show()
     }
 
     /**
@@ -975,6 +1022,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     }
                 }
                 item { EvidenceCaptureCard() }
+                item { SosLiveLocationConsentCard() }
                 item { LiveLocationSessionCard(contacts) }
                 item { OfflineEmergencyResourcesCard() }
                 item {
@@ -1210,6 +1258,29 @@ private fun OfflineEmergencyGuideCard() {
             HorizontalDivider()
             Text("Limitations", style = MaterialTheme.typography.titleMedium)
             Text("This guide is stored in the app and works offline. Emergency-number accuracy, cellular coverage, SIM availability and device permissions are not guaranteed. Do not rely on the app as your only way to get help.", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun SosLiveLocationConsentCard() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { SecureStorage.preferences(context) }
+    var enabled by remember { mutableStateOf(prefs.getBoolean("sos_live_location_prompt_enabled", false)) }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("SOS live-location consent", style = MaterialTheme.typography.titleLarge)
+            Text("When enabled, SheSafe asks after an SOS has already been triggered whether you want to start a temporary live-location share. It never starts remote sharing without your confirmation, and the guardian SMS is always reviewed and sent by you.", style = MaterialTheme.typography.bodySmall)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Offer live sharing after SOS")
+                Switch(
+                    checked = enabled,
+                    onCheckedChange = {
+                        val saved = prefs.edit().putBoolean("sos_live_location_prompt_enabled", it).commit()
+                        if (saved) enabled = it
+                    }
+                )
+            }
         }
     }
 }
