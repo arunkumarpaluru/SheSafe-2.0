@@ -1221,7 +1221,13 @@ private fun SafeJourneyCard() {
     var minutes by remember { mutableStateOf("30") }
     var active by remember { mutableStateOf(SafeJourneyStore.active(context)) }
     var notifyGuardian by remember { mutableStateOf(SafeJourneyStore.guardianPromptEnabled(context)) }
+    var shareJourneyLocation by remember { mutableStateOf(false) }
+    var creatingJourneyShare by remember { mutableStateOf(false) }
     var journeyMessage by remember { mutableStateOf<String?>(null) }
+    var journeyShareUrl by remember { mutableStateOf(SecureStorage.preferences(context).getString("remote_location_share_url", null).takeIf { SecureStorage.preferences(context).getString("remote_location_purpose", null) == "JOURNEY" }) }
+    val journeyLocationPermissionGranted =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
     val reminderStatus = JourneyReminderStatusPolicy.assess(active, SafeJourneyStore.eta(context), System.currentTimeMillis())
     fun notificationsEnabledNow(): Boolean {
         val appEnabled = androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
@@ -1234,14 +1240,58 @@ private fun SafeJourneyCard() {
         return JourneyNotificationPolicy.notificationsAvailable(appEnabled, permissionGranted, channelImportance)
     }
     val notificationsEnabled = notificationsEnabledNow()
+    fun startJourneyWithRemoteSession(session: FirebaseLocationSharing.ShareSession?) {
+        val value = minutes.toIntOrNull() ?: return
+        if (session != null) {
+            SecureStorage.preferences(context).edit()
+                .putString("remote_location_session_id", session.sessionId)
+                .putString("remote_location_share_url", session.shareUrl)
+                .putString("remote_location_purpose", "JOURNEY")
+                .putBoolean("remote_location_sharing_active", true)
+                .commit()
+            journeyShareUrl = session.shareUrl
+            runCatching { LocationSharingService.start(context, session.sessionId) }
+                .onFailure {
+                    FirebaseLocationSharing.stopSession(session.sessionId)
+                    SecureStorage.preferences(context).edit().remove("remote_location_session_id")
+                        .remove("remote_location_share_url").remove("remote_location_purpose")
+                        .putBoolean("remote_location_sharing_active", false).commit()
+                    journeyMessage = "Could not start location service; guardian link revoked."
+                    return
+                }
+        }
+        active = SafeJourneyStore.start(context, destination.ifBlank { "your destination" }, value, notifyGuardian)
+        if (!active && session != null) {
+            FirebaseLocationSharing.stopSession(session.sessionId)
+            LocationSharingService.stop(context)
+            SecureStorage.preferences(context).edit().remove("remote_location_session_id")
+                .remove("remote_location_share_url").remove("remote_location_purpose")
+                .putBoolean("remote_location_sharing_active", false).commit()
+            journeyShareUrl = null
+        }
+        journeyMessage = JourneyNotificationPolicy.startMessage(active, notificationsEnabledNow()) +
+            if (active && session != null) " Live location sharing is on until you check in, cancel, or the link expires." else ""
+    }
     fun scheduleJourney() {
         val value = minutes.toIntOrNull()
         if (value == null || value !in 1..1440) {
             journeyMessage = "Enter a check-in time between 1 and 1440 minutes."
             return
         }
-        active = SafeJourneyStore.start(context, destination.ifBlank { "your destination" }, value, notifyGuardian)
-        journeyMessage = JourneyNotificationPolicy.startMessage(active, notificationsEnabledNow())
+        if (shareJourneyLocation) {
+            if (!journeyLocationPermissionGranted) {
+                journeyMessage = "Grant foreground location permission in Profile & settings before enabling live journey sharing."
+                return
+            }
+            creatingJourneyShare = true
+            FirebaseLocationSharing.createSession(
+                context, "JOURNEY", (value + 15).coerceIn(5, 1440)
+            ) { result ->
+                creatingJourneyShare = false
+                result.onSuccess { startJourneyWithRemoteSession(it) }
+                    .onFailure { journeyMessage = "Could not create live journey share: " + (it.message ?: "Firebase unavailable") }
+            }
+        } else startJourneyWithRemoteSession(null)
     }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
         // A denied notification permission must not prevent saving an in-app journey reminder.
@@ -1270,12 +1320,41 @@ private fun SafeJourneyCard() {
                     enabled = !active
                 )
             }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Share live location during this journey")
+                    Text(
+                        if (!journeyLocationPermissionGranted) "Grant foreground location permission first. Sharing is off by default."
+                        else "Optional and off by default. Creates a temporary guardian link; latest fixes upload while the visible location service runs. Check-in or cancellation revokes the link.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                Switch(
+                    checked = shareJourneyLocation,
+                    onCheckedChange = { shareJourneyLocation = it },
+                    enabled = !active && !creatingJourneyShare && journeyLocationPermissionGranted
+                )
+            }
+            if (creatingJourneyShare) Text("Creating temporary guardian link…", style = MaterialTheme.typography.bodySmall)
             if (!notificationsEnabled) Text("Notifications are disabled. You can still save and view the journey ETA here, but Android may not show the reminder notification.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(destination, { destination = it }, label = { Text("Destination (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(4) }, label = { Text("Check-in after minutes (1–1440)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             journeyMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             if (active) {
                 Text("Journey reminder active for: " + SafeJourneyStore.destination(context))
+                if (!journeyShareUrl.isNullOrBlank() && SecureStorage.preferences(context).getString("remote_location_purpose", null) == "JOURNEY") {
+                    Text("Live guardian location sharing is enabled until check-in/cancellation or expiry.", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(onClick = {
+                        val sendIntent = Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, "My temporary SheSafe Safe Journey location link: " + journeyShareUrl)
+                        runCatching { context.startActivity(Intent.createChooser(sendIntent, "Share guardian location link")) }
+                            .onFailure { journeyMessage = "Could not open share options: " + (it.message ?: "unknown error") }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Share guardian link") }
+                }
                 when (reminderStatus) {
                     JourneyReminderStatusPolicy.Status.SCHEDULED -> Text("Check-in is scheduled for " + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(SafeJourneyStore.eta(context))), style = MaterialTheme.typography.bodySmall)
                     JourneyReminderStatusPolicy.Status.DUE -> Text("Scheduled check-in time has passed. Android may delay notifications; check in now or use HELP if you need assistance.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -1283,13 +1362,13 @@ private fun SafeJourneyCard() {
                 }
                 Button(onClick = {
                     val cleared = SafeJourneyStore.checkIn(context)
-                    if (cleared) active = false
-                    journeyMessage = if (cleared) "Journey checked in." else "Could not save check-in; reminder remains active."
+                    if (cleared) { active = false; journeyShareUrl = null }
+                    journeyMessage = if (cleared) "Journey checked in. Any journey guardian link has been revoked." else "Could not save check-in; reminder remains active."
                 }, modifier = Modifier.fillMaxWidth()) { Text("I'm safe — check in") }
                 OutlinedButton(onClick = {
                     val cleared = SafeJourneyStore.checkIn(context)
-                    if (cleared) active = false
-                    journeyMessage = if (cleared) "Journey reminder cancelled." else "Could not cancel reminder; it remains active."
+                    if (cleared) { active = false; journeyShareUrl = null }
+                    journeyMessage = if (cleared) "Journey reminder cancelled. Any journey guardian link has been revoked." else "Could not cancel reminder; it remains active."
                 }, modifier = Modifier.fillMaxWidth()) { Text("Cancel journey reminder") }
             } else {
                 Button(
