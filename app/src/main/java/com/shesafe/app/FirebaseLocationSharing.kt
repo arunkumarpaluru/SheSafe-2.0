@@ -24,7 +24,7 @@ object FirebaseLocationSharing {
         expiresInMinutes: Int = 60,
         onResult: (Result<ShareSession>) -> Unit
     ) {
-        if (purpose !in setOf("SOS", "JOURNEY") || expiresInMinutes !in 5..1440) {
+        if (purpose !in setOf("SOS", "JOURNEY", "MANUAL") || expiresInMinutes !in 5..1440) {
             onResult(Result.failure(IllegalArgumentException("Invalid sharing purpose or expiry.")))
             return
         }
