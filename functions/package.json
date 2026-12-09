@@ -6,7 +6,7 @@
   },
   "main": "index.js",
   "scripts": {
-    "lint": "node --check index.js && node --check security.js",
+    "lint": "node --check index.js && node --check security.js && node --check ../hosting/share.js && node -e \"JSON.parse(require('node:fs').readFileSync('../firebase.json','utf8'))\"",
     "test": "node --test",
     "serve": "firebase emulators:start --only functions,firestore",
     "deploy": "firebase deploy --only functions,firestore:rules,hosting"
