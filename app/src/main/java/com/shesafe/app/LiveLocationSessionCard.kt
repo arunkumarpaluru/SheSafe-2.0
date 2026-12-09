@@ -90,6 +90,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                             prefs.edit()
                                 .putString("remote_location_session_id", session.sessionId)
                                 .putString("remote_location_share_url", session.shareUrl)
+                                .putString("remote_location_purpose", "MANUAL")
                                 .putBoolean("remote_location_sharing_active", true)
                                 .commit()
                             shareUrl = session.shareUrl
@@ -151,6 +152,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                                     result.onSuccess { session ->
                                         prefs.edit().putString("remote_location_session_id", session.sessionId)
                                             .putString("remote_location_share_url", session.shareUrl)
+                                            .putString("remote_location_purpose", "MANUAL")
                                             .putBoolean("remote_location_sharing_active", true).commit()
                                         shareUrl = session.shareUrl
                                         remoteActive = true
