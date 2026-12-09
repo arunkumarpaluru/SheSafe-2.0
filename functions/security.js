@@ -1,6 +1,8 @@
 "use strict";
 
 const SHARE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+const LIVE_LOCATION_MAX_AGE_MS = 2 * 60 * 1000;
+const ALLOWED_FUTURE_CLOCK_SKEW_MS = 60 * 1000;
 
 function isValidShareToken(value) {
   return typeof value === "string" && SHARE_TOKEN_PATTERN.test(value);
@@ -15,4 +17,10 @@ function isValidLocationPoint({ latitude, longitude, capturedAtMillis }, now = D
     Math.abs(now - capturedAtMillis) <= 5 * 60 * 1000;
 }
 
-module.exports = { isValidShareToken, isValidLocationPoint };
+function isLocationStale(capturedAtMillis, now = Date.now()) {
+  if (!Number.isFinite(capturedAtMillis)) return true;
+  const ageMs = now - capturedAtMillis;
+  return ageMs < -ALLOWED_FUTURE_CLOCK_SKEW_MS || ageMs > LIVE_LOCATION_MAX_AGE_MS;
+}
+
+module.exports = { isValidShareToken, isValidLocationPoint, isLocationStale };
