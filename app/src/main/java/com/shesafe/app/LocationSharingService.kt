@@ -66,18 +66,7 @@ class LocationSharingService : Service(), LocationListener {
         }
         startForeground(NOTIFICATION_ID, buildNotification())
         active = true
-        runCatching {
-            val manager = locationManager ?: return@runCatching
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-                if (manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                    manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 30_000L, 25f, this)
-                }
-            } else if (manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                manager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 30_000L, 25f, this)
-            }
-        }.onFailure {
-            stopSession()
-        }
+        runCatching { requestAvailableProviders() }.onFailure { stopSession() }
         return START_NOT_STICKY
     }
 
@@ -106,15 +95,33 @@ class LocationSharingService : Service(), LocationListener {
             .commit()
     }
 
-    override fun onProviderEnabled(provider: String) = Unit
+    /**
+     * Register every enabled provider allowed by the current permission grant.
+     * This avoids losing fixes when GPS is disabled but network location works,
+     * and lets GPS provide a fallback when the network provider is unavailable.
+     */
+    private fun requestAvailableProviders() {
+        val manager = locationManager ?: return
+        val hasFine = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val hasCoarse = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        if (hasFine && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 30_000L, 25f, this)
+        }
+        if ((hasFine || hasCoarse) && manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+            manager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 30_000L, 25f, this)
+        }
+    }
+
+    override fun onProviderEnabled(provider: String) {
+        if (active) runCatching { requestAvailableProviders() }
+    }
 
     override fun onProviderDisabled(provider: String) {
-        if (provider == LocationManager.GPS_PROVIDER &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-            runCatching {
-                locationManager?.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 30_000L, 25f, this)
-            }
-        }
+        if (active) runCatching { requestAvailableProviders() }
     }
 
     @Deprecated("Deprecated by Android")
