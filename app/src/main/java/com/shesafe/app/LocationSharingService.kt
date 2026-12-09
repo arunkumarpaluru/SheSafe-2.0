@@ -51,6 +51,9 @@ class LocationSharingService : Service(), LocationListener {
     private var locationManager: LocationManager? = null
     private var active = false
     private var remoteUploadInFlight = false
+    private var activeRemoteSessionId: String? = null
+    private var activeRemoteSessionPurpose: String? = null
+    private var activeRemoteShareUrl: String? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -74,24 +77,28 @@ class LocationSharingService : Service(), LocationListener {
         val requestedRemoteId = intent.getStringExtra(EXTRA_REMOTE_SESSION_ID)
         val requestedRemotePurpose = intent.getStringExtra(EXTRA_REMOTE_SESSION_PURPOSE)
         if (!requestedRemoteId.isNullOrBlank()) {
-            val currentPrefs = runCatching { SecureStorage.preferences(this) }.getOrNull()
-            val currentRemoteId = currentPrefs?.getString("remote_location_session_id", null)
-            // The service is a single-session owner. Ignore a competing start
-            // rather than silently replacing the link currently being uploaded.
-            if (active && currentPrefs?.getBoolean("remote_location_sharing_active", false) == true &&
-                !currentRemoteId.isNullOrBlank() && currentRemoteId != requestedRemoteId) {
+            val prefs = runCatching { SecureStorage.preferences(this) }.getOrNull()
+            if (active && !activeRemoteSessionId.isNullOrBlank() && activeRemoteSessionId != requestedRemoteId) {
+                runCatching { FirebaseLocationSharing.stopSession(requestedRemoteId) }
+                runCatching {
+                    prefs?.edit()?.putString("remote_location_session_id", activeRemoteSessionId)
+                        ?.putString("remote_location_purpose", activeRemoteSessionPurpose)
+                        ?.putString("remote_location_share_url", activeRemoteShareUrl)
+                        ?.putBoolean("remote_location_sharing_active", true)?.commit()
+                }
                 return START_NOT_STICKY
             }
+            activeRemoteSessionId = requestedRemoteId
+            activeRemoteSessionPurpose = requestedRemotePurpose
+            activeRemoteShareUrl = prefs?.getString("remote_location_share_url", null)
             runCatching {
-                SecureStorage.preferences(this).edit()
-                    .putString("remote_location_session_id", requestedRemoteId)
-                    .apply { if (!requestedRemotePurpose.isNullOrBlank()) putString("remote_location_purpose", requestedRemotePurpose) }
-                    .putBoolean("remote_location_sharing_active", true)
-                    .putBoolean("remote_location_last_upload_failed", false)
-                    .putLong("remote_location_last_upload_attempt", 0L)
-                    .putLong("remote_location_last_upload_success", 0L)
-                    .remove("remote_location_last_upload_error")
-                    .commit()
+                prefs?.edit()?.putString("remote_location_session_id", requestedRemoteId)
+                    ?.apply { if (!requestedRemotePurpose.isNullOrBlank()) putString("remote_location_purpose", requestedRemotePurpose) }
+                    ?.putBoolean("remote_location_sharing_active", true)
+                    ?.putBoolean("remote_location_last_upload_failed", false)
+                    ?.putLong("remote_location_last_upload_attempt", 0L)
+                    ?.putLong("remote_location_last_upload_success", 0L)
+                    ?.remove("remote_location_last_upload_error")?.commit()
             }
         }
         startForeground(NOTIFICATION_ID, buildNotification())
