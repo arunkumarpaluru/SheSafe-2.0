@@ -103,11 +103,12 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                                 .commit()
                             shareUrl = session.shareUrl
                             remoteActive = true
-                            runCatching { LocationSharingService.start(context, session.sessionId); active = true }
+                            runCatching { LocationSharingService.start(context, session.sessionId, "MANUAL"); active = true }
                                 .onSuccess { status = "Live sharing started. Send the guardian link using the SMS composer below." }
                                 .onFailure {
                                     FirebaseLocationSharing.stopSession(session.sessionId)
-                                    prefs.edit().remove("remote_location_session_id").putBoolean("remote_location_sharing_active", false).commit()
+                                    prefs.edit().remove("remote_location_session_id").remove("remote_location_share_url")
+                                        .remove("remote_location_purpose").putBoolean("remote_location_sharing_active", false).commit()
                                     remoteActive = false
                                     status = "Could not start location service; remote link revoked."
                                 }
