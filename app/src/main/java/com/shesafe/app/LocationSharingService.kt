@@ -88,9 +88,11 @@ class LocationSharingService : Service(), LocationListener {
                 }
                 return START_NOT_STICKY
             }
-            activeRemoteSessionId = requestedRemoteId
-            activeRemoteSessionPurpose = requestedRemotePurpose
-            activeRemoteShareUrl = prefs?.getString("remote_location_share_url", null)
+            if (activeRemoteSessionId.isNullOrBlank()) {
+                activeRemoteSessionId = requestedRemoteId
+                activeRemoteSessionPurpose = requestedRemotePurpose
+                activeRemoteShareUrl = prefs?.getString("remote_location_share_url", null)
+            }
             runCatching {
                 prefs?.edit()?.putString("remote_location_session_id", requestedRemoteId)
                     ?.apply { if (!requestedRemotePurpose.isNullOrBlank()) putString("remote_location_purpose", requestedRemotePurpose) }
