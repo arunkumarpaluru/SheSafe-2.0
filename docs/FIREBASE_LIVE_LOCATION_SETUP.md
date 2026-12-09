@@ -32,6 +32,11 @@ This repository now contains a Firebase backend scaffold for time-limited SOS an
 
 ## Android integration status
 
-The Profile & settings live-location card now has an opt-in remote guardian mode. When a trusted contact exists and the user explicitly enables the switch before starting a session, the app creates a temporary manual-purpose session, starts the foreground location service with that session ID, uploads the latest fix no more often than every 30 seconds, and opens an SMS composer for the user to review and send the guardian link. Stopping the service requests server-side revocation. Local-only collection remains the default.
+Three opt-in entry points are now wired in Android source:
+- The Profile & settings live-location card creates a temporary manual-purpose session only after the user enables sharing and starts the session. It opens an SMS composer for a saved trusted contact; the user reviews and sends the guardian link.
+- Safe Journey has a separate off-by-default live-location switch. If enabled, it creates a JOURNEY session and starts the foreground service. The user shares the link through Android's share sheet. Check-in or cancellation requests server-side revocation.
+- SOS has a separate settings opt-in that offers a consent dialog only after the SOS call/SMS actions have already been attempted. If the user confirms, it creates an SOS session, starts the foreground service, and opens an SMS composer for review.
 
-This is not yet the complete SOS and Safe Journey integration. The SOS action and Safe Journey lifecycle do not yet create their own purpose-specific sessions or automatically revoke them on SOS completion, check-in, cancellation, or expiry. The Firebase project must still be registered/configured and the Functions, Firestore rules, and Hosting deployed. Real-device testing is required before relying on it.
+The foreground service stores recent points locally and uploads the latest valid point no more often than every 30 seconds while it receives location updates. It requests periodic provider updates even when stationary. Stopping the service requests remote revocation and clears local session metadata. Local-only collection and remote sharing remain separate; remote sharing is off by default.
+
+These changes are source integration, not proof of a deployed production service. The Firebase project must still be registered/configured and Functions, Firestore rules, and Hosting deployed. Anonymous Authentication must be enabled. Android configuration must be added. Real-device, network-loss, permission-revocation, expiry, and guardian-link revocation tests are required before relying on it. Android may restrict background location delivery; the viewer's timestamp is authoritative for freshness.
