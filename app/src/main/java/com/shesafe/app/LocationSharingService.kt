@@ -148,10 +148,10 @@ class LocationSharingService : Service(), LocationListener {
             this, Manifest.permission.ACCESS_COARSE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
         if (hasFine && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-            manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 30_000L, 25f, this)
+            manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 30_000L, 0f, this)
         }
         if ((hasFine || hasCoarse) && manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-            manager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 30_000L, 25f, this)
+            manager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 30_000L, 0f, this)
         }
     }
 
