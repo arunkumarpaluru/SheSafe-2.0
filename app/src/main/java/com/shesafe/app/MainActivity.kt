@@ -445,7 +445,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                             .putString("remote_location_share_url", session.shareUrl)
                             .putString("remote_location_purpose", "SOS")
                             .putBoolean("remote_location_sharing_active", true).commit()
-                        runCatching { LocationSharingService.start(this, session.sessionId) }
+                        runCatching { LocationSharingService.start(this, session.sessionId, "SOS") }
                             .onSuccess {
                                 val currentContacts = readContacts()
                                 val message = "Temporary SheSafe SOS live location link (expires automatically): " + session.shareUrl
@@ -1321,7 +1321,7 @@ private fun SafeJourneyCard() {
                 .putBoolean("remote_location_sharing_active", true)
                 .commit()
             journeyShareUrl = session.shareUrl
-            runCatching { LocationSharingService.start(context, session.sessionId) }
+            runCatching { LocationSharingService.start(context, session.sessionId, "JOURNEY") }
                 .onFailure {
                     FirebaseLocationSharing.stopSession(session.sessionId)
                     SecureStorage.preferences(context).edit().remove("remote_location_session_id")
