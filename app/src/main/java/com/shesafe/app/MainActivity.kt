@@ -428,6 +428,11 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         val prefs = SecureStorage.preferences(this)
         if (!prefs.getBoolean("sos_live_location_prompt_enabled", false)) return
         if (isFinishing || isDestroyed) return
+        if (prefs.getBoolean("remote_location_sharing_active", false) &&
+            !prefs.getString("remote_location_session_id", null).isNullOrBlank()) {
+            Toast.makeText(this, "An existing guardian location session is already active. SOS actions were attempted; no second share was started.", Toast.LENGTH_LONG).show()
+            return
+        }
         android.app.AlertDialog.Builder(this)
             .setTitle("Share live location with trusted contacts?")
             .setMessage("SOS has already been triggered. If you agree, SheSafe will create a temporary private guardian link and upload the latest location while the visible location service runs. You choose whether to send the link by SMS. Sharing expires automatically and can be stopped in Profile & settings.")
@@ -1350,6 +1355,11 @@ private fun SafeJourneyCard() {
             return
         }
         if (shareJourneyLocation) {
+            if (SecureStorage.preferences(context).getBoolean("remote_location_sharing_active", false) &&
+                !SecureStorage.preferences(context).getString("remote_location_session_id", null).isNullOrBlank()) {
+                journeyMessage = "Another guardian location session is already active. Stop it before starting Safe Journey sharing."
+                return
+            }
             if (!journeyLocationPermissionGranted) {
                 journeyMessage = "Grant foreground location permission in Profile & settings before enabling live journey sharing."
                 return
