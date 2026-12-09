@@ -2,6 +2,7 @@ const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https")
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const crypto = require("node:crypto");
+const { isValidShareToken, isValidLocationPoint } = require("./security");
 
 initializeApp();
 const db = getFirestore();
@@ -45,9 +46,7 @@ exports.updateSharedLocation = onCall({ region: REGION, enforceAppCheck: false }
   const longitude = Number(request.data?.longitude);
   const accuracyMeters = Number(request.data?.accuracyMeters);
   const capturedAtMillis = Number(request.data?.capturedAtMillis);
-  if (!sessionId || !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
-      !Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||
-      !Number.isFinite(capturedAtMillis) || Math.abs(Date.now() - capturedAtMillis) > 5 * 60 * 1000) {
+  if (!sessionId || !isValidLocationPoint({ latitude, longitude, capturedAtMillis })) {
     throw new HttpsError("invalid-argument", "Invalid or stale location point.");
   }
   const ref = db.collection("locationSessions").doc(sessionId);
@@ -90,9 +89,17 @@ exports.stopLocationShare = onCall({ region: REGION, enforceAppCheck: false }, a
 exports.getSharedLocation = onRequest({ region: REGION, cors: false, maxInstances: 20 }, async (req, res) => {
   res.set("Cache-Control", "no-store, max-age=0");
   res.set("X-Content-Type-Options", "nosniff");
+  res.set("Referrer-Policy", "no-referrer");
+  res.set("X-Frame-Options", "DENY");
+  res.set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+  res.set("Allow", "POST");
   if (req.method !== "POST") return res.status(405).json({ error: "POST required" });
-  const token = clean(req.body?.token, 128);
-  if (token.length < 40) return res.status(404).json({ error: "Share link is invalid or expired." });
+  const contentType = String(req.get("content-type") || "").toLowerCase();
+  if (!contentType.startsWith("application/json")) return res.status(415).json({ error: "JSON required" });
+  const contentLength = Number(req.get("content-length") || 0);
+  if (Number.isFinite(contentLength) && contentLength > 1024) return res.status(413).json({ error: "Request too large" });
+  const token = req.body?.token;
+  if (!isValidShareToken(token)) return res.status(404).json({ error: "Share link is invalid or expired." });
   try {
     const tokenSnap = await db.collection("locationShareTokens").doc(hashToken(token)).get();
     if (!tokenSnap.exists) return res.status(404).json({ error: "Share link is invalid or expired." });
