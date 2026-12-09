@@ -169,7 +169,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                                             .putBoolean("remote_location_sharing_active", true).commit()
                                         shareUrl = session.shareUrl
                                         remoteActive = true
-                                        runCatching { LocationSharingService.start(context, session.sessionId); active = true }
+                                        runCatching { LocationSharingService.start(context, session.sessionId, "MANUAL"); active = true }
                                             .onSuccess { status = "Live sharing started. Review and send the guardian link below." }
                                             .onFailure {
                                                 FirebaseLocationSharing.stopSession(session.sessionId)
