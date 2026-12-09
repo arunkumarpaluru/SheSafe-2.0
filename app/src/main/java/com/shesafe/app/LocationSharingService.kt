@@ -74,6 +74,14 @@ class LocationSharingService : Service(), LocationListener {
         val requestedRemoteId = intent.getStringExtra(EXTRA_REMOTE_SESSION_ID)
         val requestedRemotePurpose = intent.getStringExtra(EXTRA_REMOTE_SESSION_PURPOSE)
         if (!requestedRemoteId.isNullOrBlank()) {
+            val currentPrefs = runCatching { SecureStorage.preferences(this) }.getOrNull()
+            val currentRemoteId = currentPrefs?.getString("remote_location_session_id", null)
+            // The service is a single-session owner. Ignore a competing start
+            // rather than silently replacing the link currently being uploaded.
+            if (active && currentPrefs?.getBoolean("remote_location_sharing_active", false) == true &&
+                !currentRemoteId.isNullOrBlank() && currentRemoteId != requestedRemoteId) {
+                return START_NOT_STICKY
+            }
             runCatching {
                 SecureStorage.preferences(this).edit()
                     .putString("remote_location_session_id", requestedRemoteId)
