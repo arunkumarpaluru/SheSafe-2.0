@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Switch
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -36,6 +37,10 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
     var status by remember { mutableStateOf<String?>(null) }
     var selectedPhone by remember { mutableStateOf(contacts.firstOrNull { it.primary }?.phone ?: contacts.firstOrNull()?.phone.orEmpty()) }
     var retention by remember { mutableIntStateOf(prefs.getInt("location_session_retention", 500).coerceIn(10, 500)) }
+    var remoteConsent by remember { mutableStateOf(false) }
+    var remoteActive by remember { mutableStateOf(prefs.getBoolean("remote_location_sharing_active", false)) }
+    var shareUrl by remember { mutableStateOf(prefs.getString("remote_location_share_url", null)) }
+    var creatingShare by remember { mutableStateOf(false) }
 
     fun refresh() {
         active = prefs.getBoolean("location_session_active", false)
@@ -56,9 +61,34 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         if (locationGranted && notificationGranted) {
             runCatching {
-                LocationSharingService.start(context)
-                status = "Location session requested. Android will show an ongoing notification."
-                active = true
+                if (remoteConsent) {
+                    status = "Creating a temporary guardian link…"
+                    creatingShare = true
+                    FirebaseLocationSharing.createSession(context, "SOS") { result ->
+                        creatingShare = false
+                        result.onSuccess { session ->
+                            prefs.edit()
+                                .putString("remote_location_session_id", session.sessionId)
+                                .putString("remote_location_share_url", session.shareUrl)
+                                .putBoolean("remote_location_sharing_active", true)
+                                .commit()
+                            shareUrl = session.shareUrl
+                            remoteActive = true
+                            runCatching { LocationSharingService.start(context, session.sessionId); active = true }
+                                .onSuccess { status = "Live sharing started. Send the guardian link using the SMS composer below." }
+                                .onFailure {
+                                    FirebaseLocationSharing.stopSession(session.sessionId)
+                                    prefs.edit().remove("remote_location_session_id").putBoolean("remote_location_sharing_active", false).commit()
+                                    remoteActive = false
+                                    status = "Could not start location service; remote link revoked."
+                                }
+                        }.onFailure { status = "Could not create remote share: " + (it.message ?: "Firebase unavailable") }
+                    }
+                } else {
+                    LocationSharingService.start(context)
+                    status = "Local location session requested. No location is uploaded."
+                    active = true
+                }
             }.onFailure { status = "Could not start location session: " + (it.message ?: "unknown error") }
         } else {
             status = "Location and notification permissions are needed to start a visible session."
@@ -73,6 +103,13 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                 style = MaterialTheme.typography.bodySmall
             )
             Text(if (active) "Session status: Active" else "Session status: Stopped", color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column(Modifier.weight(1f)) {
+                    Text("Share live location with a guardian")
+                    Text("Off by default. When enabled, SheSafe creates a temporary private link and uploads the latest location while this foreground session runs. You choose and send the link yourself.", style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(checked = remoteConsent, onCheckedChange = { remoteConsent = it }, enabled = !active && !creatingShare)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = {
@@ -86,8 +123,31 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                             missing += Manifest.permission.POST_NOTIFICATIONS
                         }
                         if (missing.isEmpty()) {
-                            runCatching { LocationSharingService.start(context); active = true; status = "Location session requested." }
-                                .onFailure { status = "Could not start location session: " + (it.message ?: "unknown error") }
+                            if (remoteConsent) {
+                                creatingShare = true
+                                status = "Creating a temporary guardian link…"
+                                FirebaseLocationSharing.createSession(context, "SOS") { result ->
+                                    creatingShare = false
+                                    result.onSuccess { session ->
+                                        prefs.edit().putString("remote_location_session_id", session.sessionId)
+                                            .putString("remote_location_share_url", session.shareUrl)
+                                            .putBoolean("remote_location_sharing_active", true).commit()
+                                        shareUrl = session.shareUrl
+                                        remoteActive = true
+                                        runCatching { LocationSharingService.start(context, session.sessionId); active = true }
+                                            .onSuccess { status = "Live sharing started. Review and send the guardian link below." }
+                                            .onFailure {
+                                                FirebaseLocationSharing.stopSession(session.sessionId)
+                                                prefs.edit().remove("remote_location_session_id").putBoolean("remote_location_sharing_active", false).commit()
+                                                remoteActive = false
+                                                status = "Could not start location service; remote link revoked."
+                                            }
+                                    }.onFailure { status = "Could not create remote share: " + (it.message ?: "Firebase unavailable") }
+                                }
+                            } else {
+                                runCatching { LocationSharingService.start(context); active = true; status = "Local location session requested. No location is uploaded." }
+                                    .onFailure { status = "Could not start location session: " + (it.message ?: "unknown error") }
+                            }
                         } else permissionLauncher.launch(missing.toTypedArray())
                     },
                     enabled = !active
@@ -96,12 +156,41 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                     onClick = {
                         LocationSharingService.stop(context)
                         active = false
-                        status = "Location session stop requested."
+                        remoteActive = false
+                        shareUrl = null
+                        status = "Location session stop requested. Any remote link is being revoked."
                         refresh()
                     },
                     enabled = active
                 ) { Text("Stop session") }
                 OutlinedButton(onClick = { refresh(); status = "Session status refreshed." }) { Text("Refresh") }
+            }
+            if (remoteActive && !shareUrl.isNullOrBlank()) {
+                Text("Remote guardian sharing is active. Latest fixes are uploaded approximately every 30 seconds while the service is running.", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                Button(onClick = {
+                    val recipient = selectedPhone.ifBlank { contacts.firstOrNull()?.phone.orEmpty() }
+                    if (recipient.isBlank()) status = "Add a trusted contact before sending a guardian link."
+                    else {
+                        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(recipient)))
+                            .putExtra("sms_body", "My temporary SheSafe live location link (expires automatically): " + shareUrl)
+                        runCatching { context.startActivity(intent); status = "SMS composer opened. Verify the recipient and send the link yourself." }
+                            .onFailure { status = "Could not open SMS composer: " + (it.message ?: "unknown error") }
+                    }
+                }, enabled = contacts.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Review guardian link SMS") }
+                OutlinedButton(onClick = {
+                    val id = prefs.getString("remote_location_session_id", null)
+                    if (id.isNullOrBlank()) status = "No active remote session ID is stored."
+                    else FirebaseLocationSharing.stopSession(id) { result ->
+                        if (result.isSuccess) {
+                            prefs.edit().remove("remote_location_session_id").remove("remote_location_share_url")
+                                .putBoolean("remote_location_sharing_active", false).commit()
+                            remoteActive = false; shareUrl = null
+                            LocationSharingService.stop(context)
+                            active = false
+                            status = "Remote sharing stopped and guardian link revoked."
+                        } else status = "Could not confirm remote revocation. Keep the app open and retry; the link will still expire automatically."
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Stop remote sharing and revoke link") }
             }
             Text("Stored points: $pointCount (maximum $retention)", style = MaterialTheme.typography.bodySmall)
             Text("Location history retention", style = MaterialTheme.typography.labelLarge)
@@ -152,8 +241,12 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
             } else Text("Add an emergency contact to enable reviewed location sharing.", style = MaterialTheme.typography.bodySmall)
             OutlinedButton(
                 onClick = {
+                    val remoteId = prefs.getString("remote_location_session_id", null)
+                    if (!remoteId.isNullOrBlank()) FirebaseLocationSharing.stopSession(remoteId)
                     LocationSharingService.stop(context)
-                    prefs.edit().remove("location_session_points").remove("location_session_last_fix").putBoolean("location_session_active", false).commit()
+                    prefs.edit().remove("remote_location_session_id").remove("remote_location_share_url")
+                        .putBoolean("remote_location_sharing_active", false)
+                        .remove("location_session_points").remove("location_session_last_fix").putBoolean("location_session_active", false).commit()
                     active = false
                     lastFix = 0L
                     pointCount = 0
@@ -169,8 +262,9 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
             }
             status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             Text(
-                "Sharing is manual and point-in-time only. No coordinates are uploaded and there is no automatic background transmission. Review the SMS recipient and message before sending.",
-                color = MaterialTheme.colorScheme.error,
+                if (remoteActive) "Remote location updates are enabled only because you opted in. Stop sharing to revoke the guardian link. Android may stop background services or location updates; check the viewer's timestamp."
+                else "Local collection does not upload coordinates. Remote guardian sharing stays off unless you explicitly enable it above. Review the SMS recipient and message before sending.",
+                color = if (remoteActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
             )
         }
