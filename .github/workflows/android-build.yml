@@ -52,6 +52,9 @@ jobs:
   instrumentation-tests:
     name: Android instrumentation tests (API 35)
     runs-on: ubuntu-latest
+    concurrency:
+      group: shesafe-api35-emulator
+      cancel-in-progress: false
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -72,4 +75,5 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: gradle --no-daemon connectedDebugAndroidTest
