@@ -13,6 +13,7 @@ Offline-first Android personal-safety application. The app opens directly withou
 - Local emergency history screen with configurable retention of 10, 25, 50, or 100 recent events; lowering the limit removes the oldest local entries first.
 - Per-recipient SMS sent and delivery callbacks using Android `PendingIntent` broadcasts, including multipart-message part aggregation.
 - Separate statuses for sent-to-carrier and delivered-to-recipient-device; a delivery report is not proof that a person read or acknowledged the message.
+- Optional guardian SMS acknowledgements: the user can enable exact `SAFE <SOS event ID>` reply matching in Profile & settings. SheSafe matches the event and saved sender number, stores no SMS body, and labels the result unverified. This is not identity or safety verification; see [guardian SMS acknowledgement protocol and privacy notes](docs/guardian-sms-acknowledgements.md).
 - Callback results are persisted locally and refresh the visible history while the app process is active.
 - A WorkManager-backed, bounded retry queue retries only SMS parts explicitly reported as failed by Android send callbacks; it retains the original event ID and retries at most twice with a delay. Delivery-report absence alone does not trigger a resend.
 - The primary SOS button exposes a descriptive accessibility label explaining that it opens a confirmation step and summarizing the emergency actions; screen-reader users can identify its purpose without relying on the visual HELP/SOS text.
