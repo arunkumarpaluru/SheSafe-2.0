@@ -319,6 +319,18 @@ class JourneyCheckInActionReceiver : BroadcastReceiver() {
 }
 
 
+/** Pure retry classification so permanent authorization/state errors never loop. */
+internal object GuardianRevocationRetryPolicy {
+    private val permanentCodes = setOf(
+        "PERMISSION_DENIED",
+        "INVALID_ARGUMENT",
+        "NOT_FOUND",
+        "FAILED_PRECONDITION"
+    )
+
+    fun shouldRetry(firebaseCode: String?): Boolean = firebaseCode !in permanentCodes
+}
+
 /** Retries remote guardian-link revocation after a local journey check-in. */
 class GuardianShareRevocationWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     companion object {
@@ -342,15 +354,8 @@ class GuardianShareRevocationWorker(context: Context, params: WorkerParameters) 
             )
             Result.success()
         } catch (error: Exception) {
-            val code = (error as? com.google.firebase.functions.FirebaseFunctionsException)?.code
-            when (code) {
-                com.google.firebase.functions.FirebaseFunctionsException.Code.PERMISSION_DENIED,
-                com.google.firebase.functions.FirebaseFunctionsException.Code.INVALID_ARGUMENT,
-                com.google.firebase.functions.FirebaseFunctionsException.Code.NOT_FOUND,
-                com.google.firebase.functions.FirebaseFunctionsException.Code.FAILED_PRECONDITION ->
-                    Result.failure()
-                else -> Result.retry()
-            }
+            val code = (error as? com.google.firebase.functions.FirebaseFunctionsException)?.code?.name
+            if (GuardianRevocationRetryPolicy.shouldRetry(code)) Result.retry() else Result.failure()
         }
     }
 }
