@@ -113,7 +113,7 @@ fun OfflineEmergencyResourcesCard() {
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(item.name + " • " + item.category, style = MaterialTheme.typography.titleSmall)
                     Text(item.address, style = MaterialTheme.typography.bodySmall)
-                    Text("Details last verified by you: " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.verifiedAt)), style = MaterialTheme.typography.labelSmall)
+                    Text("Saved on this device: " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.verifiedAt)), style = MaterialTheme.typography.labelSmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (item.phone.isNotBlank()) OutlinedButton(onClick = {
                             runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(item.phone)))) }
