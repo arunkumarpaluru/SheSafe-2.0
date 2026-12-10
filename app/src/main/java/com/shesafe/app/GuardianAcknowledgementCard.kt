@@ -12,6 +12,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import org.json.JSONObject
@@ -26,6 +29,7 @@ import java.util.Date
 fun GuardianAcknowledgementCard(eventId: String) {
     val context = LocalContext.current
     val prefs = remember { SecureStorage.preferences(context) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var phone by remember(eventId) { mutableStateOf("") }
     var reply by remember(eventId) { mutableStateOf("") }
     var status by remember(eventId) { mutableStateOf<String?>(null) }
@@ -40,18 +44,33 @@ fun GuardianAcknowledgementCard(eventId: String) {
         return null
     }
 
-    LaunchedEffect(eventId) {
+    fun refreshSavedAcknowledgement() {
         val ack = findEvent()?.optJSONObject("guardianAcknowledgement")
-        if (ack != null) {
-            phone = ack.optString("phone")
-            reply = ack.optString("reply")
-            val recordedAt = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(ack.optLong("recordedAt", 0L)))
-            saved = if (ack.optString("source") == "incoming_sms") {
-                "SMS reply received on $recordedAt. Sender number matched a saved contact; identity is not verified."
-            } else {
-                "Manually recorded on $recordedAt. Identity and message authenticity are not verified."
-            }
+        if (ack == null) {
+            saved = null
+            return
         }
+        phone = ack.optString("phone")
+        reply = ack.optString("reply")
+        val recordedAt = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+            .format(Date(ack.optLong("recordedAt", 0L)))
+        saved = if (ack.optString("source") == "incoming_sms") {
+            "SMS reply received on $recordedAt. Sender number matched a saved contact; identity is not verified."
+        } else {
+            "Manually recorded on $recordedAt. Identity and message authenticity are not verified."
+        }
+    }
+
+    LaunchedEffect(eventId) { refreshSavedAcknowledgement() }
+
+    // A receiver may save an SMS while this screen is stopped. Refresh when the
+    // activity returns so the event history card reflects the encrypted store.
+    DisposableEffect(lifecycle, eventId) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refreshSavedAcknowledgement()
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
     }
 
     Card(Modifier.fillMaxWidth()) {
