@@ -328,7 +328,10 @@ internal object GuardianRevocationRetryPolicy {
         "FAILED_PRECONDITION"
     )
 
-    fun shouldRetry(firebaseCode: String?): Boolean = firebaseCode !in permanentCodes
+    const val MAX_ATTEMPTS = 8
+
+    fun shouldRetry(firebaseCode: String?, runAttemptCount: Int = 0): Boolean =
+        firebaseCode !in permanentCodes && runAttemptCount < MAX_ATTEMPTS
 }
 
 /** Retries remote guardian-link revocation after a local journey check-in. */
@@ -355,7 +358,7 @@ class GuardianShareRevocationWorker(context: Context, params: WorkerParameters) 
             Result.success()
         } catch (error: Exception) {
             val code = (error as? com.google.firebase.functions.FirebaseFunctionsException)?.code?.name
-            if (GuardianRevocationRetryPolicy.shouldRetry(code)) Result.retry() else Result.failure()
+            if (GuardianRevocationRetryPolicy.shouldRetry(code, runAttemptCount)) Result.retry() else Result.failure()
         }
     }
 }
