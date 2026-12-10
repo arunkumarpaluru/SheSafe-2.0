@@ -20,7 +20,7 @@ class GuardianRevocationRetryPolicyTest {
     @Test
     fun retriesStopAtConfiguredAttemptLimit() {
         assertFalse(
-            GuardianRevocationRetryPolicy.shouldRetry("UNAVAILABLE", GuardianRevocationRetryPolicy.MAX_ATTEMPTS)
+            GuardianRevocationRetryPolicy.shouldRetry("UNAVAILABLE", GuardianRevocationRetryPolicy.MAX_RETRIES)
         )
         assertFalse(GuardianRevocationRetryPolicy.shouldRetry(null, GuardianRevocationRetryPolicy.MAX_ATTEMPTS + 1))
     }
