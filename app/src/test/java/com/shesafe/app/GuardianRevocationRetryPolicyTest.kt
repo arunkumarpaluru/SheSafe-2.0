@@ -12,8 +12,16 @@ class GuardianRevocationRetryPolicyTest {
     }
 
     @Test
-    fun transientAndUnknownErrorsRetry() {
+    fun transientAndUnknownErrorsRetryWithinAttemptLimit() {
         listOf(null, "UNAVAILABLE", "DEADLINE_EXCEEDED", "INTERNAL", "UNKNOWN")
-            .forEach { code -> assertTrue("$code should retry", GuardianRevocationRetryPolicy.shouldRetry(code)) }
+            .forEach { code -> assertTrue("$code should retry", GuardianRevocationRetryPolicy.shouldRetry(code, 0)) }
+    }
+
+    @Test
+    fun retriesStopAtConfiguredAttemptLimit() {
+        assertFalse(
+            GuardianRevocationRetryPolicy.shouldRetry("UNAVAILABLE", GuardianRevocationRetryPolicy.MAX_ATTEMPTS)
+        )
+        assertFalse(GuardianRevocationRetryPolicy.shouldRetry(null, GuardianRevocationRetryPolicy.MAX_ATTEMPTS + 1))
     }
 }
