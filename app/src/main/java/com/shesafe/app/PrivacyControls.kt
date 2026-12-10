@@ -36,6 +36,8 @@ object PrivacyControls {
                 .remove("pin_locked_until")
                 .remove("low_battery_alerts_enabled")
                 .remove("history_retention_limit")
+                .remove("evidence_retention_limit")
+                .remove("offline_emergency_resources")
                 .remove("location_session_points")
                 .remove("location_session_active")
                 .remove("location_session_last_fix")
