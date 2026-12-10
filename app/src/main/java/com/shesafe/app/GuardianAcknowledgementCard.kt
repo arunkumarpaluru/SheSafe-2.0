@@ -45,7 +45,12 @@ fun GuardianAcknowledgementCard(eventId: String) {
         if (ack != null) {
             phone = ack.optString("phone")
             reply = ack.optString("reply")
-            saved = "Manually recorded on " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(ack.optLong("recordedAt", 0L)))
+            val recordedAt = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(ack.optLong("recordedAt", 0L)))
+            saved = if (ack.optString("source") == "incoming_sms") {
+                "SMS reply received on $recordedAt. Sender number matched a saved contact; identity is not verified."
+            } else {
+                "Manually recorded on $recordedAt. Identity and message authenticity are not verified."
+            }
         }
     }
 
@@ -53,7 +58,7 @@ fun GuardianAcknowledgementCard(eventId: String) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Guardian response", style = MaterialTheme.typography.titleMedium)
             Text(
-                "If a guardian replies by SMS or another channel, record the response here and associate it with this SOS event.",
+                "A guardian can reply by SMS with exactly: SAFE $eventId. If incoming SMS matching is enabled in Profile & settings, a matching reply is recorded automatically. You can also record a reply manually.",
                 style = MaterialTheme.typography.bodySmall
             )
             OutlinedTextField(
@@ -110,7 +115,7 @@ fun GuardianAcknowledgementCard(eventId: String) {
             saved?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
             status?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             Text(
-                "This is a manual record only. SheSafe does not currently receive or authenticate incoming guardian SMS, and this entry is not proof that the named person sent the reply.",
+                "SMS sender numbers can be spoofed. An incoming reply is only matched to the event ID and a saved contact number; it is not authenticated proof of identity or personal safety.",
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
             )
