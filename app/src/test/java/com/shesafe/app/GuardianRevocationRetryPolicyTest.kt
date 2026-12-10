@@ -22,6 +22,6 @@ class GuardianRevocationRetryPolicyTest {
         assertFalse(
             GuardianRevocationRetryPolicy.shouldRetry("UNAVAILABLE", GuardianRevocationRetryPolicy.MAX_RETRIES)
         )
-        assertFalse(GuardianRevocationRetryPolicy.shouldRetry(null, GuardianRevocationRetryPolicy.MAX_ATTEMPTS + 1))
+        assertFalse(GuardianRevocationRetryPolicy.shouldRetry(null, GuardianRevocationRetryPolicy.MAX_RETRIES))
     }
 }
