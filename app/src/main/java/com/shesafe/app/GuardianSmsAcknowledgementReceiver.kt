@@ -15,7 +15,8 @@ import org.json.JSONObject
 class GuardianSmsAcknowledgementReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
-        val prefs = SecureStorage.preferences(context)
+        // A Keystore initialization failure must not crash Android's SMS broadcast delivery.
+        val prefs = runCatching { SecureStorage.preferences(context) }.getOrNull() ?: return
         if (!prefs.getBoolean(KEY_ENABLED, false)) return
         if (androidx.core.content.ContextCompat.checkSelfPermission(
                 context, android.Manifest.permission.RECEIVE_SMS
