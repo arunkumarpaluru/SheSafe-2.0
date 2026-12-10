@@ -328,10 +328,10 @@ internal object GuardianRevocationRetryPolicy {
         "FAILED_PRECONDITION"
     )
 
-    const val MAX_ATTEMPTS = 8
+    const val MAX_RETRIES = 8
 
     fun shouldRetry(firebaseCode: String?, runAttemptCount: Int = 0): Boolean =
-        firebaseCode !in permanentCodes && runAttemptCount < MAX_ATTEMPTS
+        firebaseCode !in permanentCodes && runAttemptCount < MAX_RETRIES
 }
 
 /** Retries remote guardian-link revocation after a local journey check-in. */
@@ -348,12 +348,13 @@ class GuardianShareRevocationWorker(context: Context, params: WorkerParameters) 
             // Firebase anonymous auth normally persists across process restarts.
             // If it is unavailable, retry rather than silently dropping revocation.
             if (com.google.firebase.auth.FirebaseAuth.getInstance().currentUser == null) {
-                Tasks.await(com.google.firebase.auth.FirebaseAuth.getInstance().signInAnonymously())
+                Tasks.await(com.google.firebase.auth.FirebaseAuth.getInstance().signInAnonymously(), 20, TimeUnit.SECONDS)
             }
             Tasks.await(
                 FirebaseFunctions.getInstance("asia-south1")
                     .getHttpsCallable("stopLocationShare")
-                    .call(mapOf("sessionId" to sessionId))
+                    .call(mapOf("sessionId" to sessionId)),
+                20, TimeUnit.SECONDS
             )
             Result.success()
         } catch (error: Exception) {
