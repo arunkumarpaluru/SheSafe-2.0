@@ -47,11 +47,10 @@ object PrivacyControls {
         if (!encryptedDeleted) return false
 
         // Stop any active location collection before clearing its retained points.
+        // stopService is safe from this cleanup path even when the app is backgrounded;
+        // the service's onDestroy removes location callbacks and persists inactive state.
         try {
-            appContext.startService(
-                Intent(appContext, LocationSharingService::class.java)
-                    .setAction(LocationSharingService.ACTION_STOP)
-            )
+            appContext.stopService(Intent(appContext, LocationSharingService::class.java))
         } catch (_: Exception) { }
 
         val evidenceDeleted = try { EvidenceVault.clearAll(appContext) } catch (_: Exception) { false }
