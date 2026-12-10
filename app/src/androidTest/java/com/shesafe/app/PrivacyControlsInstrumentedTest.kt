@@ -25,6 +25,8 @@ class PrivacyControlsInstrumentedTest {
             .putString("duress_pin_hash", "duress-hash")
             .putInt("pin_failed_attempts", 5)
             .putLong("pin_locked_until", 123456L)
+            .putInt("evidence_retention_limit", 25)
+            .putString("offline_emergency_resources", "[{\"id\":\"test\"}]")
             .putBoolean("location_session_active", true)
             .putString("location_session_points", "[]")
             .commit()
@@ -41,6 +43,7 @@ class PrivacyControlsInstrumentedTest {
             "emergency_pin_salt", "emergency_pin_hash",
             "duress_pin_salt", "duress_pin_hash",
             "pin_failed_attempts", "pin_locked_until",
+            "evidence_retention_limit", "offline_emergency_resources",
             "location_session_points", "location_session_last_fix"
         ).forEach { key -> assertFalse("Expected $key to be cleared", prefs.contains(key)) }
         assertFalse(prefs.getBoolean("location_session_active", false))
