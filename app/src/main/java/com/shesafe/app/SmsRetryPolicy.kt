@@ -17,6 +17,14 @@ object SmsRetryPolicy {
     fun shouldScheduleAfterSubmissionFailure(rejectedSegments: Int, retryCount: Int, maxRetries: Int): Boolean =
         rejectedSegments > 0 && retryAllowed(retryCount, maxRetries)
 
+    /** Delivery-receipt failures never trigger another SMS; only failed send callbacks can. */
+    fun shouldRetryAfterCallback(
+        isDelivery: Boolean,
+        success: Boolean,
+        retryCount: Int,
+        maxRetries: Int
+    ): Boolean = !isDelivery && !success && retryAllowed(retryCount, maxRetries)
+
     fun isValidCallback(
         partIndex: Int,
         partCount: Int,

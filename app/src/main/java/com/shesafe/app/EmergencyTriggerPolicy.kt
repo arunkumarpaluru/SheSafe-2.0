@@ -6,6 +6,19 @@ object EmergencyTriggerPolicy {
         cooldownMillis >= 0L && nowMillis >= lastTriggerMillis &&
             (lastTriggerMillis <= 0L || nowMillis - lastTriggerMillis >= cooldownMillis)
 
+    /** Prevents overlapping SOS requests while the runtime-permission dialog is outstanding. */
+    fun shouldStartHelpRequest(
+        nowMillis: Long,
+        lastRequestMillis: Long,
+        cooldownMillis: Long,
+        permissionRequestPending: Boolean
+    ): Boolean = !permissionRequestPending &&
+        shouldTrigger(nowMillis, lastRequestMillis, cooldownMillis)
+
+    /** A countdown may dispatch only while it is active and the app is still foregrounded. */
+    fun shouldDispatchCountdownSos(countdownActive: Boolean, appStarted: Boolean): Boolean =
+        countdownActive && appStarted
+
     /** Requires a complete, recent gesture and an expired cooldown before an SOS can fire. */
     fun shouldTriggerGesture(
         eventCount: Int,

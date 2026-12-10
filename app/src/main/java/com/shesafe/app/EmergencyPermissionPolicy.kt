@@ -23,4 +23,15 @@ object EmergencyPermissionPolicy {
         if (smsPermission in requestedPermissions && !smsGranted) add(smsPermission)
         if (callPermission in requestedPermissions && !callGranted) add(callPermission)
     }
+    
+    /** Gives a concrete in-app recovery path after a critical SOS permission is denied. */
+    fun permissionRecoveryMessage(permissionLabel: String): String =
+        "$permissionLabel permission was denied. SOS will continue only with actions currently allowed. To enable it later, open Profile & settings > Permission center."
+
+    /** Offer a system-settings route only after a prior request was denied without rationale. */
+    fun shouldOfferAppSettingsRecovery(
+        permissionGranted: Boolean,
+        wasRequestedBefore: Boolean,
+        shouldShowRationale: Boolean
+    ): Boolean = !permissionGranted && wasRequestedBefore && !shouldShowRationale
 }

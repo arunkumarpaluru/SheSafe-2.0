@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.BroadcastReceiver
 import android.app.PendingIntent
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
@@ -59,6 +60,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     companion object {
         private const val HARDWARE_SOS_COOLDOWN_MS = 15000L
         private const val HELP_DUPLICATE_COOLDOWN_MS = 3000L
+        private const val KEY_COMPLETED_PERMISSION_REQUESTS = "completed_permission_requests"
     }
     private var permissionRevision by androidx.compose.runtime.mutableIntStateOf(0)
     private var sensorManager: SensorManager? = null
@@ -101,25 +103,48 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
     private var pendingHelp: (() -> Unit)? = null
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
-        val smsGranted = grants[Manifest.permission.SEND_SMS] == true || ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
-        val callGranted = grants[Manifest.permission.CALL_PHONE] == true || ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
         permissionRevision++
-        pendingHelp?.invoke()
+        // Clear the one-shot action before invoking it so exceptions cannot leave SOS locked.
+        val helpAfterPermissionRequest = pendingHelp
         pendingHelp = null
-        EmergencyPermissionPolicy.deniedCriticalPermissions(
-            requestedPermissions = grants.keys,
-            smsGranted = smsGranted,
-            callGranted = callGranted,
-            smsPermission = Manifest.permission.SEND_SMS,
-            callPermission = Manifest.permission.CALL_PHONE
-        ).forEach { deniedPermission ->
-            val message = when (deniedPermission) {
-                Manifest.permission.SEND_SMS -> "SMS permission denied."
-                Manifest.permission.CALL_PHONE -> "Call permission denied."
-                else -> return@forEach
-            }
-            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+        helpAfterPermissionRequest?.invoke()
+        val deniedPermissions = grants.keys.filter { permission ->
+            ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED
         }
+        val permanentDenialLabels = mutableListOf<String>()
+        deniedPermissions.forEach { deniedPermission ->
+            val label = when (deniedPermission) {
+                Manifest.permission.SEND_SMS -> "SMS"
+                Manifest.permission.CALL_PHONE -> "Phone call"
+                Manifest.permission.ACCESS_FINE_LOCATION -> "Precise location"
+                Manifest.permission.CAMERA -> "Camera"
+                Manifest.permission.ACTIVITY_RECOGNITION -> "Motion detection"
+                Manifest.permission.POST_NOTIFICATIONS -> "Notifications"
+                Manifest.permission.BLUETOOTH_SCAN -> "Bluetooth scan"
+                Manifest.permission.BLUETOOTH_CONNECT -> "Bluetooth connect"
+                else -> "Requested"
+            }
+            val wasRequestedBefore = permissionRequestPreferences()
+                .getStringSet(KEY_COMPLETED_PERMISSION_REQUESTS, emptySet())
+                ?.contains(deniedPermission) == true
+            val permanentlyDenied = EmergencyPermissionPolicy.shouldOfferAppSettingsRecovery(
+                permissionGranted = ContextCompat.checkSelfPermission(this, deniedPermission) == PackageManager.PERMISSION_GRANTED,
+                wasRequestedBefore = wasRequestedBefore,
+                shouldShowRationale = shouldShowRequestPermissionRationale(deniedPermission)
+            )
+            val recoveryMessage = if (
+                deniedPermission == Manifest.permission.SEND_SMS ||
+                deniedPermission == Manifest.permission.CALL_PHONE
+            ) {
+                EmergencyPermissionPolicy.permissionRecoveryMessage(label)
+            } else {
+                "$label permission was denied. You can review it later in Profile & settings > Permission center."
+            }
+            Toast.makeText(this, recoveryMessage, Toast.LENGTH_LONG).show()
+            if (permanentlyDenied) permanentDenialLabels += label
+        }
+        recordCompletedPermissionRequests(grants.keys)
+        if (permanentDenialLabels.isNotEmpty()) showPermissionSettingsRecovery(permanentDenialLabels.distinct())
     }
 
     override fun onResume() {
@@ -192,6 +217,41 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         }
     }
 
+    private fun permissionRequestPreferences() = getSharedPreferences("permission_request_history", MODE_PRIVATE)
+
+    private fun recordCompletedPermissionRequests(permissions: Collection<String>) {
+        val existing = permissionRequestPreferences()
+            .getStringSet(KEY_COMPLETED_PERMISSION_REQUESTS, emptySet())
+            .orEmpty()
+            .toMutableSet()
+        existing.addAll(permissions)
+        permissionRequestPreferences().edit()
+            .putStringSet(KEY_COMPLETED_PERMISSION_REQUESTS, existing)
+            .apply()
+    }
+
+    private fun showPermissionSettingsRecovery(permissionLabels: List<String>) {
+        val intent = Intent(
+            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:" + packageName)
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Permission needs attention")
+            .setMessage(
+                permissionLabels.joinToString(" and ") +
+                    " permission is still denied. Android is not offering another permission prompt. Open app settings and enable it under Permissions."
+            )
+            .setNegativeButton("Not now", null)
+            .setPositiveButton("Open app settings") { _, _ ->
+                try {
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    Toast.makeText(this, "Open Android Settings > Apps > SheSafe > Permissions.", Toast.LENGTH_LONG).show()
+                }
+            }
+            .show()
+    }
+
     private fun requestSingleFeaturePermission(permission: String) {
         val supported = when (permission) {
             Manifest.permission.SEND_SMS,
@@ -234,7 +294,12 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     private fun runHelp(contacts: List<EmergencyContact>) {
         if (contacts.isEmpty()) { Toast.makeText(this, "Add an emergency contact first.", Toast.LENGTH_LONG).show(); return }
         val now = android.os.SystemClock.elapsedRealtime()
-        if (lastHelpRequest != 0L && !EmergencyTriggerPolicy.shouldTrigger(now, lastHelpRequest, HELP_DUPLICATE_COOLDOWN_MS)) {
+        if (!EmergencyTriggerPolicy.shouldStartHelpRequest(
+                nowMillis = now,
+                lastRequestMillis = lastHelpRequest,
+                cooldownMillis = HELP_DUPLICATE_COOLDOWN_MS,
+                permissionRequestPending = pendingHelp != null
+            )) {
             Toast.makeText(this, "A recent SOS request is already being processed. Please wait before triggering again.", Toast.LENGTH_LONG).show()
             return
         }
@@ -572,7 +637,12 @@ class SmsStatusReceiver : BroadcastReceiver() {
                 val values = (0 until partCount).map { partStatuses.optString(it, "Pending") }
                 val aggregate = SmsStatusPolicy.aggregate(values, isDelivery)
                 recipient.put(if (isDelivery) "deliveryStatus" else "sentStatus", aggregate)
-                if (!isDelivery && !success && currentAttempt < SmsRetryWorker.MAX_RETRIES) {
+                if (SmsRetryPolicy.shouldRetryAfterCallback(
+                        isDelivery = isDelivery,
+                        success = success,
+                        retryCount = currentAttempt,
+                        maxRetries = SmsRetryWorker.MAX_RETRIES
+                    )) {
                     shouldRetry = true
                     retryNumber = currentAttempt
                 }
@@ -829,7 +899,12 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             contacts.forEach { c ->
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f)) {
+                                    Column(
+                                        Modifier.weight(1f).semantics(mergeDescendants = true) {
+                                            contentDescription = "${c.name}, ${c.phone}"
+                                            stateDescription = if (c.primary) "Primary contact" else "Not primary contact"
+                                        }
+                                    ) {
                                         Text(c.name, fontWeight = FontWeight.Bold, color = ink)
                                         Text(c.phone, style = MaterialTheme.typography.bodySmall, color = muted)
                                         if (c.primary) Text("PRIMARY CONTACT", color = pink, style = MaterialTheme.typography.labelSmall)
@@ -1082,16 +1157,30 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
         }) { Text(if (countdownSeconds == 0) "Send now" else "Start countdown") } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } }
     )
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     fun cancelCountdown() {
         countdownActive = false
         countdownRemaining = 0
-        result = "SOS cancelled before sending. No alert was sent."
+        result = "SOS cancelled because the app left the foreground. No alert was sent."
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP && countdownActive) {
+                cancelCountdown()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     if (countdownActive) AlertDialog(
         onDismissRequest = { cancelCountdown() },
         title = { Text("SOS starts in $countdownRemaining seconds", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) },
         text = { Text("Cancel now if this was accidental. No SMS or call has been started yet.") },
-        confirmButton = { TextButton(onClick = { cancelCountdown() }) { Text("Cancel SOS") } },
+        confirmButton = { TextButton(onClick = {
+            countdownActive = false
+            countdownRemaining = 0
+            result = "SOS cancelled before sending. No alert was sent."
+        }) { Text("Cancel SOS") } },
         dismissButton = {}
     )
     LaunchedEffect(countdownActive) {
@@ -1101,10 +1190,18 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 countdownRemaining -= 1
             }
             if (countdownActive) {
+                val mayDispatch = EmergencyTriggerPolicy.shouldDispatchCountdownSos(
+                    countdownActive = countdownActive,
+                    appStarted = lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+                )
                 countdownActive = false
-                onHelp(contacts)
-                result = SafetyResultStore.lastResult
-                SafetyHistoryStore.refresh(appContext)
+                if (mayDispatch) {
+                    onHelp(contacts)
+                    result = SafetyResultStore.lastResult
+                    SafetyHistoryStore.refresh(appContext)
+                } else {
+                    result = "SOS cancelled because the app left the foreground. No alert was sent."
+                }
             }
         }
     }

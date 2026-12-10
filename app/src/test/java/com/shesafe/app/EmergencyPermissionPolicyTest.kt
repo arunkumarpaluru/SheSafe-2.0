@@ -74,4 +74,55 @@ class EmergencyPermissionPolicyTest {
             )
         )
     }
+    
+    @Test fun permissionDenialExplainsHowToRecoverInSettings() {
+        assertEquals(
+            "SMS permission was denied. SOS will continue only with actions currently allowed. To enable it later, open Profile & settings > Permission center.",
+            EmergencyPermissionPolicy.permissionRecoveryMessage("SMS")
+        )
+    }
+    @Test fun settingsRecoveryIsOffBeforeFirstRequest() {
+        assertEquals(
+            false,
+            EmergencyPermissionPolicy.shouldOfferAppSettingsRecovery(
+                permissionGranted = false,
+                wasRequestedBefore = false,
+                shouldShowRationale = false
+            )
+        )
+    }
+
+    @Test fun settingsRecoveryIsOffWhenAndroidCanShowAnotherPrompt() {
+        assertEquals(
+            false,
+            EmergencyPermissionPolicy.shouldOfferAppSettingsRecovery(
+                permissionGranted = false,
+                wasRequestedBefore = true,
+                shouldShowRationale = true
+            )
+        )
+    }
+
+    @Test fun settingsRecoveryIsOffWhenPermissionIsGranted() {
+        assertEquals(
+            false,
+            EmergencyPermissionPolicy.shouldOfferAppSettingsRecovery(
+                permissionGranted = true,
+                wasRequestedBefore = true,
+                shouldShowRationale = false
+            )
+        )
+    }
+
+    @Test fun settingsRecoveryIsOnAfterRepeatedDenialWithoutRationale() {
+        assertEquals(
+            true,
+            EmergencyPermissionPolicy.shouldOfferAppSettingsRecovery(
+                permissionGranted = false,
+                wasRequestedBefore = true,
+                shouldShowRationale = false
+            )
+        )
+    }
+
 }

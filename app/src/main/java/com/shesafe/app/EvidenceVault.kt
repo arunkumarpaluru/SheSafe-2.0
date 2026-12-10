@@ -21,6 +21,33 @@ object EvidenceVault {
 
     data class EvidenceItem(val file: File, val capturedAt: Long)
 
+    private const val RETENTION_KEY = "evidence_retention_limit"
+    private val RETENTION_OPTIONS = setOf(10, 25, 50, 100)
+
+    fun retentionLimit(context: Context): Int =
+        runCatching { SecureStorage.preferences(context).getInt(RETENTION_KEY, 50) }
+            .getOrDefault(50).let { if (it in RETENTION_OPTIONS) it else 50 }
+
+    /** Deletes oldest encrypted items first and retains the configured newest items. */
+    @Synchronized
+    fun applyRetention(context: Context, limit: Int = retentionLimit(context)): Boolean {
+        if (limit !in RETENTION_OPTIONS) return false
+        val excess = EvidenceRetentionPolicy.filesToDelete(list(context), limit)
+        var success = true
+        excess.forEach { if (!delete(context, it.file)) success = false }
+        return success && list(context).size <= limit
+    }
+
+    @Synchronized
+    fun setRetentionLimit(context: Context, limit: Int): Boolean {
+        if (limit !in RETENTION_OPTIONS) return false
+        val saved = runCatching {
+            SecureStorage.preferences(context).edit().putInt(RETENTION_KEY, limit).commit()
+        }.getOrDefault(false)
+        return saved && applyRetention(context, limit)
+    }
+
+
     @Synchronized
     fun savePhoto(context: Context, bitmap: Bitmap): Boolean {
         return try {
@@ -44,6 +71,26 @@ object EvidenceVault {
         } catch (_: Exception) { false }
     }
 
+
+
+    /**
+     * Removes interrupted plaintext audio recordings and incomplete encrypted writes.
+     * Call when the evidence screen is opened, before the user starts a new recording.
+     */
+    @Synchronized
+    fun cleanupTemporaryFiles(context: Context): Boolean {
+        var success = true
+        val cachedAudio = context.cacheDir.listFiles()
+            ?.filter { it.isFile && it.name.startsWith("evidence_audio_") && it.name.endsWith(".m4a") }
+            ?: emptyList()
+        cachedAudio.forEach { if (!it.delete()) success = false }
+
+        val interruptedWrites = directory(context).listFiles()
+            ?.filter { it.isFile && it.name.endsWith(".tmp") }
+            ?: emptyList()
+        interruptedWrites.forEach { if (!it.delete()) success = false }
+        return success
+    }
 
     @Synchronized
     fun saveAudio(context: Context, audioBytes: ByteArray): Boolean {
@@ -94,7 +141,11 @@ object EvidenceVault {
         val plain = decryptFile(context, file) ?: return null
         return try {
             BitmapFactory.decodeByteArray(plain, 0, plain.size)
-        } catch (_: Exception) { null }
+        } catch (_: Exception) {
+            null
+        } finally {
+            plain.fill(0)
+        }
     }
 
     fun list(context: Context): List<EvidenceItem> =

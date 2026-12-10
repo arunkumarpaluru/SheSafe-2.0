@@ -28,6 +28,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.core.content.ContextCompat
 
 private data class NearbyBleDevice(val device: BluetoothDevice, val label: String, val rssi: Int)
@@ -207,7 +211,7 @@ fun WearableBleSetupCard() {
                 Button(onClick = { startScan() }, enabled = !scanning) { Text("Scan for wearables") }
                 OutlinedButton(onClick = { stopScan(); status = "BLE scan stopped." }, enabled = scanning) { Text("Stop scan") }
             }
-            Text(status, style = MaterialTheme.typography.bodySmall)
+            Text(status, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall)
             connectedDevice?.let { Text("Connected: $it", color = MaterialTheme.colorScheme.primary) }
             batteryPercent?.let { Text("Wearable battery: $it%", style = MaterialTheme.typography.bodyMedium) }
             if (discoveredServices.isNotEmpty()) {
@@ -223,7 +227,7 @@ fun WearableBleSetupCard() {
                             Text(item.label, style = MaterialTheme.typography.bodyMedium)
                             Text("Signal: ${item.rssi} dBm", style = MaterialTheme.typography.labelSmall)
                         }
-                        OutlinedButton(onClick = { connect(item) }) { Text("Connect") }
+                        OutlinedButton(onClick = { connect(item) }, modifier = Modifier.semantics { contentDescription = "Connect to wearable ${item.label}" }) { Text("Connect") }
                     }
                 }
             }

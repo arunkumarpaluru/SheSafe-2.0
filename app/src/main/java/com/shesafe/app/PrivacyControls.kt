@@ -16,6 +16,8 @@ object PrivacyControls {
     fun clearAllPersonalData(context: Context): Boolean {
         val appContext = context.applicationContext
         val prefs = try { SecureStorage.preferences(appContext) } catch (_: Exception) { return false }
+        // Serialize against GPS callbacks before removing the opt-in marker and points.
+        val locationDeleted = try { LocationSessionStorage.clear(appContext) } catch (_: Exception) { false }
         val encryptedDeleted = try {
             prefs.edit()
                 .remove("contacts")
@@ -26,8 +28,16 @@ object PrivacyControls {
                 .remove("journey_eta")
                 .remove("journey_guardian_prompt_enabled")
                 .remove("sos_countdown_seconds")
+                .remove("emergency_pin_salt")
+                .remove("emergency_pin_hash")
+                .remove("duress_pin_salt")
+                .remove("duress_pin_hash")
+                .remove("pin_failed_attempts")
+                .remove("pin_locked_until")
                 .remove("low_battery_alerts_enabled")
                 .remove("history_retention_limit")
+                .remove("evidence_retention_limit")
+                .remove("offline_emergency_resources")
                 .remove("location_session_points")
                 .remove("location_session_active")
                 .remove("location_session_last_fix")
@@ -37,11 +47,10 @@ object PrivacyControls {
         if (!encryptedDeleted) return false
 
         // Stop any active location collection before clearing its retained points.
+        // stopService is safe from this cleanup path even when the app is backgrounded;
+        // the service's onDestroy removes location callbacks and persists inactive state.
         try {
-            appContext.startService(
-                Intent(appContext, LocationSharingService::class.java)
-                    .setAction(LocationSharingService.ACTION_STOP)
-            )
+            appContext.stopService(Intent(appContext, LocationSharingService::class.java))
         } catch (_: Exception) { }
 
         val evidenceDeleted = try { EvidenceVault.clearAll(appContext) } catch (_: Exception) { false }
@@ -67,6 +76,6 @@ object PrivacyControls {
             manager.cancel(4204)
             manager.cancel(4301)
         } catch (_: Exception) { }
-        return legacyDeleted && evidenceDeleted
+        return locationDeleted && legacyDeleted && evidenceDeleted
     }
 }

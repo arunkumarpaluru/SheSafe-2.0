@@ -13,6 +13,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.DateFormat
@@ -108,7 +111,7 @@ fun GuardianAcknowledgementCard(eventId: String) {
                 modifier = Modifier.fillMaxWidth()
             ) { Text(if (saved == null) "Record guardian response" else "Update recorded response") }
             saved?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
-            status?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            status?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             Text(
                 "This is a manual record only. SheSafe does not currently receive or authenticate incoming guardian SMS, and this entry is not proof that the named person sent the reply.",
                 color = MaterialTheme.colorScheme.error,

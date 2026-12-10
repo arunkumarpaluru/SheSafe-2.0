@@ -49,4 +49,22 @@ class FreshLocationPolicyTest {
     @Test fun unknownAccuracyCanStillBeReportedAsFresh() {
         assertEquals("FRESH DEVICE LOCATION", assess(hasAccuracy = false, accuracy = Float.NaN))
     }
+
+    @Test fun acceptsValidGeographicBoundaryCoordinates() {
+        assertEquals("FRESH DEVICE LOCATION", assess(lat = -90.0, lon = -180.0))
+        assertEquals("FRESH DEVICE LOCATION", assess(lat = 90.0, lon = 180.0))
+    }
+
+    @Test fun accuracyAtOneHundredMetersIsNotMarkedLow() {
+        assertEquals("FRESH DEVICE LOCATION", assess(accuracy = 100f))
+    }
+
+    @Test fun acceptsFutureTimestampOnlyWithinAllowedClockSkew() {
+        assertEquals("FRESH DEVICE LOCATION", assess(timestamp = 1_030_000L, now = 1_000_000L))
+        assertNull(assess(timestamp = 1_030_001L, now = 1_000_000L))
+    }
+
+    @Test fun rejectsNegativeCurrentTime() {
+        assertNull(assess(timestamp = 1L, now = -1L))
+    }
 }
