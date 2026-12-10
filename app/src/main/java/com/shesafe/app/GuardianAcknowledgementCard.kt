@@ -19,8 +19,8 @@ import java.text.DateFormat
 import java.util.Date
 
 /**
- * Lets the user manually record a reply they have received from a guardian.
- * It deliberately does not claim to read, authenticate or verify incoming SMS.
+ * Lets the user manually record a guardian reply or view an opt-in incoming SMS match.
+ * Neither path cryptographically authenticates the sender or verifies personal safety.
  */
 @Composable
 fun GuardianAcknowledgementCard(eventId: String) {
