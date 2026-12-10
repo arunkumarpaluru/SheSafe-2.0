@@ -17,4 +17,7 @@ object GuardianSmsAcknowledgementPolicy {
             GuardianAcknowledgementPolicy.normalizePhone(it) == normalized
         }
     }
+
+    /** Incoming SMS must never replace a manually entered or previously received acknowledgement. */
+    fun shouldRecordIncoming(existingSource: String?): Boolean = existingSource.isNullOrBlank()
 }
