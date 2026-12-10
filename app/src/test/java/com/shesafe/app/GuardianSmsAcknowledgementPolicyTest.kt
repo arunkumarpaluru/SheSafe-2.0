@@ -16,6 +16,13 @@ class GuardianSmsAcknowledgementPolicyTest {
         assertNull(GuardianSmsAcknowledgementPolicy.parseEventId("SAFE not-an-event-id"))
     }
 
+    @Test fun incomingSmsDoesNotOverwriteExistingAcknowledgement() {
+        assertTrue(GuardianSmsAcknowledgementPolicy.shouldRecordIncoming(null))
+        assertTrue(GuardianSmsAcknowledgementPolicy.shouldRecordIncoming(""))
+        assertFalse(GuardianSmsAcknowledgementPolicy.shouldRecordIncoming("user_entered"))
+        assertFalse(GuardianSmsAcknowledgementPolicy.shouldRecordIncoming("incoming_sms"))
+    }
+
     @Test fun senderMustMatchSavedContact() {
         assertTrue(GuardianSmsAcknowledgementPolicy.isSavedRecipient("+91 98765-43210", listOf("+919876543210")))
         assertFalse(GuardianSmsAcknowledgementPolicy.isSavedRecipient("+91 98765-43211", listOf("+919876543210")))
