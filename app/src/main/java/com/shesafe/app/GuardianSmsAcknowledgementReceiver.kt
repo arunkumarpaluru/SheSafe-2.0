@@ -35,7 +35,7 @@ class GuardianSmsAcknowledgementReceiver : BroadcastReceiver() {
                 val savedPhones = (0 until contacts.length()).map { contacts.optString(it) }
                 if (!GuardianSmsAcknowledgementPolicy.isSavedRecipient(sender, savedPhones)) break
                 val existing = event.optJSONObject("guardianAcknowledgement")
-                if (existing?.optString("source") == "incoming_sms") break
+                if (!GuardianSmsAcknowledgementPolicy.shouldRecordIncoming(existing?.optString("source"))) break
                 event.put("guardianAcknowledgement", JSONObject()
                     .put("phone", GuardianAcknowledgementPolicy.normalizePhone(sender))
                     .put("recordedAt", System.currentTimeMillis())
