@@ -310,37 +310,26 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     }
 
     private fun runHelp(contacts: List<EmergencyContact>) {
-        // Android requires user confirmation to change radios; never delay SOS dispatch.
+        // SOS must never open a runtime-permission dialog or wait for system settings.
+        // Permissions should be granted during setup; at trigger time, use only
+        // capabilities already granted and continue every available emergency action.
         connectivityAssistRequested = true
-        if (contacts.isEmpty()) { Toast.makeText(this, "Add an emergency contact first.", Toast.LENGTH_LONG).show(); return }
+        if (contacts.isEmpty()) {
+            Toast.makeText(this, "Add an emergency contact in advance. No alert was sent.", Toast.LENGTH_LONG).show()
+            return
+        }
         val now = android.os.SystemClock.elapsedRealtime()
         if (!EmergencyTriggerPolicy.shouldStartHelpRequest(
                 nowMillis = now,
                 lastRequestMillis = lastHelpRequest,
                 cooldownMillis = HELP_DUPLICATE_COOLDOWN_MS,
-                permissionRequestPending = pendingHelp != null
+                permissionRequestPending = false
             )) {
             Toast.makeText(this, "A recent SOS request is already being processed. Please wait before triggering again.", Toast.LENGTH_LONG).show()
             return
         }
         lastHelpRequest = now
-        val needed = EmergencyPermissionPolicy.missingCriticalPermissions(
-            smsGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED,
-            callGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED,
-            smsPermission = Manifest.permission.SEND_SMS,
-            callPermission = Manifest.permission.CALL_PHONE
-        )
-        if (needed.isNotEmpty()) {
-            pendingHelp = {
-                val latestContacts = readContacts()
-                if (latestContacts.isEmpty()) {
-                    Toast.makeText(this, "No emergency contacts are currently saved; no alert was sent.", Toast.LENGTH_LONG).show()
-                } else {
-                    executeHelp(latestContacts)
-                }
-            }
-            permissionLauncher.launch(needed.toTypedArray())
-        } else executeHelp(contacts)
+        executeHelp(contacts)
     }
 
     private fun executeHelp(contacts: List<EmergencyContact>) {
