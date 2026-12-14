@@ -1119,6 +1119,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
             if (selectedTab == 5) {
                 item { PageHeading("Safety Companion", "Choose a guided check-in topic and hear a preset safety response. Use the SOS control separately if you need help.") }
                 item { VoiceCompanionCard() }
+                item { OfflineVoiceSosCard(contacts = contacts, onHelp = onHelp) }
                 item { GeminiSafetyCompanionCard() }
             }
 
