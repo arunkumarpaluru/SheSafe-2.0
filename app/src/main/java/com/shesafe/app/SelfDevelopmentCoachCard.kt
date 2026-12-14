@@ -23,14 +23,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-private enum class GrowthFocus(val label: String) {
-    CONFIDENCE("Confidence"),
-    HABITS("Healthy habits"),
-    BOUNDARIES("Personal boundaries"),
-    CAREER("Learning & career"),
-    CALM("Stress & calm")
-}
-
 /**
  * Private, offline-first self-development coach.
  * Guidance is generated locally from transparent prompts; no external AI service is called.
@@ -111,7 +103,7 @@ fun SelfDevelopmentCoachCard() {
             )
             Button(
                 onClick = {
-                    plan = createPlan(focus, reflection)
+                    plan = GrowthPlanPolicy.createPlan(focus, reflection)
                     val saved = runCatching {
                         preferences.edit()
                             .putString("growth_reflection", reflection)
