@@ -93,6 +93,31 @@ object SafeJourneyStore {
             true
         } catch (_: Exception) { false }
     }
+    /** Extends only the still-current journey and replaces its pending reminder. */
+    fun extendBy15Minutes(context: Context, expectedEta: Long): Boolean {
+        val prefs = SecureStorage.preferences(context)
+        val currentEta = prefs.getLong(ETA_KEY, 0L)
+        if (!JourneyReminderGuard.isCurrent(prefs.getBoolean(ACTIVE_KEY, false), currentEta, expectedEta)) return false
+        val destination = prefs.getString(DESTINATION_KEY, "your destination") ?: "your destination"
+        val extendedEta = System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(15L)
+        if (!prefs.edit().putLong(ETA_KEY, extendedEta).commit()) return false
+        return try {
+            val request = OneTimeWorkRequestBuilder<JourneyCheckInWorker>()
+                .setInputData(Data.Builder().putString("destination", destination).putLong("journey_eta", extendedEta).build())
+                .setInitialDelay(15, TimeUnit.MINUTES)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, androidx.work.ExistingWorkPolicy.REPLACE, request)
+            WorkManager.getInstance(context).cancelUniqueWork(ESCALATION_WORK_NAME)
+            NotificationManagerCompat.from(context).cancel(4202)
+            NotificationManagerCompat.from(context).cancel(4204)
+            true
+        } catch (_: Exception) {
+            prefs.edit().putLong(ETA_KEY, currentEta).commit()
+            restorePendingReminder(context)
+            false
+        }
+    }
+
     fun checkIn(context: Context, expectedEta: Long? = null): Boolean {
         val prefs = SecureStorage.preferences(context)
         if (expectedEta != null && prefs.getLong(ETA_KEY, 0L) != expectedEta) return false
@@ -179,12 +204,21 @@ class JourneyCheckInWorker(context: Context, params: WorkerParameters) : Worker(
             checkInIntent,
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
         )
+        val extendIntent = Intent(applicationContext, JourneyCheckInActionReceiver::class.java).apply {
+            action = JourneyCheckInActionReceiver.ACTION_EXTEND
+            putExtra(JourneyCheckInActionReceiver.EXTRA_JOURNEY_ETA, scheduledEta)
+        }
+        val extendAction = android.app.PendingIntent.getBroadcast(
+            applicationContext, 4208, extendIntent,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        )
         val notification = NotificationCompat.Builder(applicationContext, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
             .setContentIntent(openAppIntent)
             .setContentTitle("SheSafe: journey check-in due")
             .setContentText("Have you arrived safely at $destination? Check in here or open SheSafe for HELP.")
             .addAction(android.R.drawable.ic_menu_mylocation, "I'm safe", checkInAction)
+            .addAction(android.R.drawable.ic_menu_recent_history, "Need 15 more min", extendAction)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .build()
@@ -250,6 +284,16 @@ class JourneyEscalationWorker(context: Context, params: WorkerParameters) : Work
             builder.addAction(android.R.drawable.ic_dialog_email, "Review guardian SMS", smsPendingIntent)
         }
 
+        val extendIntent = Intent(applicationContext, JourneyCheckInActionReceiver::class.java).apply {
+            action = JourneyCheckInActionReceiver.ACTION_EXTEND
+            putExtra(JourneyCheckInActionReceiver.EXTRA_JOURNEY_ETA, scheduledEta)
+        }
+        val extendPendingIntent = android.app.PendingIntent.getBroadcast(
+            applicationContext, 4209, extendIntent,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        )
+        builder.addAction(android.R.drawable.ic_menu_recent_history, "Need 15 more min", extendPendingIntent)
+
         val checkInIntent = Intent(applicationContext, JourneyCheckInActionReceiver::class.java).apply {
             action = JourneyCheckInActionReceiver.ACTION_CHECK_IN
             putExtra(JourneyCheckInActionReceiver.EXTRA_JOURNEY_ETA, scheduledEta)
@@ -279,13 +323,17 @@ class JourneyEscalationWorker(context: Context, params: WorkerParameters) : Work
 class JourneyCheckInActionReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_CHECK_IN = "com.shesafe.app.action.JOURNEY_CHECK_IN"
+        const val ACTION_EXTEND = "com.shesafe.app.action.JOURNEY_EXTEND"
         const val EXTRA_JOURNEY_ETA = "journey_eta"
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != ACTION_CHECK_IN) return
         val expectedEta = intent.getLongExtra(EXTRA_JOURNEY_ETA, -1L)
         if (expectedEta <= 0L) return
-        SafeJourneyStore.checkIn(context, expectedEta)
+        when (intent.action) {
+            ACTION_CHECK_IN -> SafeJourneyStore.checkIn(context, expectedEta)
+            ACTION_EXTEND -> SafeJourneyStore.extendBy15Minutes(context, expectedEta)
+            else -> return
+        }
     }
 }

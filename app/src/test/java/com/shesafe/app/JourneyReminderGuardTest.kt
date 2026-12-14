@@ -87,3 +87,18 @@ class JourneyReminderRecoveryPolicyTest {
         assertFalse(JourneyReminderRecoveryPolicy.shouldRestore(true, -1L))
     }
 }
+
+
+class JourneyExtensionPolicyTest {
+    @Test fun extensionIsAllowedOnlyForCurrentActiveJourney() {
+        assertTrue(JourneyReminderGuard.isCurrent(true, 123456L, 123456L))
+    }
+
+    @Test fun staleExtensionActionIsRejectedAfterJourneyChanges() {
+        assertFalse(JourneyReminderGuard.isCurrent(true, 222222L, 111111L))
+    }
+
+    @Test fun extensionActionIsRejectedAfterCheckIn() {
+        assertFalse(JourneyReminderGuard.isCurrent(false, 123456L, 123456L))
+    }
+}
