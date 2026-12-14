@@ -410,6 +410,8 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         val results = mutableListOf<String>()
         val recipientStates = contacts.map { c -> JSONObject().put("name", c.name).put("phone", c.phone).put("retryCount", 0).put("sentStatus", if (smsAllowed) "Pending" else "Not attempted").put("deliveryStatus", "Awaiting carrier report") }
         saveEmergencyEvent(eventId, time, contacts, message, "SMS queued for submission; carrier callbacks pending.", recipientStates)
+        // Optional smart escalation is scheduled only after the user has enabled it.
+        runCatching { SmartSosEscalation.enqueue(this, eventId) }
         // Queue optional cloud guardian alerts for a network-connected worker; local SOS never waits.
         runCatching { GuardianAlertOutboxWorker.enqueue(this, eventId) }
         if (smsAllowed) contacts.forEach { c ->
@@ -1098,6 +1100,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 item { FirebaseAccountCard() }
                 item { GuardianConnectionsCard() }
                 item { GuardianSmsOptInCard() }
+                item { SmartSosEscalationSettingsCard() }
                 item {
                     Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

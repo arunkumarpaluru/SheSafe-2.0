@@ -1,0 +1,15 @@
+package com.shesafe.app
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SmartSosEscalationPolicyTest {
+    @Test fun onlyOffersEscalationForEnabledUnacknowledgedEventsWithAnotherContact() {
+        assertTrue(SmartSosEscalation.shouldOfferEscalation(true, false, 2, true))
+        assertFalse(SmartSosEscalation.shouldOfferEscalation(false, false, 2, true))
+        assertFalse(SmartSosEscalation.shouldOfferEscalation(true, true, 2, true))
+        assertFalse(SmartSosEscalation.shouldOfferEscalation(true, false, 1, true))
+        assertFalse(SmartSosEscalation.shouldOfferEscalation(true, false, 2, false))
+    }
+}
