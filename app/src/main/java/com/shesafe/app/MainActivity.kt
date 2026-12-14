@@ -313,7 +313,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         // SOS must never open a runtime-permission dialog or wait for system settings.
         // Permissions should be granted during setup; at trigger time, use only
         // capabilities already granted and continue every available emergency action.
-        connectivityAssistRequested = true
+        connectivityAssistRequested = false
         if (contacts.isEmpty()) {
             Toast.makeText(this, "Add an emergency contact in advance. No alert was sent.", Toast.LENGTH_LONG).show()
             return
