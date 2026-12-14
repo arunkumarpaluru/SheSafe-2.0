@@ -221,6 +221,15 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                 }
             }
         }
+        if (intent?.action == WearSosListenerService.ACTION_TRIGGER_SOS) {
+            window.decorView.post { runHelp(readContacts()) }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == WearSosListenerService.ACTION_TRIGGER_SOS) runHelp(readContacts())
     }
 
     private fun permissionRequestPreferences() = getSharedPreferences("permission_request_history", MODE_PRIVATE)
@@ -1110,6 +1119,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
             if (selectedTab == 5) {
                 item { PageHeading("Safety Companion", "Choose a guided check-in topic and hear a preset safety response. Use the SOS control separately if you need help.") }
                 item { VoiceCompanionCard() }
+                item { GeminiSafetyCompanionCard() }
             }
 
             if (selectedTab == 9) {
@@ -1172,6 +1182,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 item { EmergencyPinSettingsCard() }
                 item { EvidenceCaptureCard() }
                 item { WearableBleSetupCard() }
+                item { GoogleMapsPlatformCard() }
                 item { LiveLocationSessionCard(contacts) }
                 item { OfflineEmergencyResourcesCard() }
                 item {

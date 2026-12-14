@@ -4,6 +4,8 @@ import { getAuth } from "firebase-admin/auth";
 import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
+import { defineSecret } from "firebase-functions/params";
+import { logger } from "firebase-functions";
 import { isEventId, isFcmToken, isInvitationId, maySendGuardianAlert, normalizeEmail, verifiedUid } from "./policy.js";
 
 initializeApp();
@@ -279,3 +281,53 @@ export const sendGuardianAlert = onCall(CALLABLE_OPTIONS, async (request) => {
     throw error;
   }
 });
+
+
+const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
+
+/** Optional AI safety guidance. Requires verified auth and App Check. */
+export const generateSafetyGuidance = onCall(
+  { ...CALLABLE_OPTIONS, secrets: [GEMINI_API_KEY], timeoutSeconds: 30 },
+  async (request) => {
+    const uid = requireVerifiedUser(request);
+    const message = request.data?.message;
+    if (typeof message !== "string" || message.trim().length < 2 || message.length > 1200) {
+      throw new HttpsError("invalid-argument", "Enter a question between 2 and 1,200 characters.");
+    }
+    const rateRef = db.collection("geminiRateLimits").doc(uid);
+    await db.runTransaction(async (tx) => {
+      const snapshot = await tx.get(rateRef);
+      const previous = (snapshot.get("requests") as number[] | undefined) ?? [];
+      const recent = previous.filter((time) => Number.isFinite(time) && Date.now() - time < 3600000);
+      if (recent.length >= 12) throw new HttpsError("resource-exhausted", "Gemini guidance limit reached. Try again later.");
+      recent.push(Date.now());
+      tx.set(rateRef, { requests: recent, updatedAt: FieldValue.serverTimestamp() });
+    });
+    const key = GEMINI_API_KEY.value();
+    if (!key) throw new HttpsError("failed-precondition", "Gemini is not configured by the app owner.");
+    const response = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text:
+            "You are the optional SheSafe safety-planning companion. Give concise, practical, non-alarmist general safety guidance. If the user may be in immediate danger, tell them to use the app's SOS control if safe and contact local emergency services. Never imply you can send SOS, locate the user, contact guardians or dispatch help. Do not request identifying information, exact addresses, phone numbers, medical records or passwords. Do not advise violence or dangerous confrontation. Acknowledge uncertainty; refer medical/legal questions to qualified professionals."
+          }] },
+          contents: [{ role: "user", parts: [{ text: message.trim() }] }],
+          generationConfig: { temperature: 0.35, maxOutputTokens: 400 }
+        })
+      }
+    );
+    if (!response.ok) {
+      logger.warn("Gemini request failed", { status: response.status });
+      throw new HttpsError("unavailable", "Gemini guidance is temporarily unavailable.");
+    }
+    const payload = await response.json() as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    const answer = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim();
+    if (!answer) throw new HttpsError("unavailable", "Gemini did not return usable guidance.");
+    return { text: answer.slice(0, 5000) };
+  }
+);

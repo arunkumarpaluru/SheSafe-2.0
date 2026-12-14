@@ -48,6 +48,8 @@ fun WearableBleSetupCard() {
     var gatt by remember { mutableStateOf<BluetoothGatt?>(null) }
     var discoveredServices by remember { mutableStateOf<List<String>>(emptyList()) }
     var batteryPercent by remember { mutableStateOf<Int?>(null) }
+    var sosRelayReady by remember { mutableStateOf(false) }
+    var confirmSosRelay by remember { mutableStateOf(false) }
 
     fun requiredPermissions(): Array<String> = if (Build.VERSION.SDK_INT >= 31) {
         arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
@@ -155,6 +157,8 @@ fun WearableBleSetupCard() {
                     }
                     val services = g.services.orEmpty()
                     discoveredServices = services.map { it.uuid.toString() }
+                    val relay = g.getService(BluetoothSosProtocol.SERVICE_UUID)?.getCharacteristic(BluetoothSosProtocol.SOS_CHARACTERISTIC_UUID)
+                    sosRelayReady = relay != null && (relay.properties and BluetoothGattCharacteristic.PROPERTY_WRITE) != 0 && g.device.bondState == BluetoothDevice.BOND_BONDED
                     val batteryService = g.getService(UUID.fromString("0000180f-0000-1000-8000-00805f9b34fb"))
                     val batteryLevel = batteryService?.getCharacteristic(
                         UUID.fromString("00002a19-0000-1000-8000-00805f9b34fb")
@@ -176,6 +180,9 @@ fun WearableBleSetupCard() {
 
                 @Deprecated("Deprecated by Android; retained for API 30 compatibility")
                 override fun onCharacteristicRead(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic, statusCode: Int) {
+                    if (characteristic.uuid == BluetoothSosProtocol.SOS_CHARACTERISTIC_UUID) {
+                        status = if (statusCode == BluetoothGatt.GATT_SUCCESS) "Accessory acknowledged the SOS relay write." else "Accessory SOS relay write failed (code $statusCode)."
+                    }
                     if (characteristic.uuid == UUID.fromString("00002a19-0000-1000-8000-00805f9b34fb")) {
                         batteryPercent = if (statusCode == BluetoothGatt.GATT_SUCCESS) {
                             characteristic.value?.firstOrNull()?.toInt()?.and(0xff)?.takeIf { it in 0..100 }
@@ -213,6 +220,7 @@ fun WearableBleSetupCard() {
             }
             Text(status, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall)
             connectedDevice?.let { Text("Connected: $it", color = MaterialTheme.colorScheme.primary) }
+            if (sosRelayReady) Button(onClick = { confirmSosRelay = true }, modifier = Modifier.fillMaxWidth()) { Text("Send SOS to bonded SheSafe accessory") }
             batteryPercent?.let { Text("Wearable battery: $it%", style = MaterialTheme.typography.bodyMedium) }
             if (discoveredServices.isNotEmpty()) {
                 Text("Discovered GATT services (${discoveredServices.size})", style = MaterialTheme.typography.titleSmall)
@@ -231,8 +239,37 @@ fun WearableBleSetupCard() {
                     }
                 }
             }
+            if (confirmSosRelay) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { confirmSosRelay = false },
+                    title = { Text("Send SOS to accessory?") },
+                    text = { Text("This sends a SheSafe relay packet to the bonded accessory. Accessory firmware must implement the documented profile and its own working emergency relay.") },
+                    confirmButton = {
+                        Button(onClick = {
+                            confirmSosRelay = false
+                            val activeGatt = gatt
+                            val characteristic = activeGatt?.getService(BluetoothSosProtocol.SERVICE_UUID)?.getCharacteristic(BluetoothSosProtocol.SOS_CHARACTERISTIC_UUID)
+                            if (activeGatt == null || characteristic == null || activeGatt.device.bondState != BluetoothDevice.BOND_BONDED) {
+                                status = "No bonded SheSafe SOS accessory is ready."
+                            } else {
+                                val payload = BluetoothSosProtocol.packet(java.util.UUID.randomUUID().toString(), System.currentTimeMillis())
+                                try {
+                                    val result = if (Build.VERSION.SDK_INT >= 33) {
+                                        activeGatt.writeCharacteristic(characteristic, payload, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
+                                    } else {
+                                        @Suppress("DEPRECATION")
+                                        run { characteristic.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT; characteristic.value = payload; if (activeGatt.writeCharacteristic(characteristic)) 0 else -1 }
+                                    }
+                                    status = if (result == 0) "SOS relay packet submitted; waiting for accessory acknowledgement." else "Accessory SOS write failed (code $result)."
+                                } catch (_: SecurityException) { status = "Android denied the accessory write." }
+                            }
+                        }) { Text("Send SOS") }
+                    },
+                    dismissButton = { OutlinedButton(onClick = { confirmSosRelay = false }) { Text("Cancel") } }
+                )
+            }
             Text(
-                "The app now lists discovered GATT services and reads the standard Bluetooth Battery Service when the accessory exposes it. Accessory-specific SOS button/gesture decoding, secure device identity, automatic reconnect and vendor-specific battery protocols are not implemented. Test only with devices you own or have permission to connect.",
+                "The app now lists discovered GATT services and reads the standard Bluetooth Battery Service when the accessory exposes it. Accessory firmware must implement the SheSafe GATT SOS service and characteristic. The app requires a bonded accessory before writing; the accessory must authenticate, acknowledge and relay the packet. A successful BLE write is not proof an alert reached a guardian or emergency service. Test only with devices you own or have permission to connect.",
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
             )
