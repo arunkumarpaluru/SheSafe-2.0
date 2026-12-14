@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         private const val KEY_COMPLETED_PERMISSION_REQUESTS = "completed_permission_requests"
     }
     private var permissionRevision by androidx.compose.runtime.mutableIntStateOf(0)
+    private var connectivityAssistRequested by mutableStateOf(false)
     private var sensorManager: SensorManager? = null
     private var shakeTimes = ArrayDeque<Long>()
     private var lastShakePeak = 0L
@@ -217,7 +218,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                     onDuressTriggered = { runHelp(readContacts()) },
                     onEmergency = { runHelp(readContacts()) }
                 ) {
-                    SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestSingleFeaturePermission, ::requestBackgroundLocation, permissionRevision)
+                    SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestSingleFeaturePermission, ::requestBackgroundLocation, permissionRevision, connectivityAssistRequested)
                 }
             }
         }
@@ -307,6 +308,8 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     }
 
     private fun runHelp(contacts: List<EmergencyContact>) {
+        // Android requires user confirmation to change radios; never delay SOS dispatch.
+        connectivityAssistRequested = true
         if (contacts.isEmpty()) { Toast.makeText(this, "Add an emergency contact first.", Toast.LENGTH_LONG).show(); return }
         val now = android.os.SystemClock.elapsedRealtime()
         if (!EmergencyTriggerPolicy.shouldStartHelpRequest(
@@ -722,6 +725,28 @@ private object SafetyHistoryStore {
 private object SafetyResultStore { var lastResult by mutableStateOf("No emergency action has been run in this session.") }
 
 @Composable
+private fun ConnectivityAssistCard(onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("SOS connectivity assistance", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("For better location sharing, turn on Location and an internet connection if available. Android requires you to confirm these system changes; SheSafe cannot switch them on silently. SOS SMS/call is not held up by this prompt.", style = MaterialTheme.typography.bodySmall)
+            Button(onClick = {
+                val intent = if (android.os.Build.VERSION.SDK_INT >= 29) Intent(android.provider.Settings.Panel.ACTION_LOCATION)
+                    else Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                runCatching { context.startActivity(intent) }
+            }, modifier = Modifier.fillMaxWidth()) { Text("Turn on Location / GPS") }
+            OutlinedButton(onClick = {
+                val intent = if (android.os.Build.VERSION.SDK_INT >= 29) Intent(android.provider.Settings.Panel.ACTION_INTERNET_CONNECTIVITY)
+                    else Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)
+                runCatching { context.startActivity(intent) }
+            }, modifier = Modifier.fillMaxWidth()) { Text("Turn on Internet / Wi-Fi") }
+            TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text("Dismiss") }
+        }
+    }
+}
+
+@Composable
 private fun SheSafeTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
     val colors = if (dark) {
@@ -765,7 +790,7 @@ private fun SheSafeTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<EmergencyContact>) -> Unit, onHelp: (List<EmergencyContact>) -> Unit, loadHistory: () -> List<EmergencyEvent>, onRequestPermission: (String) -> Unit, onRequestBackgroundLocation: () -> Unit, permissionRevision: Int) {
+private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<EmergencyContact>) -> Unit, onHelp: (List<EmergencyContact>) -> Unit, loadHistory: () -> List<EmergencyEvent>, onRequestPermission: (String) -> Unit, onRequestBackgroundLocation: () -> Unit, permissionRevision: Int, connectivityAssistRequested: Boolean) {
     var contacts by remember { mutableStateOf(load()) }
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
@@ -848,6 +873,9 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
             }
 
             item { ConnectivityStatusCard() }
+            if (connectivityAssistRequested) {
+                item { ConnectivityAssistCard(onDismiss = { /* SOS dispatch is independent of this optional system panel. */ }) }
+            }
 
             if (selectedTab == 0 || selectedTab == 2) {
                 item {
