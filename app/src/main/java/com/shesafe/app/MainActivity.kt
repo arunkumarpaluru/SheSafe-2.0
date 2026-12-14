@@ -920,6 +920,38 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     }
                 }
                 item {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("All features", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
+                            Text("Open any SheSafe tool directly. Emergency SOS remains available from the SOS tab and the HELP button above.", style = MaterialTheme.typography.bodySmall, color = muted)
+                            val featureDestinations = listOf(
+                                "Safe Journey" to 1,
+                                "Trusted Contacts" to 2,
+                                "History" to 3,
+                                "Profile & Settings" to 4,
+                                "Safety Companion" to 5,
+                                "Medical ID" to 6,
+                                "Safety Tools" to 7,
+                                "Offline Emergency Guide" to 8,
+                                "Self-Development Coach" to 9
+                            )
+                            featureDestinations.chunked(2).forEach { rowItems ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    rowItems.forEach { (label, destination) ->
+                                        OutlinedButton(
+                                            onClick = { selectedTab = destination },
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                                        ) {
+                                            Text(label, style = MaterialTheme.typography.labelLarge)
+                                        }
+                                    }
+                                    if (rowItems.size == 1) Spacer(Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+                }
+                item {
                     Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("•", color = MaterialTheme.colorScheme.primary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
