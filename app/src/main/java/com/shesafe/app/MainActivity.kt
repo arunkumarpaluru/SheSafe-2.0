@@ -1267,7 +1267,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     }
                 }
                 item {
-                    Text("Privacy: emergency contacts, medical details and event history are stored locally using encrypted app storage. The guided companion uses optional text-to-speech only; it does not access the microphone or listen for speech.", color = muted, style = MaterialTheme.typography.bodySmall)
+                    Text("Privacy: emergency contacts, medical details and event history are stored locally using encrypted app storage. Offline voice SOS accesses the microphone only after you grant permission and tap Listen in Safety Companion; recognition is performed by the device's on-device speech service.", color = muted, style = MaterialTheme.typography.bodySmall)
                 }
             } else { Unit }
             item { Text("SheSafe 2.0  •  Your safety comes first", color = muted, style = MaterialTheme.typography.labelSmall) }
