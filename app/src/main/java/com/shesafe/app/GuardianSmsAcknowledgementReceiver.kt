@@ -48,7 +48,12 @@ class GuardianSmsAcknowledgementReceiver : BroadcastReceiver() {
                 break
             }
         }
-        if (changed) prefs.edit().putString("event_history", history.toString()).commit()
+        if (changed && prefs.edit().putString("event_history", history.toString()).commit()) {
+            messages.forEach { sms ->
+                val eventId = GuardianSmsAcknowledgementPolicy.parseEventId(sms.messageBody ?: "") ?: return@forEach
+                SmartSosEscalation.cancelForAcknowledgement(context, eventId)
+            }
+        }
     }
 
     companion object {

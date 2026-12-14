@@ -48,6 +48,7 @@ object SmartSosEscalation {
     private const val CHANNEL_ID = "smart_sos_escalation"
     private const val KEY_EVENT_ID = "event_id"
     private const val WORK_PREFIX = "smart-sos-escalation-"
+    private const val WORK_TAG = "smart-sos-escalation"
     private val UUID_PATTERN = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$")
 
     fun enqueue(context: Context, eventId: String): Boolean {
@@ -55,6 +56,7 @@ object SmartSosEscalation {
         val prefs = SecureStorage.preferences(context)
         if (!prefs.getBoolean(KEY_ENABLED, false)) return false
         val request = OneTimeWorkRequestBuilder<SmartSosEscalationWorker>()
+            .addTag(WORK_TAG)
             .setInputData(workDataOf(KEY_EVENT_ID to eventId))
             .setInitialDelay(5, TimeUnit.MINUTES)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.NOT_REQUIRED).build())
@@ -71,6 +73,24 @@ object SmartSosEscalation {
     ): Boolean = eventExists && !hasAcknowledgement && contactCount > 1 && enabled
 
     internal fun workName(eventId: String) = WORK_PREFIX + eventId
+
+    /** Cancel a pending escalation and remove its notification after a response is recorded. */
+    fun cancelForAcknowledgement(context: Context, eventId: String) {
+        if (!UUID_PATTERN.matches(eventId)) return
+        runCatching { WorkManager.getInstance(context).cancelUniqueWork(workName(eventId)) }
+        NotificationManagerCompat.from(context).cancel(eventId.hashCode())
+    }
+
+    /** Turning the opt-in off cancels every queued escalation and its visible notification. */
+    fun cancelAll(context: Context) {
+        val prefs = SecureStorage.preferences(context)
+        val history = runCatching { JSONArray(prefs.getString("event_history", "[]") ?: "[]") }.getOrDefault(JSONArray())
+        for (index in 0 until history.length()) {
+            val eventId = history.optJSONObject(index)?.optString("eventId").orEmpty()
+            if (UUID_PATTERN.matches(eventId)) NotificationManagerCompat.from(context).cancel(eventId.hashCode())
+        }
+        runCatching { WorkManager.getInstance(context).cancelAllWorkByTag(WORK_TAG) }
+    }
 
     internal fun showEscalationNotification(context: Context, eventId: String, phone: String, message: String) {
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -146,8 +166,9 @@ fun SmartSosEscalationSettingsCard() {
                     onCheckedChange = { next ->
                         val saved = prefs.edit().putBoolean(SmartSosEscalation.KEY_ENABLED, next).commit()
                         enabled = saved && next
+                        if (saved && !next) SmartSosEscalation.cancelAll(context)
                         status = if (saved) {
-                            if (next) "Smart SOS escalation enabled for future SOS events." else "Smart SOS escalation disabled."
+                            if (next) "Smart SOS escalation enabled for future SOS events." else "Smart SOS escalation disabled and queued prompts cancelled."
                         } else "Could not save this setting."
                     },
                     modifier = Modifier.semantics {

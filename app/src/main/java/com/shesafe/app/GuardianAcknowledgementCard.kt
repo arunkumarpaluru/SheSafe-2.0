@@ -125,6 +125,7 @@ fun GuardianAcknowledgementCard(eventId: String) {
                                 }
                             }
                             if (prefs.edit().putString("event_history", history.toString()).commit()) {
+                                SmartSosEscalation.cancelForAcknowledgement(context, eventId)
                                 saved = "Guardian response manually recorded. Identity and message authenticity are not verified."
                                 status = null
                             } else status = "Could not save the guardian response."

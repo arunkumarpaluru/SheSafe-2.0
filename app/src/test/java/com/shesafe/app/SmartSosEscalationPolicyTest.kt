@@ -5,6 +5,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SmartSosEscalationPolicyTest {
+    @Test fun acknowledgedEventsNeverQualifyForEscalation() {
+        assertFalse(SmartSosEscalation.shouldOfferEscalation(true, true, 2, true))
+    }
+
     @Test fun onlyOffersEscalationForEnabledUnacknowledgedEventsWithAnotherContact() {
         assertTrue(SmartSosEscalation.shouldOfferEscalation(true, false, 2, true))
         assertFalse(SmartSosEscalation.shouldOfferEscalation(false, false, 2, true))
