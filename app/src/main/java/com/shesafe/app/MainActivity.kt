@@ -200,6 +200,8 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         }
     }
 
+    private fun dismissConnectivityAssist() { connectivityAssistRequested = false }
+
     private fun triggerHardwareSos(now: Long, message: String) {
         if (!EmergencyTriggerPolicy.shouldTrigger(now, lastHardwareSosTrigger, HARDWARE_SOS_COOLDOWN_MS)) return
         lastHardwareSosTrigger = now
@@ -218,7 +220,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                     onDuressTriggered = { runHelp(readContacts()) },
                     onEmergency = { runHelp(readContacts()) }
                 ) {
-                    SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestSingleFeaturePermission, ::requestBackgroundLocation, permissionRevision, connectivityAssistRequested)
+                    SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestSingleFeaturePermission, ::requestBackgroundLocation, permissionRevision, connectivityAssistRequested, ::dismissConnectivityAssist)
                 }
             }
         }
@@ -790,7 +792,7 @@ private fun SheSafeTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<EmergencyContact>) -> Unit, onHelp: (List<EmergencyContact>) -> Unit, loadHistory: () -> List<EmergencyEvent>, onRequestPermission: (String) -> Unit, onRequestBackgroundLocation: () -> Unit, permissionRevision: Int, connectivityAssistRequested: Boolean) {
+private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<EmergencyContact>) -> Unit, onHelp: (List<EmergencyContact>) -> Unit, loadHistory: () -> List<EmergencyEvent>, onRequestPermission: (String) -> Unit, onRequestBackgroundLocation: () -> Unit, permissionRevision: Int, connectivityAssistRequested: Boolean, onDismissConnectivityAssist: () -> Unit) {
     var contacts by remember { mutableStateOf(load()) }
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
@@ -874,7 +876,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
 
             item { ConnectivityStatusCard() }
             if (connectivityAssistRequested) {
-                item { ConnectivityAssistCard(onDismiss = { /* SOS dispatch is independent of this optional system panel. */ }) }
+                item { ConnectivityAssistCard(onDismiss = onDismissConnectivityAssist) }
             }
 
             if (selectedTab == 0 || selectedTab == 2) {
