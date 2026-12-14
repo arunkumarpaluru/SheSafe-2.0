@@ -18,6 +18,9 @@ The callable requires a verified Firebase account and App Check. The API key rem
 
 The map asks for location permission only when requested. Route planning opens Google Maps through its directions URL. SOS and local Safe Journey reminders work without a Maps key or network.
 
+## SOS connectivity assistance
+When any in-app or hardware SOS trigger enters the existing emergency workflow, SheSafe displays an optional connectivity-assistance card with Android system panels for Location and Internet connectivity. On Android 10 (API 29) and later these use the system Location and Internet panels; older versions open the corresponding Settings screens. The user must confirm any changes. Android does not allow an ordinary app to silently enable GPS, Wi-Fi or mobile data, so this feature cannot force radios on or guarantee connectivity. The SOS SMS/call path is not delayed while the user reviews these controls. Location permission must already be granted for SheSafe to obtain a location fix; turning on the Location switch alone does not grant app permission. Mobile data/Wi-Fi availability is not required for carrier SMS/calls, but may be needed for cloud guardian features and network-based location assistance.
+
 ## Offline voice SOS
 1. Build and install the Android app on Android 12 (API 31) or later.
 2. On the device, install an offline speech-recognition service and download its offline language pack for the selected language (English India, Hindi India or Telugu India where supported by that device/service).
