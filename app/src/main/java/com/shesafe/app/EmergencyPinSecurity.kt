@@ -20,6 +20,10 @@ object EmergencyPinSecurity {
     fun validate(pin: CharArray): Boolean =
         pin.size in MIN_PIN_LENGTH..MAX_PIN_LENGTH && pin.all { it in '0'..'9' }
 
+    /** Fail closed if secure preferences cannot be read; SOS remains a separate gate action. */
+    fun shouldUnlockWithoutPin(secureStorageAvailable: Boolean, pinConfigured: Boolean): Boolean =
+        secureStorageAvailable && !pinConfigured
+
     fun createVerifier(pin: CharArray, salt: ByteArray = randomSalt()): PinVerifier {
         require(validate(pin)) { "PIN must contain 6–12 digits." }
         require(salt.size >= 16) { "Salt must contain at least 128 bits." }
@@ -53,15 +57,24 @@ object EmergencyPinLockoutPolicy {
     data class State(val failures: Int, val lockedUntilMillis: Long)
 
     fun recordFailure(state: State, nowMillis: Long): State {
-        val failures = (state.failures + 1).coerceAtLeast(1)
+        val failures = (state.failures.toLong() + 1L).coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
         if (failures < FAILURE_THRESHOLD) return State(failures, state.lockedUntilMillis)
         val tier = (failures - FAILURE_THRESHOLD).coerceAtMost(5)
         val duration = (BASE_LOCKOUT_MS shl tier).coerceAtMost(MAX_LOCKOUT_MS)
-        return State(failures, maxOf(state.lockedUntilMillis, nowMillis + duration))
+        val lockoutEnd = if (nowMillis > Long.MAX_VALUE - duration) Long.MAX_VALUE else nowMillis + duration
+        return State(failures, maxOf(state.lockedUntilMillis, lockoutEnd))
     }
 
     fun remainingLockoutMillis(state: State, nowMillis: Long): Long =
-        (state.lockedUntilMillis - nowMillis).coerceAtLeast(0L)
+        if (state.lockedUntilMillis <= nowMillis) 0L
+        else if (nowMillis < 0L && state.lockedUntilMillis > Long.MAX_VALUE + nowMillis) Long.MAX_VALUE
+        else state.lockedUntilMillis - nowMillis
+
+    /** Ceiling division without overflowing when remainingMillis is Long.MAX_VALUE. */
+    fun remainingLockoutSeconds(state: State, nowMillis: Long): Long {
+        val remaining = remainingLockoutMillis(state, nowMillis)
+        return remaining / 1_000L + if (remaining % 1_000L == 0L) 0L else 1L
+    }
 
     fun recordSuccess(): State = State(0, 0L)
 }

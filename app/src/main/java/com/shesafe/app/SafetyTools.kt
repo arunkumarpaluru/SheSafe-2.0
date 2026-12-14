@@ -14,6 +14,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalContext
@@ -78,15 +80,31 @@ fun SafetyToolsCard() {
                 "Quick tools to attract attention or leave an uncomfortable situation.",
                 style = MaterialTheme.typography.bodySmall
             )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            ) {
                 Column(Modifier.weight(1f)) {
                     Text("Loud deterrent alarm", style = MaterialTheme.typography.titleMedium)
-                    Text("Play a repeating alert tone", style = MaterialTheme.typography.bodySmall)
+                    Text("Play a repeating alert tone. Switch off to stop it immediately.", style = MaterialTheme.typography.bodySmall)
                 }
-                Button(onClick = { sirenOn = !sirenOn }) {
-                    Text(if (sirenOn) "Stop alarm" else "Sound alarm")
-                }
+                Switch(
+                    modifier = Modifier.semantics {
+                        contentDescription = "Loud deterrent alarm"
+                        stateDescription = if (sirenOn) "On" else "Off"
+                    },
+                    checked = sirenOn,
+                    onCheckedChange = { sirenOn = it }
+                )
             }
+            Text(
+                if (sirenOn) "Alarm is sounding. Switch it off or use Turn off all tools to stop it."
+                else "Alarm is off.",
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (sirenOn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+            )
             HorizontalDivider()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(Modifier.weight(1f)) {
@@ -131,6 +149,16 @@ fun SafetyToolsCard() {
                 onClick = { fakeCallVisible = true },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Show simulated incoming call") }
+            OutlinedButton(
+                onClick = {
+                    sirenOn = false
+                    setSafetyTorch(context, false)
+                    torchOn = false
+                    error = null
+                },
+                enabled = sirenOn || torchOn,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Turn off all safety tools") }
             error?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }

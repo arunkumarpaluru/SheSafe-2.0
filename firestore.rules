@@ -1,0 +1,43 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Only non-sensitive account display metadata is client-readable/writable.
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(["displayName", "updatedAt"])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 80;
+      allow delete: if false;
+
+      // FCM device tokens are written/read only by trusted callable Functions.
+      match /devices/{deviceId} {
+        allow read, write: if false;
+      }
+
+      // No other client-managed subcollections are permitted.
+      match /{document=**} {
+        allow read, write: if false;
+      }
+    }
+
+    // Links are readable by either participant; lifecycle changes are server-only.
+    match /guardianLinks/{linkId} {
+      allow read: if request.auth != null
+        && (resource.data.ownerUid == request.auth.uid
+          || resource.data.guardianUid == request.auth.uid);
+      allow write: if false;
+    }
+
+    // Invitations, alert audit, and rate-limit records are server-only.
+    match /guardianInvitations/{invitationId} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

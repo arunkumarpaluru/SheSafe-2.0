@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.BroadcastReceiver
 import android.app.PendingIntent
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
@@ -30,6 +31,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +66,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     companion object {
         private const val HARDWARE_SOS_COOLDOWN_MS = 15000L
         private const val HELP_DUPLICATE_COOLDOWN_MS = 3000L
+        private const val KEY_COMPLETED_PERMISSION_REQUESTS = "completed_permission_requests"
     }
     private var permissionRevision by androidx.compose.runtime.mutableIntStateOf(0)
     private var sensorManager: SensorManager? = null
@@ -72,15 +80,26 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && event?.repeatCount == 0) {
-            val now = System.currentTimeMillis()
+            val now = android.os.SystemClock.elapsedRealtime()
             while (volumeDownPresses.isNotEmpty() && now - volumeDownPresses.first() > 4000L) {
                 volumeDownPresses.removeFirst()
             }
             volumeDownPresses.addLast(now)
-            if (volumeDownPresses.size >= 5 && now - lastVolumeTrigger > 20000L) {
-                lastVolumeTrigger = now
+            if (volumeDownPresses.size >= 5) {
+                val firstPress = volumeDownPresses.first()
                 volumeDownPresses.clear()
-                triggerHardwareSos(now, "Volume SOS trigger activated.")
+                if (EmergencyTriggerPolicy.shouldTriggerGesture(
+                        eventCount = 5,
+                        firstEventMillis = firstPress,
+                        nowMillis = now,
+                        requiredEventCount = 5,
+                        windowMillis = 4000L,
+                        lastTriggerMillis = lastVolumeTrigger,
+                        cooldownMillis = 20000L
+                    )) {
+                    lastVolumeTrigger = now
+                    triggerHardwareSos(now, "Volume SOS trigger activated.")
+                }
             }
             return super.onKeyDown(keyCode, event)
         }
@@ -90,17 +109,55 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
     private var pendingHelp: (() -> Unit)? = null
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
-        val smsGranted = grants[Manifest.permission.SEND_SMS] == true || ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
-        val callGranted = grants[Manifest.permission.CALL_PHONE] == true || ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
         permissionRevision++
-        pendingHelp?.invoke()
+        // Clear the one-shot action before invoking it so exceptions cannot leave SOS locked.
+        val helpAfterPermissionRequest = pendingHelp
         pendingHelp = null
-        if (!smsGranted) Toast.makeText(this, "SMS permission denied.", Toast.LENGTH_LONG).show()
-        if (!callGranted) Toast.makeText(this, "Call permission denied.", Toast.LENGTH_LONG).show()
+        helpAfterPermissionRequest?.invoke()
+        val deniedPermissions = grants.keys.filter { permission ->
+            ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED
+        }
+        val permanentDenialLabels = mutableListOf<String>()
+        deniedPermissions.forEach { deniedPermission ->
+            val label = when (deniedPermission) {
+                Manifest.permission.SEND_SMS -> "SMS"
+                Manifest.permission.CALL_PHONE -> "Phone call"
+                Manifest.permission.ACCESS_FINE_LOCATION -> "Precise location"
+                Manifest.permission.CAMERA -> "Camera"
+                Manifest.permission.ACTIVITY_RECOGNITION -> "Motion detection"
+                Manifest.permission.POST_NOTIFICATIONS -> "Notifications"
+                Manifest.permission.BLUETOOTH_SCAN -> "Bluetooth scan"
+                Manifest.permission.BLUETOOTH_CONNECT -> "Bluetooth connect"
+                else -> "Requested"
+            }
+            val wasRequestedBefore = permissionRequestPreferences()
+                .getStringSet(KEY_COMPLETED_PERMISSION_REQUESTS, emptySet())
+                ?.contains(deniedPermission) == true
+            val permanentlyDenied = EmergencyPermissionPolicy.shouldOfferAppSettingsRecovery(
+                permissionGranted = ContextCompat.checkSelfPermission(this, deniedPermission) == PackageManager.PERMISSION_GRANTED,
+                wasRequestedBefore = wasRequestedBefore,
+                shouldShowRationale = shouldShowRequestPermissionRationale(deniedPermission)
+            )
+            val recoveryMessage = if (
+                deniedPermission == Manifest.permission.SEND_SMS ||
+                deniedPermission == Manifest.permission.CALL_PHONE
+            ) {
+                EmergencyPermissionPolicy.permissionRecoveryMessage(label)
+            } else {
+                "$label permission was denied. You can review it later in Profile & settings > Permission center."
+            }
+            Toast.makeText(this, recoveryMessage, Toast.LENGTH_LONG).show()
+            if (permanentlyDenied) permanentDenialLabels += label
+        }
+        recordCompletedPermissionRequests(grants.keys)
+        if (permanentDenialLabels.isNotEmpty()) showPermissionSettingsRecovery(permanentDenialLabels.distinct())
     }
 
     override fun onResume() {
         super.onResume()
+        // Permissions can change in Android Settings while this activity is paused.
+        // Bump the snapshot so the permission center recomposes with current grants.
+        permissionRevision++
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
         sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
             sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
@@ -119,15 +176,26 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             event.values[1] * event.values[1] +
             event.values[2] * event.values[2]
         )
-        val now = System.currentTimeMillis()
+        val now = android.os.SystemClock.elapsedRealtime()
         if (magnitude < 16.5f || now - lastShakePeak < 350L) return
         lastShakePeak = now
         while (shakeTimes.isNotEmpty() && now - shakeTimes.first() > 2500L) shakeTimes.removeFirst()
         shakeTimes.addLast(now)
-        if (shakeTimes.size >= 3 && now - lastShakeTrigger > 15000L) {
-            lastShakeTrigger = now
+        if (shakeTimes.size >= 3) {
+            val firstPeak = shakeTimes.first()
             shakeTimes.clear()
-            runOnUiThread { triggerHardwareSos(now, "Shake SOS triggered. Sending emergency alert.") }
+            if (EmergencyTriggerPolicy.shouldTriggerGesture(
+                    eventCount = 3,
+                    firstEventMillis = firstPeak,
+                    nowMillis = now,
+                    requiredEventCount = 3,
+                    windowMillis = 2500L,
+                    lastTriggerMillis = lastShakeTrigger,
+                    cooldownMillis = 15000L
+                )) {
+                lastShakeTrigger = now
+                runOnUiThread { triggerHardwareSos(now, "Shake SOS triggered. Sending emergency alert.") }
+            }
         }
     }
 
@@ -149,27 +217,68 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                     onDuressTriggered = { runHelp(readContacts()) },
                     onEmergency = { runHelp(readContacts()) }
                 ) {
-                    SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestFeaturePermissions, ::requestBackgroundLocation, permissionRevision)
+                    SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestSingleFeaturePermission, ::requestBackgroundLocation, permissionRevision)
                 }
             }
         }
     }
 
-    private fun requestFeaturePermissions() {
-        val requested = mutableListOf(
+    private fun permissionRequestPreferences() = getSharedPreferences("permission_request_history", MODE_PRIVATE)
+
+    private fun recordCompletedPermissionRequests(permissions: Collection<String>) {
+        val existing = permissionRequestPreferences()
+            .getStringSet(KEY_COMPLETED_PERMISSION_REQUESTS, emptySet())
+            .orEmpty()
+            .toMutableSet()
+        existing.addAll(permissions)
+        permissionRequestPreferences().edit()
+            .putStringSet(KEY_COMPLETED_PERMISSION_REQUESTS, existing)
+            .apply()
+    }
+
+    private fun showPermissionSettingsRecovery(permissionLabels: List<String>) {
+        val intent = Intent(
+            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:" + packageName)
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Permission needs attention")
+            .setMessage(
+                permissionLabels.joinToString(" and ") +
+                    " permission is still denied. Android is not offering another permission prompt. Open app settings and enable it under Permissions."
+            )
+            .setNegativeButton("Not now", null)
+            .setPositiveButton("Open app settings") { _, _ ->
+                try {
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    Toast.makeText(this, "Open Android Settings > Apps > SheSafe > Permissions.", Toast.LENGTH_LONG).show()
+                }
+            }
+            .show()
+    }
+
+    private fun requestSingleFeaturePermission(permission: String) {
+        val supported = when (permission) {
             Manifest.permission.SEND_SMS,
             Manifest.permission.CALL_PHONE,
             Manifest.permission.ACCESS_FINE_LOCATION,
             Manifest.permission.CAMERA,
-            Manifest.permission.ACTIVITY_RECOGNITION
-        )
-        if (android.os.Build.VERSION.SDK_INT >= 33) requested += Manifest.permission.POST_NOTIFICATIONS
-        if (android.os.Build.VERSION.SDK_INT >= 31) requested += Manifest.permission.BLUETOOTH_CONNECT
-        val missing = requested.distinct().filter {
-            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+            Manifest.permission.ACTIVITY_RECOGNITION -> true
+            Manifest.permission.POST_NOTIFICATIONS -> android.os.Build.VERSION.SDK_INT >= 33
+            Manifest.permission.BLUETOOTH_SCAN,
+            Manifest.permission.BLUETOOTH_CONNECT -> android.os.Build.VERSION.SDK_INT >= 31
+            else -> false
         }
-        if (missing.isEmpty()) Toast.makeText(this, "All requested feature permissions are already granted.", Toast.LENGTH_LONG).show()
-        else permissionLauncher.launch(missing.toTypedArray())
+        if (!supported) {
+            Toast.makeText(this, "This permission is not available on this Android version.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(this, "Permission is already granted.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        permissionLauncher.launch(arrayOf(permission))
     }
 
     private fun requestBackgroundLocation() {
@@ -191,7 +300,12 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     private fun runHelp(contacts: List<EmergencyContact>) {
         if (contacts.isEmpty()) { Toast.makeText(this, "Add an emergency contact first.", Toast.LENGTH_LONG).show(); return }
         val now = android.os.SystemClock.elapsedRealtime()
-        if (lastHelpRequest != 0L && !EmergencyTriggerPolicy.shouldTrigger(now, lastHelpRequest, HELP_DUPLICATE_COOLDOWN_MS)) {
+        if (!EmergencyTriggerPolicy.shouldStartHelpRequest(
+                nowMillis = now,
+                lastRequestMillis = lastHelpRequest,
+                cooldownMillis = HELP_DUPLICATE_COOLDOWN_MS,
+                permissionRequestPending = pendingHelp != null
+            )) {
             Toast.makeText(this, "A recent SOS request is already being processed. Please wait before triggering again.", Toast.LENGTH_LONG).show()
             return
         }
@@ -296,6 +410,8 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         val results = mutableListOf<String>()
         val recipientStates = contacts.map { c -> JSONObject().put("name", c.name).put("phone", c.phone).put("retryCount", 0).put("sentStatus", if (smsAllowed) "Pending" else "Not attempted").put("deliveryStatus", "Awaiting carrier report") }
         saveEmergencyEvent(eventId, time, contacts, message, "SMS queued for submission; carrier callbacks pending.", recipientStates)
+        // Queue optional cloud guardian alerts for a network-connected worker; local SOS never waits.
+        runCatching { GuardianAlertOutboxWorker.enqueue(this, eventId) }
         if (smsAllowed) contacts.forEach { c ->
             try {
                 @Suppress("DEPRECATION")
@@ -529,7 +645,12 @@ class SmsStatusReceiver : BroadcastReceiver() {
                 val values = (0 until partCount).map { partStatuses.optString(it, "Pending") }
                 val aggregate = SmsStatusPolicy.aggregate(values, isDelivery)
                 recipient.put(if (isDelivery) "deliveryStatus" else "sentStatus", aggregate)
-                if (!isDelivery && !success && currentAttempt < SmsRetryWorker.MAX_RETRIES) {
+                if (SmsRetryPolicy.shouldRetryAfterCallback(
+                        isDelivery = isDelivery,
+                        success = success,
+                        retryCount = currentAttempt,
+                        maxRetries = SmsRetryWorker.MAX_RETRIES
+                    )) {
                     shouldRetry = true
                     retryNumber = currentAttempt
                 }
@@ -592,15 +713,48 @@ private object SafetyResultStore { var lastResult by mutableStateOf("No emergenc
 @Composable
 private fun SheSafeTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
+    val colors = if (dark) {
+        darkColorScheme(
+            primary = Color(0xFFFF80AB),
+            onPrimary = Color(0xFF3E1025),
+            primaryContainer = Color(0xFF51243A),
+            onPrimaryContainer = Color(0xFFFFD8E5),
+            secondary = Color(0xFFD0BCFF),
+            background = Color(0xFF15111A),
+            surface = Color(0xFF211B25),
+            surfaceVariant = Color(0xFF342B38),
+            onSurface = Color(0xFFF4EAF2),
+            onSurfaceVariant = Color(0xFFD0C1CF),
+            outline = Color(0xFF958595)
+        )
+    } else {
+        lightColorScheme(
+            primary = ShePink,
+            onPrimary = Color.White,
+            primaryContainer = Color(0xFFFFE0EB),
+            onPrimaryContainer = Color(0xFF351326),
+            secondary = SheViolet,
+            background = Color(0xFFFFF7FB),
+            surface = Color.White,
+            surfaceVariant = Color(0xFFF7EAF1),
+            onSurface = Color(0xFF351326),
+            onSurfaceVariant = Color(0xFF684B5A),
+            outline = Color(0xFF9A7B8A)
+        )
+    }
     MaterialTheme(
-        colorScheme = if (dark) darkColorScheme(primary = Color(0xFFFF80AB), secondary = Color(0xFFB39DDB), background = Color(0xFF1B1028))
-        else lightColorScheme(primary = ShePink, secondary = SheViolet, background = Color(0xFFFFF7FB)),
+        colorScheme = colors,
+        shapes = Shapes(
+            small = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+            medium = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+            large = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
+        ),
         content = content
     )
 }
 
 @Composable
-private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<EmergencyContact>) -> Unit, onHelp: (List<EmergencyContact>) -> Unit, loadHistory: () -> List<EmergencyEvent>, onRequestPermissions: () -> Unit, onRequestBackgroundLocation: () -> Unit, permissionRevision: Int) {
+private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<EmergencyContact>) -> Unit, onHelp: (List<EmergencyContact>) -> Unit, loadHistory: () -> List<EmergencyEvent>, onRequestPermission: (String) -> Unit, onRequestBackgroundLocation: () -> Unit, permissionRevision: Int) {
     var contacts by remember { mutableStateOf(load()) }
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
@@ -622,34 +776,42 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     val history = SafetyHistoryStore.events
     fun persist(list: List<EmergencyContact>) { contacts = list; save(list) }
 
-    val pageBg = Color(0xFFFFF5F8)
-    val ink = Color(0xFF351326)
-    val muted = Color(0xFF684B5A)
-    val pink = Color(0xFFE91E63)
+    val pageBg = MaterialTheme.colorScheme.background
+    val ink = MaterialTheme.colorScheme.onSurface
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val pink = MaterialTheme.colorScheme.primary
     val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
 
     Scaffold(
         containerColor = pageBg,
         bottomBar = {
-            NavigationBar(containerColor = Color.White, tonalElevation = 10.dp) {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
                 listOf("Home", "Journey", "SOS", "History", "Profile").forEachIndexed { index, label ->
                     val icon = when (index) {
-                        0 -> "⌂"
-                        1 -> "⌖"
-                        2 -> "♥"                        3 -> "◷"
-                        else -> "♙"
+                        0 -> Icons.Filled.Home
+                        1 -> Icons.Filled.Explore
+                        2 -> Icons.Filled.Favorite
+                        3 -> Icons.Filled.History
+                        else -> Icons.Filled.Person
                     }
                     NavigationBarItem(
                         selected = selectedTab == index,
                         onClick = { selectedTab = index },
                         icon = {
-                            Text(
-                                icon,
-                                
-                                fontSize = if (index == 2) 22.sp else 20.sp,                                fontWeight = FontWeight.Bold
-                            )                        },
-                        label = { Text(label, style = MaterialTheme.typography.labelSmall) },                        colors = NavigationBarItemDefaults.colors(selectedIconColor = pink, selectedTextColor = pink, indicatorColor = Color(0xFFFFE0EB))
-                    )                }
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(if (index == 2) 25.dp else 22.dp)
+                            )
+                        },
+                        label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = pink,
+                            selectedTextColor = pink,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                        )
+                    )
+                }
             }
         }
     ) { padding ->
@@ -661,22 +823,24 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
         ) {
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(shape = CircleShape, color = Color(0xFFFFD7E5), modifier = Modifier.size(46.dp)) {
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(46.dp)) {
                         Box(contentAlignment = Alignment.Center) { Text("🛡", fontSize = 25.sp) }
                     }
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
                         Text("SheSafe 2.0", fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, color = ink)
                         Text("YOUR PERSONAL SAFETY COMPANION", fontSize = 9.sp, letterSpacing = 1.1.sp, color = muted)
                     }
-                    Surface(shape = CircleShape, color = Color.White) {
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
                         Text("♡", Modifier.padding(horizontal = 13.dp, vertical = 7.dp), color = pink, fontSize = 25.sp)
                     }
                 }
             }
 
+            item { ConnectivityStatusCard() }
+
             if (selectedTab == 0 || selectedTab == 2) {
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE3ED))) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                         Box(Modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 18.dp), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(if (selectedTab == 2) "Emergency SOS" else "Your safety comes first", color = ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
@@ -701,9 +865,26 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 }
             }
 
+            item {
+                Card(
+                    Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
+                        contentDescription = "Emergency action status"
+                        stateDescription = result
+                        liveRegion = LiveRegionMode.Polite
+                    },
+                    shape = cardShape,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Emergency action status", color = ink, fontWeight = FontWeight.Bold)
+                        Text(result, color = muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+
             if (selectedTab == 0) {
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("Safety services", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
@@ -711,6 +892,13 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                             }
                             SafetyReadinessCard(SafetyReadiness.inspect(appContext, contacts.size, EmergencyContactPolicy.hasExactlyOnePrimary(contacts.size, contacts.count { it.primary })))
                         }
+                    }
+                }
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DashboardMetric("CONTACTS", contacts.size.toString() + " / 5", Modifier.weight(1f))
+                        DashboardMetric("PRIMARY", if (contacts.count { it.primary } == 1) "Set" else "Needs setup", Modifier.weight(1f))
+                        DashboardMetric("EVENTS", history.size.toString(), Modifier.weight(1f))
                     }
                 }
                 item {
@@ -729,19 +917,19 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     }
                 }
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color(0xFFF0FAF2))) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("✓", color = Color(0xFF16833C), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                            Text("•", color = MaterialTheme.colorScheme.primary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                             Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                                Text("Readiness check", fontWeight = FontWeight.Bold, color = Color(0xFF176B35))
-                                Text("Review permissions and emergency contacts before you need them.", color = Color(0xFF477454), style = MaterialTheme.typography.bodySmall)
+                                Text("Review your setup", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                Text("Check device permissions and trusted contacts before you need them. Readiness depends on your device and carrier.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                             }
                             TextButton(onClick = { selectedTab = 4 }) { Text("Review") }
                         }
                     }
                 }
                  item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
@@ -765,22 +953,72 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
             if (selectedTab == 2) {
                 item { PageHeading("Trusted contacts", "Add up to five people. Choose exactly one primary contact for the emergency call.") }
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             contacts.forEach { c ->
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text(c.name, fontWeight = FontWeight.Bold, color = ink)
-                                        Text(c.phone, style = MaterialTheme.typography.bodySmall, color = muted)
-                                        if (c.primary) Text("PRIMARY CONTACT", color = pink, style = MaterialTheme.typography.labelSmall)
+                                Row(
+                                    Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Surface(
+                                        modifier = Modifier.size(44.dp),
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.secondaryContainer
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Text(
+                                                c.name.trim().split(Regex("\\s+")).take(2).mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString(""),
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
                                     }
-                                    if (!c.primary) TextButton(onClick = { persist(contacts.map { it.copy(primary = it.id == c.id) }) }) { Text("Make primary") }
-                                    TextButton(onClick = {
-                                        val left = contacts.filterNot { it.id == c.id }
-                                        persist(if (left.isNotEmpty() && left.none { it.primary }) left.mapIndexed { i, v -> v.copy(primary = i == 0) } else left)
-                                    }) { Text("Remove") }
+                                    Column(
+                                        Modifier.weight(1f).semantics(mergeDescendants = true) {
+                                            contentDescription = "${c.name}, ${c.phone}"
+                                            stateDescription = if (c.primary) "Primary contact" else "Not primary contact"
+                                        },
+                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Text(c.name, fontWeight = FontWeight.SemiBold, color = ink)
+                                        Text(c.phone, style = MaterialTheme.typography.bodySmall, color = muted)
+                                        if (c.primary) {
+                                            Surface(
+                                                shape = CircleShape,
+                                                color = MaterialTheme.colorScheme.primaryContainer
+                                            ) {
+                                                Text(
+                                                    "PRIMARY",
+                                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        if (!c.primary) TextButton(
+                                            onClick = { persist(contacts.map { it.copy(primary = it.id == c.id) }) },
+                                            modifier = Modifier.semantics {
+                                                contentDescription = "Make ${c.name} primary contact"
+                                            },
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                        ) { Text("Set primary") }
+                                        TextButton(
+                                            onClick = {
+                                                val left = contacts.filterNot { it.id == c.id }
+                                                persist(if (left.isNotEmpty() && left.none { it.primary }) left.mapIndexed { i, v -> v.copy(primary = i == 0) } else left)
+                                            },
+                                            modifier = Modifier.semantics {
+                                                contentDescription = "Remove ${c.name} from trusted contacts"
+                                            },
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                        ) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                                    }
                                 }
-                                HorizontalDivider(color = Color(0xFFF4DCE6))
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             }
                             if (contacts.size < 5) {
                                 OutlinedTextField(name, { name = it.take(60); contactError = null }, label = { Text("Contact name (max 60 characters)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -810,7 +1048,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
             if (selectedTab == 3) {
                 item { PageHeading("Emergency history", "Review previous SOS events and carrier status reports.") }
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(history.size.toString() + " recorded events", color = muted)
                             if (history.isEmpty()) Text("No emergency events recorded yet.", color = muted)
@@ -839,6 +1077,11 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 item { VoiceCompanionCard() }
             }
 
+            if (selectedTab == 9) {
+                item { PageHeading("AI Self-Development", "Build confidence, habits and personal goals with private, offline coaching.") }
+                item { SelfDevelopmentCoachCard() }
+            }
+
             if (selectedTab == 6) {
                 item { PageHeading("Emergency Medical ID", "Keep essential medical information available on this device.") }
                 item { MedicalIdCard() }
@@ -852,6 +1095,9 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
 
             if (selectedTab == 4) {
                 item { PageHeading("Profile & settings", "Manage device permissions, medical details and safety tools.") }
+                item { FirebaseAccountCard() }
+                item { GuardianConnectionsCard() }
+                item { GuardianSmsOptInCard() }
                 item {
                     Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -862,12 +1108,27 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                 (if (android.os.Build.VERSION.SDK_INT >= 31) listOf("Bluetooth scan" to Manifest.permission.BLUETOOTH_SCAN, "Bluetooth connect" to Manifest.permission.BLUETOOTH_CONNECT) else emptyList())
                             permissionChecks.forEach { (label, permission) ->
                                 val granted = ContextCompat.checkSelfPermission(appContext, permission) == PackageManager.PERMISSION_GRANTED
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(label, color = ink)
-                                    Text(if (granted) "Granted" else "Not granted", color = if (granted) Color(0xFF16833C) else Color(0xFFD34A62), style = MaterialTheme.typography.labelMedium)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(
+                                        Modifier.weight(1f).semantics(mergeDescendants = true) {
+                                            contentDescription = "$label permission"
+                                            stateDescription = if (granted) "Granted" else "Not granted"
+                                        }
+                                    ) {
+                                        Text(label, color = ink)
+                                        Text(if (granted) "Granted" else "Not granted", color = if (granted) Color(0xFF16833C) else Color(0xFFD34A62), style = MaterialTheme.typography.labelMedium)
+                                    }
+                                    if (!granted) {
+                                        TextButton(
+                                            onClick = { onRequestPermission(permission) },
+                                            modifier = Modifier.semantics {
+                                                contentDescription = "Request $label permission"
+                                            }
+                                        ) { Text("Request") }
+                                    }
                                 }
                             }
-                            Button(onClick = onRequestPermissions, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = pink)) { Text("Request feature permissions") }
+                            Text("Permissions are requested individually, when you choose them. SOS requests SMS and calling permissions only when you confirm an SOS.", color = muted, style = MaterialTheme.typography.bodySmall)
                             OutlinedButton(onClick = onRequestBackgroundLocation, modifier = Modifier.fillMaxWidth()) { Text("Set up background location") }
                         }
                     }
@@ -884,6 +1145,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         OutlinedButton(onClick = { selectedTab = 6 }, modifier = Modifier.fillMaxWidth()) { Text("Open Medical ID") }
                         OutlinedButton(onClick = { selectedTab = 7 }, modifier = Modifier.fillMaxWidth()) { Text("Open Safety Tools") }
                         OutlinedButton(onClick = { selectedTab = 5 }, modifier = Modifier.fillMaxWidth()) { Text("Open Safety Companion") }
+                        OutlinedButton(onClick = { selectedTab = 9 }, modifier = Modifier.fillMaxWidth()) { Text("Open AI Self-Development") }
                         OutlinedButton(onClick = { selectedTab = 8 }, modifier = Modifier.fillMaxWidth()) { Text("Open Offline Emergency Guide") }
                         HorizontalDivider()
                         Text("Low-battery warning", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
@@ -997,11 +1259,30 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
         }) { Text(if (countdownSeconds == 0) "Send now" else "Start countdown") } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } }
     )
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    fun cancelCountdown() {
+        countdownActive = false
+        countdownRemaining = 0
+        result = "SOS cancelled because the app left the foreground. No alert was sent."
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP && countdownActive) {
+                cancelCountdown()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     if (countdownActive) AlertDialog(
-        onDismissRequest = { countdownActive = false; countdownRemaining = 0 },
+        onDismissRequest = { cancelCountdown() },
         title = { Text("SOS starts in $countdownRemaining seconds", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) },
         text = { Text("Cancel now if this was accidental. No SMS or call has been started yet.") },
-        confirmButton = { TextButton(onClick = { countdownActive = false; countdownRemaining = 0; result = "SOS cancelled before sending. No alert was sent." }) { Text("Cancel SOS") } },
+        confirmButton = { TextButton(onClick = {
+            countdownActive = false
+            countdownRemaining = 0
+            result = "SOS cancelled before sending. No alert was sent."
+        }) { Text("Cancel SOS") } },
         dismissButton = {}
     )
     LaunchedEffect(countdownActive) {
@@ -1011,10 +1292,18 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 countdownRemaining -= 1
             }
             if (countdownActive) {
+                val mayDispatch = EmergencyTriggerPolicy.shouldDispatchCountdownSos(
+                    countdownActive = countdownActive,
+                    appStarted = lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+                )
                 countdownActive = false
-                onHelp(contacts)
-                result = SafetyResultStore.lastResult
-                SafetyHistoryStore.refresh(appContext)
+                if (mayDispatch) {
+                    onHelp(contacts)
+                    result = SafetyResultStore.lastResult
+                    SafetyHistoryStore.refresh(appContext)
+                } else {
+                    result = "SOS cancelled because the app left the foreground. No alert was sent."
+                }
             }
         }
     }
@@ -1022,29 +1311,59 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
 }
 
 @Composable
+private fun DashboardMetric(label: String, value: String, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant
+    ) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+        }
+    }
+}
+
+@Composable
 private fun PageHeading(title: String, subtitle: String) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Color(0xFF351326))
-        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color(0xFF684B5A))
+        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface)
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
 private fun FeatureTile(icon: String, title: String, subtitle: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Card(
-        modifier = modifier.heightIn(min = 112.dp).semantics(mergeDescendants = true) {
+        modifier = modifier.heightIn(min = 132.dp).semantics(mergeDescendants = true) {
             contentDescription = "$title. $subtitle"
         },
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = if (enabled) Color.White else Color(0xFFF4EDF0)),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = if (enabled) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
         onClick = onClick,
         enabled = enabled,
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Column(Modifier.fillMaxSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text(icon, fontSize = 27.sp, color = Color(0xFFE91E63), fontWeight = FontWeight.Bold)
-            Text(title, fontWeight = FontWeight.Bold, color = Color(0xFF351326), style = MaterialTheme.typography.labelMedium)
-            Text(subtitle, color = Color(0xFF896779), style = MaterialTheme.typography.labelSmall)
+        Column(
+            Modifier.fillMaxSize().padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.size(46.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(icon, fontSize = 24.sp, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge)
+            Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -1170,27 +1489,50 @@ private fun SafeJourneyCard() {
                     enabled = !active
                 )
             }
+            Text(
+                when (reminderStatus) {
+                    JourneyReminderStatusPolicy.Status.SCHEDULED -> "Reminder status: Scheduled"
+                    JourneyReminderStatusPolicy.Status.DUE -> "Reminder status: Check-in due"
+                    JourneyReminderStatusPolicy.Status.INACTIVE -> "Reminder status: Stopped"
+                },
+                modifier = Modifier.semantics {
+                    contentDescription = "Safe Journey reminder status"
+                    stateDescription = when (reminderStatus) {
+                        JourneyReminderStatusPolicy.Status.SCHEDULED -> "Scheduled"
+                        JourneyReminderStatusPolicy.Status.DUE -> "Due"
+                        JourneyReminderStatusPolicy.Status.INACTIVE -> "Stopped"
+                    }
+                    liveRegion = LiveRegionMode.Polite
+                },
+                style = MaterialTheme.typography.labelLarge,
+                color = if (reminderStatus == JourneyReminderStatusPolicy.Status.DUE) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+            )
             if (!notificationsEnabled) Text("Notifications are disabled. You can still save and view the journey ETA here, but Android may not show the reminder notification.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(destination, { destination = it }, label = { Text("Destination (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(4) }, label = { Text("Check-in after minutes (1–1440)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            journeyMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            journeyMessage?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall) }
             if (active) {
                 Text("Journey reminder active for: " + SafeJourneyStore.destination(context))
-                when (reminderStatus) {
-                    JourneyReminderStatusPolicy.Status.SCHEDULED -> Text("Check-in is scheduled for " + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(SafeJourneyStore.eta(context))), style = MaterialTheme.typography.bodySmall)
-                    JourneyReminderStatusPolicy.Status.DUE -> Text("Scheduled check-in time has passed. Android may delay notifications; check in now or use HELP if you need assistance.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                    JourneyReminderStatusPolicy.Status.INACTIVE -> Unit
-                }
+                Text(
+                    when (reminderStatus) {
+                        JourneyReminderStatusPolicy.Status.SCHEDULED -> "Check-in is scheduled for " + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(SafeJourneyStore.eta(context)))
+                        JourneyReminderStatusPolicy.Status.DUE -> "Scheduled check-in time has passed. Android may delay notifications; check in now or use HELP if you need assistance."
+                        JourneyReminderStatusPolicy.Status.INACTIVE -> "Journey reminder is stopped."
+                    },
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    color = if (reminderStatus == JourneyReminderStatusPolicy.Status.DUE) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
                 Button(onClick = {
                     val cleared = SafeJourneyStore.checkIn(context)
                     if (cleared) active = false
                     journeyMessage = if (cleared) "Journey checked in." else "Could not save check-in; reminder remains active."
-                }, modifier = Modifier.fillMaxWidth()) { Text("I'm safe — check in") }
+                }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Mark Safe Journey as arrived" }) { Text("I'm safe — check in") }
                 OutlinedButton(onClick = {
                     val cleared = SafeJourneyStore.checkIn(context)
                     if (cleared) active = false
-                    journeyMessage = if (cleared) "Journey reminder cancelled." else "Could not cancel reminder; it remains active."
-                }, modifier = Modifier.fillMaxWidth()) { Text("Cancel journey reminder") }
+                    journeyMessage = if (cleared) "Journey reminder cancelled." else "Journey reminder could not be cancelled; it remains active."
+                }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Cancel Safe Journey reminder" }) { Text("Cancel journey reminder") }
             } else {
                 Button(
                     onClick = {
@@ -1204,7 +1546,7 @@ private fun SafeJourneyCard() {
                         }
                     },
                     enabled = minutes.toIntOrNull()?.let { it in 1..1440 } == true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Start Safe Journey check-in reminder" }
                 ) { Text("Start journey check-in") }
             }
         }
@@ -1252,6 +1594,86 @@ private fun MedicalIdCard() {
                 Text("Allergies: " + profile.allergies.ifBlank { "Not provided" })
                 Text("Conditions: " + profile.conditions.ifBlank { "Not provided" })
             }
+        }
+    }
+}
+
+@Composable
+private fun FirebaseAccountCard() {
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var displayName by remember { mutableStateOf("") }
+    var currentEmail by remember { mutableStateOf(FirebaseAccountRepository.currentUserEmail()) }
+    var createAccount by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val validEmail = android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
+    val validPassword = if (createAccount) password.length >= 8 else password.length >= 6
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("SheSafe account", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Optional account access for profile metadata. Your emergency contacts, Medical ID, SOS history and evidence remain on this device.", style = MaterialTheme.typography.bodySmall)
+            if (currentEmail != null) {
+                Text("Signed in as " + currentEmail, fontWeight = FontWeight.Medium)
+                Button(onClick = {
+                    busy = true
+                    FirebaseAccountRepository.signOut {
+                        currentEmail = null
+                        password = ""
+                        busy = false
+                        message = "You are signed out. Local safety features remain available."
+                    }
+                }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Signing out…" else "Sign out") }
+            } else {
+                OutlinedTextField(email, { email = it.trim().take(254); message = null }, label = { Text("Email address") }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                if (createAccount) {
+                    OutlinedTextField(displayName, { displayName = it.take(80) }, label = { Text("Display name (optional)") }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                }
+                OutlinedTextField(password, { password = it.take(128); message = null }, label = { Text(if (createAccount) "Password (at least 8 characters)" else "Password") }, singleLine = true, enabled = !busy, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+                Button(enabled = !busy && validEmail && validPassword, onClick = {
+                    busy = true
+                    message = null
+                    val task = if (createAccount) FirebaseAccountRepository.register(email, password) else FirebaseAccountRepository.signIn(email, password)
+                    task.addOnCompleteListener { result ->
+                        busy = false
+                        if (result.isSuccessful) {
+                            currentEmail = FirebaseAccountRepository.currentUserEmail()
+                            password = ""
+                            if (createAccount) {
+                                if (displayName.isNotBlank()) {
+                                    FirebaseAccountRepository.saveDisplayName(displayName).addOnFailureListener {
+                                        message = "Account created, but profile name could not be saved."
+                                    }
+                                }
+                                FirebaseAccountRepository.sendEmailVerification().addOnCompleteListener { verification ->
+                                    message = if (verification.isSuccessful) {
+                                        "Account created. Verify your email before creating or accepting guardian connections. Your local safety data has not been uploaded."
+                                    } else {
+                                        "Account created, but the verification email could not be sent. You can retry from Trusted guardian connection."
+                                    }
+                                }
+                            } else {
+                                message = "Signed in. Your local safety data remains on this device."
+                            }
+                        } else {
+                            message = result.exception?.localizedMessage ?: "Authentication failed. Check your connection and try again."
+                        }
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Please wait…" else if (createAccount) "Create account" else "Sign in") }
+                TextButton(enabled = !busy, onClick = { createAccount = !createAccount; message = null }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (createAccount) "Already have an account? Sign in" else "Create a new account")
+                }
+                TextButton(enabled = !busy && validEmail, onClick = {
+                    busy = true
+                    FirebaseAccountRepository.sendPasswordReset(email).addOnCompleteListener { result ->
+                        busy = false
+                        message = if (result.isSuccessful) "If an account exists for this email, a password-reset message will be sent." else result.exception?.localizedMessage ?: "Could not request a password reset."
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Forgot password? Send reset email") }
+            }
+            message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+            Text("Firebase sign-in requires internet access. SOS SMS and locally stored safety information do not require an account.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

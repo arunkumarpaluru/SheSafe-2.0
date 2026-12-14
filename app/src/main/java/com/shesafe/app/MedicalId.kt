@@ -13,8 +13,13 @@ data class MedicalProfile(
 
 object MedicalIdStore {
     private const val PROFILE_KEY = "medical_profile"
+    private const val LEGACY_PREFERENCES = "medical_id_local"
+    private const val LEGACY_PROFILE_KEY = "profile"
+
     fun load(context: Context): MedicalProfile {
-        val raw = SecureStorage.preferences(context).getString(PROFILE_KEY, "{}") ?: "{}"
+        val preferences = SecureStorage.preferences(context)
+        migrateLegacyProfile(context, preferences)
+        val raw = preferences.getString(PROFILE_KEY, "{}") ?: "{}"
         return try {
             val o = JSONObject(raw)
             MedicalProfile(
@@ -23,6 +28,24 @@ object MedicalIdStore {
             )
         } catch (_: Exception) { MedicalProfile() }
     }
+
+    private fun migrateLegacyProfile(
+        context: Context,
+        encryptedPreferences: android.content.SharedPreferences
+    ) {
+        val legacy = context.getSharedPreferences(LEGACY_PREFERENCES, Context.MODE_PRIVATE)
+        if (!legacy.contains(LEGACY_PROFILE_KEY)) return
+
+        // Preserve the encrypted value if migration has already happened or a newer
+        // profile was saved. Remove the old copy only after the encrypted state is durable.
+        val legacyRaw = legacy.getString(LEGACY_PROFILE_KEY, null) ?: return
+        if (!encryptedPreferences.contains(PROFILE_KEY)) {
+            val copied = encryptedPreferences.edit().putString(PROFILE_KEY, legacyRaw).commit()
+            if (!copied) return
+        }
+        legacy.edit().remove(LEGACY_PROFILE_KEY).commit()
+    }
+
     fun save(context: Context, profile: MedicalProfile) {
         val value = JSONObject()
             .put("bloodGroup", profile.bloodGroup.take(24))

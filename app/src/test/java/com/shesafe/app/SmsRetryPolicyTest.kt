@@ -33,6 +33,20 @@ class SmsRetryPolicyTest {
         assertEquals(false, SmsRetryPolicy.shouldScheduleAfterSubmissionFailure(0, 1, 2))
     }
 
+    @Test fun retriesOnlyFailedSendCallbacksWithinRetryLimit() {
+        assertEquals(true, SmsRetryPolicy.shouldRetryAfterCallback(false, false, 0, 2))
+        assertEquals(true, SmsRetryPolicy.shouldRetryAfterCallback(false, false, 1, 2))
+        assertEquals(false, SmsRetryPolicy.shouldRetryAfterCallback(false, false, 2, 2))
+    }
+
+    @Test fun deliveryReceiptFailureNeverResendsSms() {
+        assertEquals(false, SmsRetryPolicy.shouldRetryAfterCallback(true, false, 0, 2))
+    }
+
+    @Test fun successfulSendCallbackNeverSchedulesRetry() {
+        assertEquals(false, SmsRetryPolicy.shouldRetryAfterCallback(false, true, 0, 2))
+    }
+
     @Test fun waitsUntilEverySegmentHasReported() {
         assertNull(SmsRetryPolicy.failedSegments(listOf("FAILED", "Pending", "OK")))
     }

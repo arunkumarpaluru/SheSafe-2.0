@@ -20,6 +20,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -31,6 +36,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
     val context = LocalContext.current
     val prefs = remember { SecureStorage.preferences(context) }
     var active by remember { mutableStateOf(prefs.getBoolean("location_session_active", false)) }
+    var startPending by remember { mutableStateOf(false) }
     var lastFix by remember { mutableLongStateOf(prefs.getLong("location_session_last_fix", 0L)) }
     var pointCount by remember { mutableIntStateOf(runCatching { org.json.JSONArray(prefs.getString("location_session_points", "[]")).length() }.getOrDefault(0)) }
     var status by remember { mutableStateOf<String?>(null) }
@@ -41,6 +47,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
         active = prefs.getBoolean("location_session_active", false)
         lastFix = prefs.getLong("location_session_last_fix", 0L)
         pointCount = runCatching { org.json.JSONArray(prefs.getString("location_session_points", "[]")).length() }.getOrDefault(0)
+        startPending = false
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -57,8 +64,8 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
         if (locationGranted && notificationGranted) {
             runCatching {
                 LocationSharingService.start(context)
-                status = "Location session requested. Android will show an ongoing notification."
-                active = true
+                startPending = true
+                status = "Location session start requested. Refresh to verify that Android started it."
             }.onFailure { status = "Could not start location session: " + (it.message ?: "unknown error") }
         } else {
             status = "Location and notification permissions are needed to start a visible session."
@@ -72,7 +79,15 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                 "Start and stop location collection yourself. While active, Android displays an ongoing notification with a Stop action. Up to 500 recent points are kept in encrypted app storage.",
                 style = MaterialTheme.typography.bodySmall
             )
-            Text(if (active) "Session status: Active" else "Session status: Stopped", color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+            Text(
+                if (active) "Session status: Active" else if (startPending) "Session status: Start requested; verification pending" else "Session status: Stopped",
+                modifier = Modifier.semantics {
+                    contentDescription = "Live location session status"
+                    stateDescription = if (active) "Active" else if (startPending) "Start requested; verification pending" else "Stopped"
+                    liveRegion = LiveRegionMode.Polite
+                },
+                color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = {
@@ -86,12 +101,12 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                             missing += Manifest.permission.POST_NOTIFICATIONS
                         }
                         if (missing.isEmpty()) {
-                            runCatching { LocationSharingService.start(context); active = true; status = "Location session requested." }
+                            runCatching { LocationSharingService.start(context); startPending = true; status = "Location session start requested. Refresh to verify that Android started it." }
                                 .onFailure { status = "Could not start location session: " + (it.message ?: "unknown error") }
                         } else permissionLauncher.launch(missing.toTypedArray())
                     },
-                    enabled = !active
-                ) { Text("Start session") }
+                    enabled = !active && !startPending
+                ) { Text("Start session", modifier = Modifier.semantics { contentDescription = "Start live location session" }) }
                 OutlinedButton(
                     onClick = {
                         LocationSharingService.stop(context)
@@ -100,7 +115,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                         refresh()
                     },
                     enabled = active
-                ) { Text("Stop session") }
+                ) { Text("Stop session", modifier = Modifier.semantics { contentDescription = "Stop live location session" }) }
                 OutlinedButton(onClick = { refresh(); status = "Session status refreshed." }) { Text("Refresh") }
             }
             Text("Stored points: $pointCount (maximum $retention)", style = MaterialTheme.typography.bodySmall)
@@ -137,6 +152,8 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                             val captured = latest.optLong("capturedAt", 0L)
                             if (!lat.isFinite() || !lon.isFinite() || lat !in -90.0..90.0 || lon !in -180.0..180.0 || captured <= 0L) {
                                 status = "The latest location point is invalid and was not shared."
+                            } else if (!LocationSnapshotPolicy.isShareable(captured, System.currentTimeMillis())) {
+                                status = "The latest location is older than five minutes or has an invalid timestamp. Start a location session to capture a fresh point before sharing."
                             } else {
                                 val mapUrl = "https://maps.google.com/?q=$lat,$lon"
                                 val body = "My SheSafe location snapshot (captured " + DateFormat.getDateTimeInstance().format(Date(captured)) + "): " + mapUrl + "\nThis is a point-in-time location, not continuous tracking."
@@ -153,7 +170,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
             OutlinedButton(
                 onClick = {
                     LocationSharingService.stop(context)
-                    prefs.edit().remove("location_session_points").remove("location_session_last_fix").putBoolean("location_session_active", false).commit()
+                    LocationSessionStorage.clear(context)
                     active = false
                     lastFix = 0L
                     pointCount = 0
@@ -167,7 +184,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-            status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            status?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall) }
             Text(
                 "Sharing is manual and point-in-time only. No coordinates are uploaded and there is no automatic background transmission. Review the SMS recipient and message before sending.",
                 color = MaterialTheme.colorScheme.error,

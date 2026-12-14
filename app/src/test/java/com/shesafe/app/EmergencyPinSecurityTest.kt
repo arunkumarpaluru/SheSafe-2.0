@@ -13,6 +13,13 @@ class EmergencyPinSecurityTest {
         assertFalse(EmergencyPinSecurity.validate("12a456".toCharArray()))
     }
 
+    @Test fun unlockWithoutPinRequiresReadableSecureStorageAndNoConfiguredPin() {
+        assertTrue(EmergencyPinSecurity.shouldUnlockWithoutPin(true, false))
+        assertFalse(EmergencyPinSecurity.shouldUnlockWithoutPin(true, true))
+        assertFalse(EmergencyPinSecurity.shouldUnlockWithoutPin(false, false))
+        assertFalse(EmergencyPinSecurity.shouldUnlockWithoutPin(false, true))
+    }
+
     @Test fun verifierMatchesCorrectPinOnly() {
         val verifier = EmergencyPinSecurity.createVerifier("246810".toCharArray())
         assertTrue(EmergencyPinSecurity.verify("246810".toCharArray(), verifier))
@@ -39,6 +46,21 @@ class EmergencyPinSecurityTest {
         assertEquals(31_000L, state.lockedUntilMillis)
         state = EmergencyPinLockoutPolicy.recordFailure(state, 2_000L)
         assertEquals(62_000L, state.lockedUntilMillis)
+    }
+
+    @Test fun lockoutArithmeticSaturatesAtNumericBoundaries() {
+        val nearMaximum = EmergencyPinLockoutPolicy.State(4, 0L)
+        val locked = EmergencyPinLockoutPolicy.recordFailure(nearMaximum, Long.MAX_VALUE - 10L)
+        assertEquals(Long.MAX_VALUE, locked.lockedUntilMillis)
+        val maximumRemaining = EmergencyPinLockoutPolicy.State(Int.MAX_VALUE, Long.MAX_VALUE)
+        assertEquals(Long.MAX_VALUE, EmergencyPinLockoutPolicy.remainingLockoutMillis(
+            maximumRemaining, Long.MIN_VALUE
+        ))
+        assertEquals(Long.MAX_VALUE / 1_000L + 1L,
+            EmergencyPinLockoutPolicy.remainingLockoutSeconds(maximumRemaining, Long.MIN_VALUE))
+        assertEquals(Int.MAX_VALUE, EmergencyPinLockoutPolicy.recordFailure(
+            EmergencyPinLockoutPolicy.State(Int.MAX_VALUE, 0L), 1_000L
+        ).failures)
     }
 
     @Test fun lockoutExpiresAndSuccessfulEntryResetsFailures() {

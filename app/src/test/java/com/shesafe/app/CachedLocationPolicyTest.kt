@@ -44,4 +44,29 @@ class CachedLocationPolicyTest {
     @Test fun accuracyIsIgnoredWhenNotProvided() {
         assertEquals("Last known device location", assess(hasAccuracy = false, accuracy = Float.NaN))
     }
+
+    @Test fun exactStaleAgeBoundaryRemainsLastKnown() {
+        assertEquals("Last known device location", assess(timestamp = 1_000_000L, now = 1_120_000L))
+    }
+
+    @Test fun locationOlderThanStaleBoundaryIsMarkedOutdated() {
+        assertEquals("LAST KNOWN LOCATION — MAY BE OUTDATED", assess(timestamp = 1_000_000L, now = 1_120_001L))
+    }
+
+    @Test fun exactAccuracyThresholdIsNotMarkedLow() {
+        assertEquals("Last known device location", assess(accuracy = 100f))
+    }
+
+    @Test fun acceptsValidGeographicBoundaryCoordinates() {
+        assertEquals("Last known device location", assess(lat = -90.0, lon = -180.0))
+        assertEquals("Last known device location", assess(lat = 90.0, lon = 180.0))
+    }
+
+    @Test fun rejectsNegativeCurrentTime() {
+        assertNull(assess(timestamp = 1L, now = -1L))
+    }
+
+    @Test fun ageMinutesNeverReportsNegativeAgeForSmallFutureSkew() {
+        assertEquals(0L, CachedLocationPolicy.ageMinutes(1_030_000L, 1_000_000L))
+    }
 }

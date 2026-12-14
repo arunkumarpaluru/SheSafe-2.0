@@ -13,6 +13,7 @@ Offline-first Android personal-safety application.
 - Local emergency history screen with configurable retention of 10, 25, 50, or 100 recent events; lowering the limit removes the oldest local entries first.
 - Per-recipient SMS sent and delivery callbacks using Android `PendingIntent` broadcasts, including multipart-message part aggregation.
 - Separate statuses for sent-to-carrier and delivered-to-recipient-device; a delivery report is not proof that a person read or acknowledged the message.
+- Optional guardian SMS acknowledgements: users can enable exact `SAFE <SOS event ID>` reply matching in Profile & settings. SheSafe matches the event and saved sender number, stores no SMS body, and labels the result unverified. SMS sender numbers can be spoofed; this is not proof of identity or personal safety. See the [guardian SMS protocol and privacy notes](docs/guardian-sms-acknowledgements.md).
 - Callback results are persisted locally and refresh the visible history while the app process is active.
 - A WorkManager-backed, bounded retry queue retries only SMS parts explicitly reported as failed by Android send callbacks; it retains the original event ID and retries at most twice with a delay. Delivery-report absence alone does not trigger a resend.
 - The primary SOS button exposes a descriptive accessibility label explaining that it opens a confirmation step and summarizing the emergency actions; screen-reader users can identify its purpose without relying on the visual HELP/SOS text.
@@ -25,7 +26,7 @@ Offline-first Android personal-safety application.
 - Emergency Medical ID supports a local profile for blood group, allergies, conditions, medications, and emergency notes, with an on-screen summary. Medical ID, contacts, emergency history, Safe Journey state, and retry queue data now use AndroidX EncryptedSharedPreferences with an Android Keystore-backed master key.
 
 ## Not yet implemented
-Automatic guardian messaging and background safety monitoring, continuous location tracking, voice owner verification, all 22 UI translations, offline speech recognition, AI companion conversations, fall/vehicle detection, maps, and release QA. These are planned, not working features.
+Background safety monitoring, continuous location tracking, voice owner verification, all 22 UI translations, offline speech recognition, AI companion conversations, fall/vehicle detection, maps, and release QA. Optional guardian invitations and best-effort generic push alerts are implemented in the Firebase feature branch, but require project-owner deployment and physical-device verification before use. See [Firebase setup and verification](docs/FIREBASE_SETUP.md).
 
 ## Build
 Open this repository in Android Studio. Use JDK 17 and Android SDK 35. Sync Gradle and build the app debug variant. Install on a test phone and use consenting test numbers only. SMS/call behavior requires a telephony-capable device/SIM and permissions. Distribution through Google Play may have additional SMS permission restrictions.
@@ -49,6 +50,10 @@ Medical ID fields are stored in the app encrypted preferences backed by Android 
 ## Local data encryption
 The app now uses AndroidX EncryptedSharedPreferences backed by an Android Keystore master key for emergency contacts, event history, retry state, Medical ID, and Safe Journey state. Existing values in the legacy `safety_local` preferences file are copied into the encrypted preferences and cleared only after the encrypted write commits. Older separate Medical ID/Safe Journey preference files are dedicated legacy stores and are included in the explicit delete-all-local-safety-data cleanup; their values are not migrated. If Keystore-backed encryption cannot initialize, the app does not intentionally fall back to plaintext storage; this failure mode still needs device testing and recovery UX.
 
+## Physical-device QA
+
+A manual checklist covers SOS permission denial and recovery, foreground countdown cancellation, SMS/call/location behavior, evidence-vault privacy, local-data deletion, and TalkBack/device variation. Run and record these cases on physical test devices before release: [Physical-device QA checklist](docs/PHYSICAL_DEVICE_QA_CHECKLIST.md). The checklist is a test plan; it does not imply the cases have passed.
+
 ## Automated Android build
 GitHub Actions workflow `.github/workflows/android-build.yml` runs unit tests, Android lint and debug APK assembly on pushes and pull requests, then stores the debug APK as a workflow artifact when all steps succeed.
 
@@ -64,4 +69,4 @@ The Profile screen lets users retain the latest 10, 25, 50, or 100 SOS history e
 
 ## Local data deletion controls
 
-The Profile screen provides an explicit delete-all-local-safety-data action. After confirmation, it removes encrypted emergency contacts, emergency history, Medical ID, and Safe Journey state, clears the dedicated legacy `medical_id_local` and `safe_journey` preference stores, then attempts to cancel the scheduled Safe Journey notification. If a legacy store cannot be cleared, the action reports incomplete deletion. This action does not send an alert. SMS retry work already queued will find no matching event record and should exit without resending. Verify deletion and cancellation on a physical device before release.
+The Profile screen provides an explicit delete-all-local-safety-data action. After confirmation, it removes encrypted emergency contacts, emergency history, Medical ID, Safe Journey state, and retained live-location points; deletes encrypted evidence files and interrupted temporary evidence recordings; removes the evidence Keystore key after evidence files are deleted; clears the dedicated legacy `medical_id_local` and `safe_journey` preference stores; then attempts to stop the location session and cancel scheduled Safe Journey notifications. If any required store or evidence file cannot be cleared, the action reports incomplete deletion. This action does not send an alert. SMS retry work already queued will find no matching event record and should exit without resending. Verify deletion, service shutdown and cancellation on a physical device before release.

@@ -17,8 +17,6 @@ import android.os.Bundle
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import org.json.JSONArray
-import org.json.JSONObject
 
 /**
  * User-started foreground location session. Location points stay on-device in
@@ -30,7 +28,6 @@ class LocationSharingService : Service(), LocationListener {
         const val ACTION_STOP = "com.shesafe.app.location.STOP"
         private const val CHANNEL_ID = "live_location_session"
         private const val NOTIFICATION_ID = 4410
-        private const val RETENTION_POINTS = 500
 
         fun start(context: Context) {
             val intent = Intent(context, LocationSharingService::class.java).setAction(ACTION_START)
@@ -65,16 +62,32 @@ class LocationSharingService : Service(), LocationListener {
             return START_NOT_STICKY
         }
         startForeground(NOTIFICATION_ID, buildNotification())
-        active = true
         runCatching {
-            val manager = locationManager ?: return@runCatching
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-                if (manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                    manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 30_000L, 25f, this)
-                }
-            } else if (manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                manager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 30_000L, 25f, this)
+            val manager = locationManager ?: error("Location service is unavailable")
+            val hasFine = ContextCompat.checkSelfPermission(
+                this, Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+            val hasCoarse = ContextCompat.checkSelfPermission(
+                this, Manifest.permission.ACCESS_COARSE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+
+            val provider = when (
+                LocationProviderPolicy.select(
+                    hasFinePermission = hasFine,
+                    gpsEnabled = manager.isProviderEnabled(LocationManager.GPS_PROVIDER),
+                    hasCoarsePermission = hasCoarse,
+                    networkEnabled = manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+                )
+            ) {
+                LocationProviderPolicy.Provider.GPS -> LocationManager.GPS_PROVIDER
+                LocationProviderPolicy.Provider.NETWORK -> LocationManager.NETWORK_PROVIDER
+                null -> error("No permitted location provider is currently available")
             }
+            manager.requestLocationUpdates(provider, 30_000L, 25f, this)
+            check(LocationSessionStorage.activate(this)) {
+                "Could not persist location session state"
+            }
+            active = true
         }.onFailure {
             stopSession()
         }
@@ -88,32 +101,36 @@ class LocationSharingService : Service(), LocationListener {
     override fun onLocationChanged(location: Location) {
         if (!active || !location.latitude.isFinite() || !location.longitude.isFinite()) return
         if (location.latitude !in -90.0..90.0 || location.longitude !in -180.0..180.0) return
-        val prefs = runCatching { SecureStorage.preferences(this) }.getOrNull() ?: return
-        val points = try { JSONArray(prefs.getString("location_session_points", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-        points.put(
-            JSONObject()
-                .put("latitude", location.latitude)
-                .put("longitude", location.longitude)
-                .put("capturedAt", location.time)
-                .put("accuracyMeters", if (location.hasAccuracy()) location.accuracy.toDouble() else JSONObject.NULL)
-        )
-        val retention = prefs.getInt("location_session_retention", RETENTION_POINTS).coerceIn(10, RETENTION_POINTS)
-        while (points.length() > retention) points.remove(0)
-        prefs.edit()
-            .putString("location_session_points", points.toString())
-            .putBoolean("location_session_active", true)
-            .putLong("location_session_last_fix", location.time)
-            .commit()
+        runCatching { LocationSessionStorage.appendIfActive(this, location) }
+            .onFailure { stopSession() }
     }
 
     override fun onProviderEnabled(provider: String) = Unit
 
     override fun onProviderDisabled(provider: String) {
-        if (provider == LocationManager.GPS_PROVIDER &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-            runCatching {
-                locationManager?.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 30_000L, 25f, this)
+        if (!active) return
+        runCatching {
+            val manager = locationManager ?: error("Location service is unavailable")
+            val hasFine = ContextCompat.checkSelfPermission(
+                this, Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+            val hasCoarse = ContextCompat.checkSelfPermission(
+                this, Manifest.permission.ACCESS_COARSE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+            val nextProvider = LocationProviderPolicy.select(
+                hasFinePermission = hasFine,
+                gpsEnabled = manager.isProviderEnabled(LocationManager.GPS_PROVIDER),
+                hasCoarsePermission = hasCoarse,
+                networkEnabled = manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+            ) ?: error("No permitted location provider is currently available")
+            manager.removeUpdates(this)
+            val providerName = when (nextProvider) {
+                LocationProviderPolicy.Provider.GPS -> LocationManager.GPS_PROVIDER
+                LocationProviderPolicy.Provider.NETWORK -> LocationManager.NETWORK_PROVIDER
             }
+            manager.requestLocationUpdates(providerName, 30_000L, 25f, this)
+        }.onFailure {
+            stopSession()
         }
     }
 
@@ -123,9 +140,7 @@ class LocationSharingService : Service(), LocationListener {
     private fun stopSession() {
         active = false
         runCatching { locationManager?.removeUpdates(this) }
-        runCatching {
-            SecureStorage.preferences(this).edit().putBoolean("location_session_active", false).commit()
-        }
+        runCatching { LocationSessionStorage.deactivate(this) }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -159,6 +174,13 @@ class LocationSharingService : Service(), LocationListener {
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .addAction(android.R.drawable.ic_media_pause, "Stop", stopIntent)
             .build()
+    }
+
+    override fun onDestroy() {
+        active = false
+        runCatching { locationManager?.removeUpdates(this) }
+        runCatching { LocationSessionStorage.deactivate(this) }
+        super.onDestroy()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
