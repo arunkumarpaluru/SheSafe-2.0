@@ -18,6 +18,13 @@ The callable requires a verified Firebase account and App Check. The API key rem
 
 The map asks for location permission only when requested. Route planning opens Google Maps through its directions URL. SOS and local Safe Journey reminders work without a Maps key or network.
 
+## Offline voice SOS
+1. Build and install the Android app on Android 12 (API 31) or later.
+2. On the device, install an offline speech-recognition service and download its offline language pack for the selected language (English India, Hindi India or Telugu India where supported by that device/service).
+3. Open Safety Companion, grant microphone permission, select the recognition language and tap **Listen for SOS command**. Say a supported emergency phrase, then explicitly confirm the SOS dialog.
+
+SheSafe uses Android's on-device `SpeechRecognizer` API and requests offline recognition; it does not send microphone audio to Firebase and does not silently fall back to a cloud recognizer. Availability and language-pack coverage vary by device. Recognition is foreground-only and tap-to-listen, not an always-on wake word. If offline recognition is unavailable, use the manual SOS control or configured hardware triggers. Voice recognition only starts the existing local SOS workflow; cellular service is still needed for carrier SMS/calls to reach contacts.
+
 ## Wear OS SOS
 Build and install both `:app` and `:wear` using the same signing identity on a compatible phone/watch pair. The watch requires confirmation, then sends a Data Layer message to the paired phone. The phone starts its existing SOS workflow, including contacts, permissions and countdown. A connected phone is required; the watch does not independently contact emergency services.
 
