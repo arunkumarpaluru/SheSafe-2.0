@@ -19,8 +19,9 @@ object LocationSessionStorage {
             !LocationSnapshotPolicy.isShareable(location.time, System.currentTimeMillis())) return false
         val prefs = SecureStorage.preferences(context)
         if (!prefs.getBoolean("location_session_active", false)) return false
+        // Preserve existing history on corruption; never replace unreadable data with a new empty array.
         val points = try { JSONArray(prefs.getString("location_session_points", "[]") ?: "[]") }
-        catch (_: Exception) { JSONArray() }
+        catch (_: Exception) { return false }
         points.put(
             JSONObject()
                 .put("latitude", location.latitude)
