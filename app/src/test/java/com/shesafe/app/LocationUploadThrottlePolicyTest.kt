@@ -6,34 +6,38 @@ import org.junit.Test
 
 class LocationUploadThrottlePolicyTest {
     @Test fun firstActiveSessionUpdateIsAllowed() {
-        assertTrue(LocationUploadThrottlePolicy.shouldUpload(true, "session", false, 1_000L, null))
+        assertTrue(LocationUploadThrottlePolicy.shouldUpload(true, "550e8400-e29b-41d4-a716-446655440000", false, 1_000L, null))
     }
 
     @Test fun zeroElapsedTimeIsNotMistakenForMissingPreviousUpload() {
-        assertFalse(LocationUploadThrottlePolicy.shouldUpload(true, "session", false, 0L, 0L))
+        assertFalse(LocationUploadThrottlePolicy.shouldUpload(true, "550e8400-e29b-41d4-a716-446655440000", false, 0L, 0L))
     }
 
     @Test fun throttlesUpdatesInsideThirtySecondWindow() {
-        assertFalse(LocationUploadThrottlePolicy.shouldUpload(true, "session", false, 29_999L, 1L))
-        assertTrue(LocationUploadThrottlePolicy.shouldUpload(true, "session", false, 30_001L, 1L))
+        assertFalse(LocationUploadThrottlePolicy.shouldUpload(true, "550e8400-e29b-41d4-a716-446655440000", false, 29_999L, 1L))
+        assertTrue(LocationUploadThrottlePolicy.shouldUpload(true, "550e8400-e29b-41d4-a716-446655440000", false, 30_001L, 1L))
     }
 
     @Test fun inactiveOrMissingSessionNeverUploads() {
-        assertFalse(LocationUploadThrottlePolicy.shouldUpload(false, "session", false, 60_000L, 0L))
+        assertFalse(LocationUploadThrottlePolicy.shouldUpload(false, "550e8400-e29b-41d4-a716-446655440000", false, 60_000L, 0L))
         assertFalse(LocationUploadThrottlePolicy.shouldUpload(true, null, false, 60_000L, 0L))
         assertFalse(LocationUploadThrottlePolicy.shouldUpload(true, " ", false, 60_000L, 0L))
     }
 
     @Test fun inFlightUploadPreventsConcurrentRequest() {
-        assertFalse(LocationUploadThrottlePolicy.shouldUpload(true, "session", true, 60_000L, 0L))
+        assertFalse(LocationUploadThrottlePolicy.shouldUpload(true, "550e8400-e29b-41d4-a716-446655440000", true, 60_000L, 0L))
     }
 
     @Test fun elapsedClockResetAllowsFreshUploadAfterServiceRestartOrReboot() {
-        assertTrue(LocationUploadThrottlePolicy.shouldUpload(true, "session", false, 500L, 50_000L))
+        assertTrue(LocationUploadThrottlePolicy.shouldUpload(true, "550e8400-e29b-41d4-a716-446655440000", false, 500L, 50_000L))
+    }
+
+    @Test fun malformedSessionIdNeverUploads() {
+        assertFalse(LocationUploadThrottlePolicy.shouldUpload(true, "bad-id", false, 60_000L, null))
     }
 
     @Test fun invalidElapsedTimesAreRejected() {
-        assertFalse(LocationUploadThrottlePolicy.shouldUpload(true, "session", false, -1L, 0L))
-        assertFalse(LocationUploadThrottlePolicy.shouldUpload(true, "session", false, 10L, -1L))
+        assertFalse(LocationUploadThrottlePolicy.shouldUpload(true, "550e8400-e29b-41d4-a716-446655440000", false, -1L, 0L))
+        assertFalse(LocationUploadThrottlePolicy.shouldUpload(true, "550e8400-e29b-41d4-a716-446655440000", false, 10L, -1L))
     }
 }
