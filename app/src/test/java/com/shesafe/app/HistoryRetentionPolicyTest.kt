@@ -40,4 +40,8 @@ class HistoryRetentionPolicyTest {
         assertEquals(HistoryRetentionPolicy.DEFAULT_LIMIT, HistoryRetentionPolicy.normalize(75))
     }
 
+    @Test fun oversizedHistoryRetentionUsesDefaultLimit() {
+        assertEquals(HistoryRetentionPolicy.DEFAULT_LIMIT, HistoryRetentionPolicy.normalize(Int.MAX_VALUE))
+    }
+
 }
