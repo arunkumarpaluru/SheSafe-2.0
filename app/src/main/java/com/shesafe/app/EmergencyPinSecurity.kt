@@ -33,7 +33,11 @@ object EmergencyPinSecurity {
     fun verify(pin: CharArray, verifier: PinVerifier): Boolean {
         if (!validate(pin) || verifier.salt.size < 16 || verifier.hash.size != HASH_BITS / 8) return false
         val candidate = derive(pin, verifier.salt)
-        return MessageDigest.isEqual(candidate, verifier.hash)
+        return try {
+            MessageDigest.isEqual(candidate, verifier.hash)
+        } finally {
+            candidate.fill(0)
+        }
     }
 
     fun randomSalt(): ByteArray = ByteArray(16).also(SecureRandom()::nextBytes)
