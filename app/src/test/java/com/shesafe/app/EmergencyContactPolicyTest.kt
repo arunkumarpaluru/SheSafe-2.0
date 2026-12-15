@@ -91,6 +91,16 @@ class EmergencyContactPolicyTest {
         assertEquals("Valid", safe.single().name)
     }
 
+    @Test fun legacyNormalizationBoundsCandidateCount() {
+        val invalid = (1..100).map { index ->
+            EmergencyContact("bad-$index", "Invalid", "9876543210", false)
+        }
+        val validAfterLimit = EmergencyContact(
+            "550e8400-e29b-41d4-a716-446655440007", "Beyond limit", "9876543211", true
+        )
+        assertTrue(EmergencyContactPolicy.normalizeStoredContacts(invalid + validAfterLimit).isEmpty())
+    }
+
     @Test fun duplicateStoredIdsAreSkipped() {
         val sameId = "550e8400-e29b-41d4-a716-446655440006"
         val safe = EmergencyContactPolicy.normalizeStoredContacts(
