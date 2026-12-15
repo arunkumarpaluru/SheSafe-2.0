@@ -1,0 +1,41 @@
+package com.shesafe.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class GuardianRevocationQueuePolicyTest {
+    private fun id(number: Int) =
+        "550e8400-e29b-41d4-a716-" + number.toString().padStart(12, '0')
+
+    @Test fun normalizesQueueByRemovingInvalidAndDuplicateIdentifiers() {
+        assertEquals(
+            listOf(id(1), id(2)),
+            GuardianRevocationQueuePolicy.normalize(listOf(id(1), "invalid", id(1), id(2)))
+        )
+    }
+
+    @Test fun addIsIdempotentForAlreadyQueuedSession() {
+        assertEquals(
+            listOf(id(1)),
+            GuardianRevocationQueuePolicy.add(listOf(id(1)), id(1))
+        )
+    }
+
+    @Test fun addRejectsInvalidSessionIdentifiers() {
+        assertNull(GuardianRevocationQueuePolicy.add(emptyList(), "not-a-session"))
+    }
+
+    @Test fun queueIsBoundedToOneHundredSessions() {
+        val full = (1..100).map(::id)
+        assertEquals(100, GuardianRevocationQueuePolicy.normalize(full).size)
+        assertNull(GuardianRevocationQueuePolicy.add(full, id(101)))
+    }
+
+    @Test fun removeOnlyRemovesTheRequestedSession() {
+        assertEquals(
+            listOf(id(1), id(3)),
+            GuardianRevocationQueuePolicy.remove(listOf(id(1), id(2), id(3)), id(2))
+        )
+    }
+}
