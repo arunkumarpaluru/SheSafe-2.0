@@ -170,4 +170,8 @@ class EmergencyPermissionPolicyTest {
         assertEquals(true, EmergencyPermissionPolicy.shouldOfferAppSettingsRecovery(false, true, false))
     }
 
+    @Test fun partialGrantDoesNotReportThePermissionThatWasGranted() {
+        assertEquals(listOf("CALL_PHONE"), EmergencyPermissionPolicy.deniedCriticalPermissions(listOf("SEND_SMS", "CALL_PHONE"), true, false, "SEND_SMS", "CALL_PHONE"))
+    }
+
 }
