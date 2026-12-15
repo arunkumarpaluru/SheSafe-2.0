@@ -99,4 +99,8 @@ class CachedLocationPolicyTest {
         assertEquals(0L, CachedLocationPolicy.ageMinutes(0L, Long.MAX_VALUE))
         assertEquals(0L, CachedLocationPolicy.ageMinutes(1L, -1L))
     }
+    @Test fun acceptsExactFutureClockSkewBoundary() {
+        assertEquals("Last known device location", assess(timestamp = 1_030_000L, now = 1_000_000L))
+    }
+
 }
