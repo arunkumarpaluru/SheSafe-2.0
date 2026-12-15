@@ -642,8 +642,10 @@ class SmsStatusReceiver : BroadcastReceiver() {
         if (!SmsRetryPolicy.isValidCallback(partIndex, partCount, callbackAttempt)) return
         val partKey = if (isDelivery) "deliveryParts" else "sentParts"
         val success = resultCode == android.app.Activity.RESULT_OK
-        val prefs = SecureStorage.preferences(context)
-        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        val prefs = runCatching { SecureStorage.preferences(context) }.getOrNull() ?: return
+        // A malformed history must never be replaced with an empty array by a
+        // late carrier callback; preserve the stored bytes and stop this update.
+        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { return }
         var shouldRetry = false
         var retryNumber = callbackAttempt
         for (i in 0 until history.length()) {
@@ -703,8 +705,9 @@ class SmsStatusReceiver : BroadcastReceiver() {
 }
 
 private fun updateSmsRecipient(context: Context, eventId: String, phone: String, field: String, value: String) {
-    val prefs = SecureStorage.preferences(context)
-    val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+    val prefs = runCatching { SecureStorage.preferences(context) }.getOrNull() ?: return
+    // Keep carrier-status fallback writes from erasing unreadable event history.
+    val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { return }
     for (i in 0 until history.length()) {
         val event = history.optJSONObject(i) ?: continue
         if (event.optString("eventId") != eventId) continue
