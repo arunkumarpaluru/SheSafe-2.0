@@ -5,6 +5,21 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SmsRetryPolicyTest {
+    @Test fun retryEventIdMustBeCanonicalUuid() {
+        assertEquals(true, SmsRetryPolicy.isValidEventId("123e4567-e89b-12d3-a456-426614174000"))
+        assertEquals(false, SmsRetryPolicy.isValidEventId(null))
+        assertEquals(false, SmsRetryPolicy.isValidEventId(""))
+        assertEquals(false, SmsRetryPolicy.isValidEventId("not-a-uuid"))
+        assertEquals(false, SmsRetryPolicy.isValidEventId("123E4567-E89B-12D3-A456-426614174000"))
+    }
+
+    @Test fun retryInputRequiresValidEventAndNonblankPhone() {
+        assertEquals(true, SmsRetryPolicy.isValidRetryInput("123e4567-e89b-12d3-a456-426614174000", "+1 (555) 123-4567"))
+        assertEquals(false, SmsRetryPolicy.isValidRetryInput("bad-id", "+15551234567"))
+        assertEquals(false, SmsRetryPolicy.isValidRetryInput("123e4567-e89b-12d3-a456-426614174000", ""))
+        assertEquals(false, SmsRetryPolicy.isValidRetryInput("123e4567-e89b-12d3-a456-426614174000", "555;DROP"))
+    }
+
     @Test fun callbackWaitExpiresAtConfiguredAttemptLimit() {
         assertEquals(false, SmsRetryPolicy.callbackWaitExpired(2, 3))
         assertEquals(true, SmsRetryPolicy.callbackWaitExpired(3, 3))
