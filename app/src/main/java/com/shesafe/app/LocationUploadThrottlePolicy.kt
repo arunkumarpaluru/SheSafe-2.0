@@ -9,11 +9,11 @@ internal object LocationUploadThrottlePolicy {
         sessionId: String?,
         uploadInFlight: Boolean,
         nowElapsedMillis: Long,
-        lastUploadElapsedMillis: Long
+        lastUploadElapsedMillis: Long?
     ): Boolean {
-        if (!sessionActive || sessionId.isNullOrBlank() || uploadInFlight ||
-            nowElapsedMillis < 0L || lastUploadElapsedMillis < 0L) return false
-        if (lastUploadElapsedMillis == 0L || nowElapsedMillis < lastUploadElapsedMillis) return true
+        if (!sessionActive || sessionId.isNullOrBlank() || uploadInFlight || nowElapsedMillis < 0L) return false
+        if (lastUploadElapsedMillis == null) return true
+        if (lastUploadElapsedMillis < 0L || nowElapsedMillis < lastUploadElapsedMillis) return false
         return nowElapsedMillis - lastUploadElapsedMillis >= MIN_INTERVAL_MS
     }
 }
