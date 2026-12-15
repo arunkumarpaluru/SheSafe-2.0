@@ -68,4 +68,8 @@ class SmartSosEscalationPolicyTest {
         assertFalse(SmartSosEscalation.shouldContinueWorker(true, true, false, listOf("primary", "backup"), ""))
     }
 
+    @Test fun selectedBackupPhoneHasNoSurroundingWhitespace() {
+        assertEquals("backup", SmartSosEscalation.nextRecipient(listOf("primary", "  backup  ")))
+    }
+
 }
