@@ -2,7 +2,12 @@ package com.shesafe.app
 
 import android.app.NotificationManager
 import android.content.Context
+import androidx.work.BackoffPolicy
+import androidx.work.Data
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import java.util.concurrent.TimeUnit
 
 /**
  * Explicit local-data deletion controls. Encrypted and dedicated legacy stores are
@@ -15,6 +20,25 @@ object PrivacyControls {
     fun clearAllPersonalData(context: Context): Boolean {
         val appContext = context.applicationContext
         val prefs = try { SecureStorage.preferences(appContext) } catch (_: Exception) { return false }
+        // A locally forgotten share must also be revoked remotely. Persist the
+        // revocation worker before clearing the only local session identifier;
+        // otherwise an offline device could leave a live share link accessible.
+        val remoteSessionId = prefs.getString("remote_location_session_id", null)
+        if (!remoteSessionId.isNullOrBlank()) {
+            val queued = runCatching {
+                val request = OneTimeWorkRequestBuilder<GuardianShareRevocationWorker>()
+                    .setInputData(Data.Builder().putString(GuardianShareRevocationWorker.KEY_SESSION_ID, remoteSessionId).build())
+                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                    .build()
+                WorkManager.getInstance(appContext).enqueueUniqueWork(
+                    GuardianShareRevocationWorker.workName(remoteSessionId),
+                    ExistingWorkPolicy.KEEP,
+                    request
+                )
+            }.isSuccess
+            if (!queued) return false
+        }
+
         val encryptedDeleted = try {
             prefs.edit()
                 .remove("contacts")
@@ -40,6 +64,10 @@ object PrivacyControls {
                 .remove("location_session_retention")
                 .remove("offline_emergency_resources")
                 .remove("offline_emergency_number")
+                .remove("remote_location_session_id")
+                .remove("remote_location_share_url")
+                .remove("remote_location_purpose")
+                .putBoolean("remote_location_sharing_active", false)
                 .commit()
         } catch (_: Exception) { false }
         if (!encryptedDeleted) return false
