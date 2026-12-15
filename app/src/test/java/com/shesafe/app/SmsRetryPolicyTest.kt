@@ -114,6 +114,18 @@ class SmsRetryPolicyTest {
         assertEquals(true, SmsRetryPolicy.isValidCallback(0, 1, 0))
     }
 
+    @Test fun callbackWaitExpiresOnlyAtOrBeyondTheConfiguredLimit() {
+        assertEquals(false, SmsRetryPolicy.callbackWaitExpired(0, 3))
+        assertEquals(false, SmsRetryPolicy.callbackWaitExpired(2, 3))
+        assertEquals(true, SmsRetryPolicy.callbackWaitExpired(3, 3))
+        assertEquals(true, SmsRetryPolicy.callbackWaitExpired(4, 3))
+    }
+
+    @Test fun callbackWaitLimitMustBePositive() {
+        assertEquals(true, SmsRetryPolicy.callbackWaitExpired(0, 0))
+        assertEquals(true, SmsRetryPolicy.callbackWaitExpired(0, -1))
+    }
+
     @Test fun callbackUpdatesAreIdempotentWithinAnAttempt() {
         assertEquals(true, SmsRetryPolicy.shouldApplyCallback("Pending", -1, 0))
         assertEquals(false, SmsRetryPolicy.shouldApplyCallback("OK", 0, 0))
