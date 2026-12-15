@@ -81,6 +81,16 @@ class EvidenceVaultInstrumentedTest {
     }
 
     @Test
+    fun photoLoaderRejectsEncryptedAudioItems() {
+        EvidenceVault.clearAll(context)
+        assertTrue(EvidenceVault.saveAudio(context, byteArrayOf(7, 6, 5, 4)))
+        val audio = EvidenceVault.list(context).first { it.file.name.startsWith("evidence_audio_") }
+
+        assertTrue(EvidenceVault.loadPhoto(context, audio.file) == null)
+        assertTrue(EvidenceVault.clearAll(context))
+    }
+
+    @Test
     fun audioLoaderRejectsFilesOutsideTheEvidenceVault() {
         val outside = File(context.cacheDir, "evidence_audio_outside.enc")
         outside.writeBytes(byteArrayOf(12, 1, 2, 3))
