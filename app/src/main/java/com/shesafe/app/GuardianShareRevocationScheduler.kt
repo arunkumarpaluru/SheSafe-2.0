@@ -20,7 +20,7 @@ internal object GuardianShareRevocationScheduler {
         if (!isValidSessionId(sessionId)) return false
         val appContext = context.applicationContext
         val prefs = try { SecureStorage.preferences(appContext) } catch (_: Exception) { return false }
-        val pending = readPending(prefs.getString(PENDING_KEY, "[]"))
+        val pending = readPending(prefs.getString(PENDING_KEY, "[]")) ?: return false
         if (sessionId !in pending) {
             val updated = GuardianRevocationQueuePolicy.add(pending, sessionId) ?: return false
             if (!prefs.edit().putString(PENDING_KEY, JSONArray(updated).toString()).commit()) return false
@@ -43,7 +43,8 @@ internal object GuardianShareRevocationScheduler {
     @Synchronized
     fun restorePending(context: Context) {
         val prefs = runCatching { SecureStorage.preferences(context.applicationContext) }.getOrNull() ?: return
-        readPending(prefs.getString(PENDING_KEY, "[]")).forEach { sessionId ->
+        val pending = readPending(prefs.getString(PENDING_KEY, "[]")) ?: return
+        pending.forEach { sessionId ->
             enqueue(context, sessionId)
         }
     }
@@ -53,16 +54,18 @@ internal object GuardianShareRevocationScheduler {
     fun markCompleted(context: Context, sessionId: String): Boolean {
         if (!isValidSessionId(sessionId)) return false
         val prefs = try { SecureStorage.preferences(context.applicationContext) } catch (_: Exception) { return false }
-        val remaining = GuardianRevocationQueuePolicy.remove(readPending(prefs.getString(PENDING_KEY, "[]")), sessionId)
+        val pending = readPending(prefs.getString(PENDING_KEY, "[]")) ?: return false
+        val remaining = GuardianRevocationQueuePolicy.remove(pending, sessionId)
         return prefs.edit().putString(PENDING_KEY, JSONArray(remaining).toString()).commit()
     }
 
-    private fun readPending(raw: String?): List<String> {
+    private fun readPending(raw: String?): List<String>? {
+        if (raw == null) return emptyList()
         return try {
-            val array = JSONArray(raw ?: "[]")
+            val array = JSONArray(raw)
             GuardianRevocationQueuePolicy.normalize(
                 (0 until array.length()).map { index -> array.optString(index) }
             )
-        } catch (_: Exception) { emptyList() }
+        } catch (_: Exception) { null }
     }
 }
