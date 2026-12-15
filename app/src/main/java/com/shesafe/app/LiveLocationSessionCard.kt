@@ -154,11 +154,13 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                 onValueChange = { retention = it.toInt().coerceIn(10, 500) },
                 valueRange = 10f..500f,
                 onValueChangeFinished = {
-                    prefs.edit().putInt("location_session_retention", retention).commit()
-                    val points = runCatching { org.json.JSONArray(prefs.getString("location_session_points", "[]")) }.getOrDefault(org.json.JSONArray())
-                    while (points.length() > retention) points.remove(0)
-                    prefs.edit().putString("location_session_points", points.toString()).commit()
-                    refresh()
+                    if (LocationSessionStorage.updateRetention(context, retention)) {
+                        refresh()
+                        status = "Location history retention updated."
+                    } else {
+                        retention = prefs.getInt("location_session_retention", 500).coerceIn(10, 500)
+                        status = "Could not update retention because saved location history could not be read. Existing history was preserved."
+                    }
                 }
             )
             Text("Keep the most recent $retention location points.", style = MaterialTheme.typography.bodySmall)
