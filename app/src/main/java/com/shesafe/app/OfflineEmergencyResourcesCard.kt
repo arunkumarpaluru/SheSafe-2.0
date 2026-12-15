@@ -30,7 +30,7 @@ private data class CachedEmergencyResource(
     val phone: String,
     val latitude: Double?,
     val longitude: Double?,
-    val verifiedAt: Long
+    val savedAt: Long
 )
 
 @Composable
@@ -58,7 +58,7 @@ fun OfflineEmergencyResourcesCard() {
                     .put("phone", item.phone)
                     .put("latitude", item.latitude ?: JSONObject.NULL)
                     .put("longitude", item.longitude ?: JSONObject.NULL)
-                    .put("verifiedAt", item.verifiedAt)
+                    .put("savedAt", item.savedAt)
             )
         }
         if (prefs.edit().putString("offline_emergency_resources", array.toString()).commit()) {
@@ -114,7 +114,7 @@ fun OfflineEmergencyResourcesCard() {
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(item.name + " • " + item.category, style = MaterialTheme.typography.titleSmall)
                     Text(item.address, style = MaterialTheme.typography.bodySmall)
-                    Text("Details last verified by you: " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.verifiedAt)), style = MaterialTheme.typography.labelSmall)
+                    Text("Saved locally: " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.savedAt)), style = MaterialTheme.typography.labelSmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (item.phone.isNotBlank()) OutlinedButton(onClick = {
                             runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(item.phone)))) }
@@ -150,12 +150,12 @@ private fun loadCachedResources(raw: String?): List<CachedEmergencyResource> {
             val category = OfflineEmergencyResourcePolicy.sanitizeText(item.optString("category"), 40)
             val address = OfflineEmergencyResourcePolicy.sanitizeText(item.optString("address"), 200)
             val phone = OfflineEmergencyResourcePolicy.sanitizeText(item.optString("phone"), 24)
-            val verifiedAt = item.optLong("verifiedAt", 0L)
+            val savedAt = item.optLong("savedAt", item.optLong("verifiedAt", 0L))
             if (id.isBlank() || name.isBlank() || category.isBlank() || address.isBlank()) return@mapNotNull null
             if (phone.isNotBlank() && !OfflineEmergencyResourcePolicy.isValidPhone(phone)) return@mapNotNull null
             if (!OfflineEmergencyResourcePolicy.hasValidCoordinates(lat, lon)) return@mapNotNull null
-            if (!OfflineEmergencyResourcePolicy.isValidVerificationTime(verifiedAt)) return@mapNotNull null
-            CachedEmergencyResource(id, name, category, address, phone, lat, lon, verifiedAt)
+            if (!OfflineEmergencyResourcePolicy.isValidRecordTimestamp(savedAt)) return@mapNotNull null
+            CachedEmergencyResource(id, name, category, address, phone, lat, lon, savedAt)
         }.take(OfflineEmergencyResourcePolicy.MAX_ENTRIES)
     } catch (_: Exception) { emptyList() }
 }
