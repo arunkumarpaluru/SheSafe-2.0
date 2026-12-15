@@ -57,10 +57,18 @@ object EmergencyPinLockoutPolicy {
     data class State(val failures: Int, val lockedUntilMillis: Long)
 
     /** Normalize corrupt persisted values without weakening a valid future lockout. */
-    fun normalize(state: State): State = State(
-        failures = state.failures.coerceAtLeast(0),
-        lockedUntilMillis = state.lockedUntilMillis.coerceAtLeast(0L)
-    )
+    fun normalize(state: State): State {
+        val failures = state.failures.coerceAtLeast(0)
+        val deadline = state.lockedUntilMillis.coerceAtLeast(0L)
+        // A threshold-level failure count with a missing deadline is inconsistent.
+        // Fail closed rather than interpreting a damaged record as an expired lockout.
+        val safeDeadline = if (failures >= FAILURE_THRESHOLD && deadline == 0L) {
+            Long.MAX_VALUE
+        } else {
+            deadline
+        }
+        return State(failures, safeDeadline)
+    }
 
     fun recordFailure(state: State, nowMillis: Long): State {
         val failures = (state.failures.toLong() + 1L).coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()

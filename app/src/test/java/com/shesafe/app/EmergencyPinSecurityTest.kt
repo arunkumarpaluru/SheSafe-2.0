@@ -75,6 +75,23 @@ class EmergencyPinSecurityTest {
         assertEquals(valid, EmergencyPinLockoutPolicy.normalize(valid))
     }
 
+    @Test fun thresholdFailureCountWithoutDeadlineFailsClosed() {
+        assertEquals(
+            EmergencyPinLockoutPolicy.State(
+                EmergencyPinLockoutPolicy.FAILURE_THRESHOLD,
+                Long.MAX_VALUE
+            ),
+            EmergencyPinLockoutPolicy.normalize(
+                EmergencyPinLockoutPolicy.State(EmergencyPinLockoutPolicy.FAILURE_THRESHOLD, 0L)
+            )
+        )
+    }
+
+    @Test fun expiredNonzeroDeadlineRemainsExpiredAfterNormalization() {
+        val expired = EmergencyPinLockoutPolicy.State(6, 1_000L)
+        assertEquals(expired, EmergencyPinLockoutPolicy.normalize(expired))
+    }
+
     @Test fun lockoutExpiresAndSuccessfulEntryResetsFailures() {
         val state = EmergencyPinLockoutPolicy.State(7, 90_000L)
         assertEquals(10_000L, EmergencyPinLockoutPolicy.remainingLockoutMillis(state, 80_000L))
