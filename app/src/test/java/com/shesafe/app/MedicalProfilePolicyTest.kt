@@ -1,0 +1,34 @@
+package com.shesafe.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class MedicalProfilePolicyTest {
+    @Test fun trimsAllMedicalProfileFields() {
+        val result = MedicalProfilePolicy.sanitize(
+            MedicalProfile(" A+ ", " pollen ", " asthma ", " inhaler ", " call guardian ")
+        )
+        assertEquals("A+", result.bloodGroup)
+        assertEquals("pollen", result.allergies)
+        assertEquals("asthma", result.conditions)
+        assertEquals("inhaler", result.medications)
+        assertEquals("call guardian", result.emergencyNote)
+    }
+
+    @Test fun boundsEachMedicalProfileFieldIndependently() {
+        val result = MedicalProfilePolicy.sanitize(
+            MedicalProfile(
+                "A".repeat(30),
+                "B".repeat(501),
+                "C".repeat(501),
+                "D".repeat(501),
+                "E".repeat(501)
+            )
+        )
+        assertEquals(24, result.bloodGroup.length)
+        assertEquals(500, result.allergies.length)
+        assertEquals(500, result.conditions.length)
+        assertEquals(500, result.medications.length)
+        assertEquals(500, result.emergencyNote.length)
+    }
+}
