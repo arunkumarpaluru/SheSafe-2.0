@@ -61,8 +61,16 @@ object SmartSosEscalation {
             .setInitialDelay(5, TimeUnit.MINUTES)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.NOT_REQUIRED).build())
             .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(WORK_PREFIX + eventId, ExistingWorkPolicy.KEEP, request)
-        return true
+        // WorkManager is an optional follow-up. Initialization or enqueue
+        // failures must never propagate into the primary SOS dispatch path.
+        return runCatching {
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                WORK_PREFIX + eventId,
+                ExistingWorkPolicy.KEEP,
+                request
+            )
+            true
+        }.getOrDefault(false)
     }
 
     internal fun shouldOfferEscalation(
