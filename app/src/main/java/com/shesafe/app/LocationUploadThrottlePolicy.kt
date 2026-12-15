@@ -11,8 +11,8 @@ internal object LocationUploadThrottlePolicy {
         nowElapsedMillis: Long,
         lastUploadElapsedMillis: Long?
     ): Boolean {
-        if (!sessionActive || sessionId.isNullOrBlank() ||
-            !GuardianRevocationQueuePolicy.isValidSessionId(sessionId) || uploadInFlight || nowElapsedMillis < 0L) return false
+        val validSessionId = sessionId?.let { GuardianRevocationQueuePolicy.isValidSessionId(it) } == true
+        if (!sessionActive || !validSessionId || uploadInFlight || nowElapsedMillis < 0L) return false
         if (lastUploadElapsedMillis == null) return true
         if (lastUploadElapsedMillis < 0L) return false
         if (nowElapsedMillis < lastUploadElapsedMillis) return true
