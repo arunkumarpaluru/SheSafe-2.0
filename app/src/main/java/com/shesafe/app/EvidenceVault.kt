@@ -186,6 +186,11 @@ object EvidenceVault {
         } else if (folder.exists()) {
             deleted = false
         }
+        // Also remove abandoned plaintext audio buffers left by process death.
+        val cacheFiles = context.cacheDir.listFiles()
+        if (cacheFiles == null && context.cacheDir.exists()) deleted = false
+        cacheFiles?.filter { it.isFile && EvidenceVaultPolicy.isTemporaryAudioFileName(it.name) }
+            ?.forEach { file -> if (!file.delete()) deleted = false }
         if (!deleted) return false
         return try {
             val store = KeyStore.getInstance(STORE).apply { load(null) }
