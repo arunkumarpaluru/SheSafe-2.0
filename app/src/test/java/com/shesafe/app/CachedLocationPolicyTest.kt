@@ -36,6 +36,11 @@ class CachedLocationPolicyTest {
         assertEquals(0L, CachedLocationPolicy.ageMinutes(1_010_000L, 1_000_000L))
     }
 
+    @Test fun rejectsUninitializedClockForCachedLocationAssessment() {
+        assertNull(assess(timestamp = 1_000_000L, now = 0L))
+        assertNull(assess(timestamp = 1_000_000L, now = -1L))
+    }
+
     @Test fun rejectsExtremeFutureTimestampWithoutOverflow() {
         assertNull(assess(timestamp = Long.MAX_VALUE, now = 1_000_000L))
     }
