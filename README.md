@@ -55,7 +55,7 @@ The app now uses AndroidX EncryptedSharedPreferences backed by an Android Keysto
 A manual checklist covers SOS permission denial and recovery, foreground countdown cancellation, SMS/call/location behavior, evidence-vault privacy, local-data deletion, and TalkBack/device variation. Run and record these cases on physical test devices before release: [Physical-device QA checklist](docs/PHYSICAL_DEVICE_QA_CHECKLIST.md). The checklist is a test plan; it does not imply the cases have passed.
 
 ## Automated Android build
-GitHub Actions workflow `.github/workflows/android-build.yml` runs unit tests, Android lint and debug APK assembly on pushes and pull requests, then stores the debug APK as a workflow artifact when all steps succeed.
+GitHub Actions workflow `.github/workflows/shesafe-ci.yml` runs Android unit tests and lint, assembles the phone and Wear OS debug APKs, compiles the phone instrumentation APK, and runs Firebase Functions and Firestore security tests. A separate API 35 emulator job runs Android instrumentation tests. Successful build outputs are uploaded as workflow artifacts.
 
 
 ## Roadmap and validation boundary
