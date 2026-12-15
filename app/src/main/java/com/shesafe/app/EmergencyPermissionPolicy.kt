@@ -8,7 +8,7 @@ object EmergencyPermissionPolicy {
         smsPermission: String,
         callPermission: String
     ): List<String> = buildList {
-        if (!smsGranted) add(smsPermission)
-        if (!callGranted) add(callPermission)
+        if (!smsGranted && smsPermission.isNotBlank()) add(smsPermission)
+        if (!callGranted && callPermission.isNotBlank()) add(callPermission)
     }
 }
