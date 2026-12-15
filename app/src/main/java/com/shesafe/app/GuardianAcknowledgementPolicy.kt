@@ -15,5 +15,6 @@ object GuardianAcknowledgementPolicy {
     }
 
     fun isValidReply(enteredPhone: String, reply: String, savedPhones: List<String>): Boolean =
-        isEventRecipient(enteredPhone, savedPhones) && reply.isNotBlank() && reply.length <= 500
+        isEventRecipient(enteredPhone, savedPhones) && reply.isNotBlank() &&
+            reply.length <= 500 && reply.none { it.isISOControl() && !it.isWhitespace() }
 }
