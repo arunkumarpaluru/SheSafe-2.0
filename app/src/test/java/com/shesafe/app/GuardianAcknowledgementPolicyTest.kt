@@ -39,4 +39,8 @@ class GuardianAcknowledgementPolicyTest {
     @Test fun acceptsBoundedReplyFromAnEventRecipient() {
         assertTrue(GuardianAcknowledgementPolicy.isValidReply("+919876543210", "I'm safe and have received your alert.", listOf("+919876543210")))
     }
+    @Test fun rejectsPhoneWithAdditionalTrailingDigits() {
+        assertFalse(GuardianAcknowledgementPolicy.isEventRecipient("+9198765432109", listOf("+919876543210")))
+    }
+
 }
