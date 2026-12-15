@@ -51,4 +51,9 @@ class GuardianAcknowledgementPolicyTest {
         assertTrue(GuardianAcknowledgementPolicy.isValidReply("+919876543210", "x".repeat(500), listOf("+919876543210")))
     }
 
+    @Test fun rejectsPhoneWithSlashOrCommaFormatting() {
+        assertEquals("", GuardianAcknowledgementPolicy.normalizePhone("+91/9876543210"))
+        assertEquals("", GuardianAcknowledgementPolicy.normalizePhone("+91,9876543210"))
+    }
+
 }
