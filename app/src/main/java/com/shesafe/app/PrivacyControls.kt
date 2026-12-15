@@ -16,6 +16,11 @@ object PrivacyControls {
     fun clearAllPersonalData(context: Context): Boolean {
         val appContext = context.applicationContext
         val prefs = try { SecureStorage.preferences(appContext) } catch (_: Exception) { return false }
+        // Cancel queued notifications while event IDs are still available to
+        // enumerate their notification IDs before deleting the event history.
+        runCatching { SmartSosEscalation.cancelAll(appContext) }
+        runCatching { WorkManager.getInstance(appContext).cancelAllWorkByTag(SmsRetryWorker.WORK_TAG) }
+
         // Serialize against GPS callbacks before removing the opt-in marker and points.
         val locationDeleted = try { LocationSessionStorage.clear(appContext) } catch (_: Exception) { false }
         val encryptedDeleted = try {

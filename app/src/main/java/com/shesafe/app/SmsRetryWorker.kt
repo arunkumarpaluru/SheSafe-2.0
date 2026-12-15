@@ -172,10 +172,12 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
     companion object {
         const val KEY_EVENT_ID = "event_id"
         const val KEY_PHONE = "phone"
+        const val WORK_TAG = "shesafe-sms-retry"
         const val MAX_RETRIES = 2
         const val MAX_CALLBACK_WAIT_ATTEMPTS = 3
         fun enqueue(context: android.content.Context, eventId: String, phone: String, attempt: Int) {
             val request = OneTimeWorkRequestBuilder<SmsRetryWorker>()
+                .addTag(WORK_TAG)
                 .setInputData(Data.Builder().putString(KEY_EVENT_ID, eventId).putString(KEY_PHONE, phone).build())
                 .setInitialDelay(30, TimeUnit.SECONDS)
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
