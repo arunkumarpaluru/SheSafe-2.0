@@ -98,4 +98,8 @@ class EmergencyContactPolicyTest {
         assertNull(EmergencyContactPolicy.validate("Alex", "1234567", emptyList()).error)
     }
 
+    @Test fun acceptsPhoneAtFifteenDigitMaximum() {
+        assertNull(EmergencyContactPolicy.validate("Alex", "1".repeat(15), emptyList()).error)
+    }
+
 }
