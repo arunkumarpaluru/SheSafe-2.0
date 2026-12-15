@@ -16,6 +16,8 @@ class OfflineEmergencyResourcePolicyTest {
     @Test fun trimsCollapsesWhitespaceAndAppliesFieldLimit() {
         assertEquals("Emergency clinic", OfflineEmergencyResourcePolicy.sanitizeText("  Emergency   clinic  ", 80))
         assertEquals("Emer", OfflineEmergencyResourcePolicy.sanitizeText("Emergency clinic", 4))
+        assertEquals("", OfflineEmergencyResourcePolicy.sanitizeText("Emergency clinic", 0))
+        assertEquals("", OfflineEmergencyResourcePolicy.sanitizeText("Emergency clinic", -1))
     }
 
     @Test fun acceptsPhoneNumbersWithSevenToFifteenDigits() {
