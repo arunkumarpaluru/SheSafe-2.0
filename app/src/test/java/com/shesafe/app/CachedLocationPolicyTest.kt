@@ -111,4 +111,8 @@ class CachedLocationPolicyTest {
         assertNull(assess(lat = -90.0001))
     }
 
+    @Test fun rejectsFutureTimestampBeyondThirtySecondSkew() {
+        assertNull(assess(timestamp = 1_030_001L, now = 1_000_000L))
+    }
+
 }
