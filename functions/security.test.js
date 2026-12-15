@@ -10,6 +10,9 @@ test("accepts only a 256-bit base64url share token shape", () => {
   assert.equal(isValidShareToken("A".repeat(44)), false);
   assert.equal(isValidShareToken("A".repeat(42) + "!"), false);
   assert.equal(isValidShareToken(null), false);
+  assert.equal(isValidShareToken("A".repeat(42) + " "), false);
+  assert.equal(isValidShareToken("Ａ".repeat(43)), false);
+  assert.equal(isValidShareToken(""), false);
 });
 
 test("accepts only integer location-share durations from five minutes to one day", () => {
