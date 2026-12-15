@@ -8,6 +8,10 @@ class NetworkReadinessPolicyTest {
         assertEquals(NetworkReadinessPolicy.Status.CONNECTED, NetworkReadinessPolicy.assess(true, true, false))
     }
 
+    @Test fun validatedFlagWithoutInternetCapabilityIsUnavailable() {
+        assertEquals(NetworkReadinessPolicy.Status.UNAVAILABLE, NetworkReadinessPolicy.assess(false, true, false))
+    }
+
     @Test fun unvalidatedInternetCapabilityIsLimited() {
         assertEquals(NetworkReadinessPolicy.Status.LIMITED, NetworkReadinessPolicy.assess(true, false, false))
     }
