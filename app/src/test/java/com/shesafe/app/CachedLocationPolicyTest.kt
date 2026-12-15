@@ -103,4 +103,8 @@ class CachedLocationPolicyTest {
         assertEquals("Last known device location", assess(timestamp = 1_030_000L, now = 1_000_000L))
     }
 
+    @Test fun rejectsLongitudeBeyondEasternBoundary() {
+        assertNull(assess(lon = 180.0001))
+    }
+
 }
