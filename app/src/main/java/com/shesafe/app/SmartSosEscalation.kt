@@ -163,6 +163,7 @@ object SmartSosEscalation {
 
     @Synchronized
     internal fun showEscalationNotification(context: Context, eventId: String, phone: String, message: String) {
+        if (!isValidEventId(eventId) || phone.isBlank()) return
         val prefs = SecureStorage.preferences(context)
         if (!prefs.getBoolean(KEY_ENABLED, false)) return
         // Close the gap between the worker's validation and notification posting:
@@ -245,8 +246,9 @@ object SmartSosEscalation {
             removeTrackedNotification(context, eventId)
             return
         }
-        try { NotificationManagerCompat.from(context).notify(eventId.hashCode(), notification) }
-        catch (_: SecurityException) {
+        try {
+            NotificationManagerCompat.from(context).notify(eventId.hashCode(), notification)
+        } catch (_: Exception) {
             removeTrackedNotification(context, eventId)
             /* Notifications are optional; SOS remains unaffected. */
         }
@@ -256,6 +258,7 @@ object SmartSosEscalation {
 class SmartSosEscalationWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
         val eventId = inputData.getString("event_id") ?: return Result.failure()
+        if (!SmartSosEscalation.isValidEventId(eventId)) return Result.failure()
         val prefs = SecureStorage.preferences(applicationContext)
         if (!prefs.getBoolean(SmartSosEscalation.KEY_ENABLED, false)) return Result.success()
         val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { return Result.success() }
@@ -313,7 +316,12 @@ class SmartSosEscalationWorker(context: Context, params: WorkerParameters) : Wor
             )
         ) return Result.success()
 
-        SmartSosEscalation.showEscalationNotification(applicationContext, eventId, latestPhone, message)
+        // Notification delivery is optional and must not crash or retry the SOS worker.
+        try {
+            SmartSosEscalation.showEscalationNotification(applicationContext, eventId, latestPhone, message)
+        } catch (_: Exception) {
+            // Keep the primary SOS flow independent of notification infrastructure.
+        }
         return Result.success()
     }
 }
