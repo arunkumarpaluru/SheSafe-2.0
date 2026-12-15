@@ -25,6 +25,13 @@ test("validates coordinate ranges and rejects stale/future timestamps", () => {
   assert.equal(isValidLocationPoint({ latitude: 0, longitude: 0, capturedAtMillis: String(now) }, now), false);
 });
 
+test("rejects missing and non-object location payloads without throwing", () => {
+  assert.equal(isValidLocationPoint(null, 1_800_000_000_000), false);
+  assert.equal(isValidLocationPoint(undefined, 1_800_000_000_000), false);
+  assert.equal(isValidLocationPoint([], 1_800_000_000_000), false);
+  assert.equal(isValidLocationPoint("location", 1_800_000_000_000), false);
+});
+
 test("rejects unsafe, fractional, and extreme timestamps without integer overflow", () => {
   const now = 1_800_000_000_000;
   for (const capturedAtMillis of [
@@ -61,4 +68,7 @@ test("does not label old or materially future-dated fixes as live", () => {
   assert.equal(isLocationStale(now + 60_001, now), true);
   assert.equal(isLocationStale(now + 30_000, now), false);
   assert.equal(isLocationStale(Number.NaN, now), true);
+  assert.equal(isLocationStale(now + 0.5, now), true);
+  assert.equal(isLocationStale(now, Number.NaN), true);
+  assert.equal(isLocationStale(now, Number.POSITIVE_INFINITY), true);
 });
