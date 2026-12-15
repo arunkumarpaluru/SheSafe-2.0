@@ -52,9 +52,17 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
     fun expireRemoteSessionIfNeeded(): Boolean {
         val sessionId = prefs.getString("remote_location_session_id", null)
         val expiry = prefs.getLong("remote_location_share_expires_at", 0L)
-        if (sessionId.isNullOrBlank() || expiry <= 0L ||
-            !LocationShareSessionPolicy.isExpired(expiry, System.currentTimeMillis())) return false
-        val queued = GuardianShareRevocationScheduler.enqueue(context, sessionId)
+        val hasStoredShare = prefs.getBoolean("remote_location_sharing_active", false) ||
+            !sessionId.isNullOrBlank() ||
+            !prefs.getString("remote_location_share_url", null).isNullOrBlank()
+        if (!hasStoredShare) return false
+        if (LocationShareSessionPolicy.hasUsableLocalMetadata(sessionId, expiry, System.currentTimeMillis())) {
+            return false
+        }
+
+        // Missing or malformed expiry metadata must not leave an apparently active
+        // link in the UI. Queue revocation whenever the session ID is still valid.
+        val queued = sessionId?.let { GuardianShareRevocationScheduler.enqueue(context, it) } ?: false
         LocationSharingService.stop(context)
         val cleared = prefs.edit()
             .remove("remote_location_session_id")
@@ -68,9 +76,9 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
         remoteExpiresAt = 0L
         shareUrl = null
         status = if (queued && cleared) {
-            "Guardian link expired. Remote revocation cleanup is queued."
+            "Guardian share metadata was invalid or expired. Remote revocation cleanup is queued."
         } else {
-            "Guardian link expired and is no longer viewable. Revocation cleanup was requested where possible."
+            "Guardian share metadata was invalid or expired. Local sharing stopped; remote access remains subject to server-side expiry."
         }
         return true
     }
