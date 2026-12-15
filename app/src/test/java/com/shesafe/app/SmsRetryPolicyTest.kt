@@ -191,4 +191,9 @@ class SmsRetryPolicyTest {
         assertEquals(true, SmsRetryPolicy.isValidCallback(254, 255, 0))
     }
 
+    @Test fun firstRetryIsAllowedWhenOneSlotRemains() {
+        assertEquals(true, SmsRetryPolicy.retryAllowed(0, 1))
+        assertEquals(false, SmsRetryPolicy.retryAllowed(1, 1))
+    }
+
 }
