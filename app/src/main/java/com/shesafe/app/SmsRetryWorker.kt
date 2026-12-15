@@ -18,6 +18,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
     override fun doWork(): Result {
         val eventId = inputData.getString(KEY_EVENT_ID) ?: return Result.failure()
         val phone = inputData.getString(KEY_PHONE) ?: return Result.failure()
+        if (GuardianAcknowledgementPolicy.normalizePhone(phone) != phone) return Result.failure()
         if (ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
             updateStatus(eventId, phone, "Failed: SMS permission unavailable; open SheSafe to retry")
             return Result.failure()
@@ -175,6 +176,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
         const val MAX_RETRIES = 2
         const val MAX_CALLBACK_WAIT_ATTEMPTS = 3
         fun enqueue(context: android.content.Context, eventId: String, phone: String, attempt: Int) {
+            if (GuardianAcknowledgementPolicy.normalizePhone(phone) != phone || attempt < 0) return
             val request = OneTimeWorkRequestBuilder<SmsRetryWorker>()
                 .setInputData(Data.Builder().putString(KEY_EVENT_ID, eventId).putString(KEY_PHONE, phone).build())
                 .setInitialDelay(30, TimeUnit.SECONDS)
