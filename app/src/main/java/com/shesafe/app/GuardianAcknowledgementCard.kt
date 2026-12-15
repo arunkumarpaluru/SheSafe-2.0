@@ -116,19 +116,33 @@ fun GuardianAcknowledgementCard(eventId: String) {
                                     .put("source", "user_entered")
                                     .put("verification", "unverified")
                             )
-                            val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-                            for (index in 0 until history.length()) {
-                                val candidate = history.optJSONObject(index) ?: continue
-                                if (candidate.optString("eventId") == eventId) {
-                                    history.put(index, event)
-                                    break
+                            val history = try {
+                                JSONArray(prefs.getString("event_history", "[]") ?: "[]")
+                            } catch (_: Exception) {
+                                status = "Could not read local event history. No changes were saved."
+                                null
+                            }
+                            if (history != null) {
+                                var eventIndex = -1
+                                for (index in 0 until history.length()) {
+                                    val candidate = history.optJSONObject(index) ?: continue
+                                    if (candidate.optString("eventId") == eventId) {
+                                        eventIndex = index
+                                        break
+                                    }
+                                }
+                                when {
+                                    eventIndex < 0 -> status = "This event is no longer in local history."
+                                    else -> {
+                                        history.put(eventIndex, event)
+                                        if (prefs.edit().putString("event_history", history.toString()).commit()) {
+                                            SmartSosEscalation.cancelForAcknowledgement(context, eventId)
+                                            saved = "Guardian response manually recorded. Identity and message authenticity are not verified."
+                                            status = null
+                                        } else status = "Could not save the guardian response."
+                                    }
                                 }
                             }
-                            if (prefs.edit().putString("event_history", history.toString()).commit()) {
-                                SmartSosEscalation.cancelForAcknowledgement(context, eventId)
-                                saved = "Guardian response manually recorded. Identity and message authenticity are not verified."
-                                status = null
-                            } else status = "Could not save the guardian response."
                         }
                     }
                 },
