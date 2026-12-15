@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { isValidShareToken, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters } = require("./security");
+const { isValidShareToken, isValidSessionId, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters } = require("./security");
 
 test("accepts only a 256-bit base64url share token shape", () => {
   assert.equal(isValidShareToken("A".repeat(43)), true);
@@ -10,6 +10,15 @@ test("accepts only a 256-bit base64url share token shape", () => {
   assert.equal(isValidShareToken("A".repeat(44)), false);
   assert.equal(isValidShareToken("A".repeat(42) + "!"), false);
   assert.equal(isValidShareToken(null), false);
+});
+
+test("accepts only UUID v4 session identifiers", () => {
+  assert.equal(isValidSessionId("550e8400-e29b-41d4-a716-446655440000"), true);
+  assert.equal(isValidSessionId("550E8400-E29B-41D4-A716-446655440000"), true);
+  assert.equal(isValidSessionId("550e8400-e29b-11d4-a716-446655440000"), false);
+  assert.equal(isValidSessionId("../locationSessions/session"), false);
+  assert.equal(isValidSessionId("not-a-uuid"), false);
+  assert.equal(isValidSessionId(null), false);
 });
 
 test("validates coordinate ranges and rejects stale/future timestamps", () => {
