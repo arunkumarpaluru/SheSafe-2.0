@@ -27,4 +27,8 @@ class HistoryRetentionPolicyTest {
         assertEquals(HistoryRetentionPolicy.DEFAULT_LIMIT, HistoryRetentionPolicy.normalize(-100))
     }
 
+    @Test fun exactDefaultHistoryLimitDoesNotRemoveOldest() {
+        assertFalse(HistoryRetentionPolicy.shouldRemoveOldest(HistoryRetentionPolicy.DEFAULT_LIMIT, HistoryRetentionPolicy.DEFAULT_LIMIT))
+    }
+
 }
