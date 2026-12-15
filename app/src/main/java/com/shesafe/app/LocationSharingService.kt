@@ -238,7 +238,7 @@ class LocationSharingService : Service(), LocationListener {
         runCatching {
             val prefs = SecureStorage.preferences(this)
             val remoteId = prefs.getString("remote_location_session_id", null)
-            if (!remoteId.isNullOrBlank() && prefs.getBoolean("remote_location_sharing_active", false)) {
+            if (!remoteId.isNullOrBlank()) {
                 // Queue durable revocation before removing the only local session ID.
                 if (!GuardianShareRevocationScheduler.enqueue(this, remoteId)) {
                     FirebaseLocationSharing.stopSession(remoteId)
@@ -301,7 +301,7 @@ class LocationSharingService : Service(), LocationListener {
         runCatching {
             val prefs = SecureStorage.preferences(this)
             val remoteId = prefs.getString("remote_location_session_id", null)
-            if (!remoteId.isNullOrBlank() && prefs.getBoolean("remote_location_sharing_active", false)) {
+            if (!remoteId.isNullOrBlank()) {
                 // Queue durable revocation before removing the only local session ID.
                 if (!GuardianShareRevocationScheduler.enqueue(this, remoteId)) {
                     FirebaseLocationSharing.stopSession(remoteId)
