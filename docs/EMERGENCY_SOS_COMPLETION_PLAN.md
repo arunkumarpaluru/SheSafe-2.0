@@ -9,7 +9,7 @@ Core SOS must remain independent of Firebase, internet, AI, maps, and optional l
 ## Eight workstreams
 
 ### 1. Smart SOS escalation
-**Present:** opt-in delayed WorkManager prompt; valid event-ID and backup-recipient gates; repeated worker/notification-boundary revalidation; a prefilled SMS composer; explicit user review/send; acknowledgement cancellation; opt-out cancellation; cancellation cleanup that contains notification/preference failures. Regression tests cover scheduling opt-in/UUID validation, worker state changes, and final notification policy.
+**Present:** opt-in delayed WorkManager prompt; valid event-ID and backup-recipient gates; repeated worker/notification-boundary revalidation; a prefilled SMS composer; explicit user review/send; acknowledgement cancellation; opt-out cancellation; cancellation cleanup that independently attempts WorkManager cancellation when preference storage is unavailable; incoming `SAFE {event UUID}` replies are reassembled from ordered multipart SMS segments and recorded only as unverified sender-number matches. Regression tests cover scheduling opt-in/UUID validation, worker state changes, final notification policy, multipart command parsing and malformed/incomplete commands.
 
 **Remaining:** verify acknowledgement-vs-worker race behavior and notification cancellation across supported Android versions using instrumented/device testing. Repository policy tests do not prove real scheduler or notification behavior.
 
