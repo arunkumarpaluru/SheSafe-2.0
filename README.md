@@ -74,7 +74,7 @@ The Profile screen provides an explicit delete-all-local-safety-data action. Aft
 
 ## Remaining integrations and release workflow
 
-The repository contains working foundations for the following areas, but they are not all production-complete. Track the exact code scope, owner-operated setup, and acceptance checks in [Remaining integrations and release gates](docs/REMAINING_INTEGRATIONS.md). Do not describe a workstream as complete until its listed acceptance checks pass. In particular, Firebase production deployment, a generative-AI provider, licensed map data, wearable-specific protocols, and physical-device/SIM validation cannot be supplied by a source-code commit alone.
+The repository contains working foundations for the following areas, but they are not all production-complete. Track the exact code scope, owner-operated setup, and acceptance checks in [Remaining integrations and release gates](docs/REMAINING_INTEGRATIONS.md). Do not describe a workstream as complete until its listed acceptance checks pass. In particular, Firebase production deployment, licensed map data, and physical-device/SIM validation cannot be supplied by a source-code commit alone. See [Emergency SOS completion plan](docs/EMERGENCY_SOS_COMPLETION_PLAN.md) for the eight remaining release workstreams and their acceptance criteria.
 
 
 ## Google Maps configuration
