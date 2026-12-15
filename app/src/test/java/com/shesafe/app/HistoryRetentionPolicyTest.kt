@@ -36,4 +36,8 @@ class HistoryRetentionPolicyTest {
         assertTrue(HistoryRetentionPolicy.shouldRemoveOldest(11, 10))
     }
 
+    @Test fun unsupportedIntermediateRetentionFallsBackToDefault() {
+        assertEquals(HistoryRetentionPolicy.DEFAULT_LIMIT, HistoryRetentionPolicy.normalize(75))
+    }
+
 }
