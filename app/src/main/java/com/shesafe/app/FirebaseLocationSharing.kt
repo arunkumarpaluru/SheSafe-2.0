@@ -91,6 +91,10 @@ object FirebaseLocationSharing {
     }
 
     fun stopSession(sessionId: String, onResult: (Result<Unit>) -> Unit = {}) {
+        if (!GuardianRevocationQueuePolicy.isValidSessionId(sessionId)) {
+            onResult(Result.failure(IllegalArgumentException("Invalid location share session ID.")))
+            return
+        }
         FirebaseFunctions.getInstance("asia-south1")
             .getHttpsCallable("stopLocationShare")
             .call(mapOf("sessionId" to sessionId))
