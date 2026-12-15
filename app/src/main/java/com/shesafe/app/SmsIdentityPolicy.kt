@@ -6,7 +6,7 @@ import java.security.MessageDigest
 internal object SmsIdentityPolicy {
     fun recipientToken(phone: String): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(phone.toByteArray(Charsets.UTF_8))
-        return digest.joinToString("") { byte -> "%02x".format(byte) }
+        return digest.joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
     }
 
     fun callbackData(eventId: String, phone: String, part: Int, attempt: Int, kind: String): String =
