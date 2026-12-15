@@ -129,8 +129,16 @@ fun WearableBleSetupCard() {
             gatt?.close()
             connectedDevice = null
             status = "Connecting to ${item.label}…"
+            sosRelayReady = false
+            discoveredServices = emptyList()
+            batteryPercent = null
             gatt = item.device.connectGatt(context, false, object : BluetoothGattCallback() {
                 override fun onConnectionStateChange(g: BluetoothGatt, statusCode: Int, newState: Int) {
+                    // Ignore callbacks from a GATT session that was replaced by a newer connection.
+                    if (g !== gatt) {
+                        runCatching { g.close() }
+                        return
+                    }
                     if (newState == BluetoothProfile.STATE_CONNECTED && statusCode == BluetoothGatt.GATT_SUCCESS) {
                         connectedDevice = item.label
                         status = "Connected to ${item.label}. Discovering supported GATT services…"
@@ -141,6 +149,10 @@ fun WearableBleSetupCard() {
                         }
                     } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                         connectedDevice = null
+                        sosRelayReady = false
+                        discoveredServices = emptyList()
+                        batteryPercent = null
+                        gatt = null
                         status = "Wearable disconnected."
                         g.close()
                     } else if (statusCode != BluetoothGatt.GATT_SUCCESS) {
@@ -151,6 +163,7 @@ fun WearableBleSetupCard() {
                 }
 
                 override fun onServicesDiscovered(g: BluetoothGatt, statusCode: Int) {
+                    if (g !== gatt) return
                     if (statusCode != BluetoothGatt.GATT_SUCCESS) {
                         status = "Connected, but GATT service discovery failed (code $statusCode)."
                         return
@@ -180,6 +193,7 @@ fun WearableBleSetupCard() {
 
                 @Deprecated("Deprecated by Android; retained for API 30 compatibility")
                 override fun onCharacteristicRead(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic, statusCode: Int) {
+                    if (g !== gatt) return
                     if (characteristic.uuid == UUID.fromString("00002a19-0000-1000-8000-00805f9b34fb")) {
                         batteryPercent = if (statusCode == BluetoothGatt.GATT_SUCCESS) {
                             characteristic.value?.firstOrNull()?.toInt()?.and(0xff)?.takeIf { it in 0..100 }
@@ -195,7 +209,7 @@ fun WearableBleSetupCard() {
                     value: ByteArray,
                     statusCode: Int
                 ) {
-                    if (Build.VERSION.SDK_INT >= 33 &&
+                    if (g === gatt && Build.VERSION.SDK_INT >= 33 &&
                         characteristic.uuid == UUID.fromString("00002a19-0000-1000-8000-00805f9b34fb")
                     ) {
                         batteryPercent = if (statusCode == BluetoothGatt.GATT_SUCCESS) {
@@ -211,7 +225,7 @@ fun WearableBleSetupCard() {
                     characteristic: BluetoothGattCharacteristic,
                     statusCode: Int
                 ) {
-                    if (characteristic.uuid == BluetoothSosProtocol.SOS_CHARACTERISTIC_UUID) {
+                    if (g === gatt && characteristic.uuid == BluetoothSosProtocol.SOS_CHARACTERISTIC_UUID) {
                         status = if (statusCode == BluetoothGatt.GATT_SUCCESS) {
                             "BLE GATT write completed. The accessory's emergency relay has not been independently confirmed."
                         } else {
@@ -220,6 +234,10 @@ fun WearableBleSetupCard() {
                     }
                 }
             }, BluetoothDevice.TRANSPORT_LE)
+            if (gatt == null) {
+                connectedDevice = null
+                status = "Android could not create a GATT connection."
+            }
         } catch (_: SecurityException) {
             status = "Android denied the BLE connection. Check Bluetooth permissions."
         } catch (_: Exception) {
