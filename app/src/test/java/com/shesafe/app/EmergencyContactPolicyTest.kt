@@ -83,8 +83,8 @@ class EmergencyContactPolicyTest {
     @Test fun malformedLegacyContactsAreSkippedWithoutDroppingValidOnes() {
         val contacts = listOf(
             EmergencyContact("bad-id", "Invalid", "9876543210", true),
-            EmergencyContact("550e8400-e29b-41d4-a716-446655440003", "Valid", "9876543210", true),
-            EmergencyContact("550e8400-e29b-41d4-a716-446655440004", "Duplicate", "+91 98765 43210", false),
+            EmergencyContact("550e8400-e29b-41d4-a716-446655440003", "Valid", "+91 98765 43210", true),
+            EmergencyContact("550e8400-e29b-41d4-a716-446655440004", "Duplicate", "+91 (98765)-43210", false),
             EmergencyContact("550e8400-e29b-41d4-a716-446655440005", "Invalid phone", "123", false)
         )
         val safe = EmergencyContactPolicy.normalizeStoredContacts(contacts)
