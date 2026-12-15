@@ -86,3 +86,12 @@ class EmergencyContactPolicyTest {
         assertEquals(false, EmergencyContactPolicy.hasExactlyOnePrimary(1, -1))
     }
 }
+
+    @Test fun rejectsAsciiAndUnicodeControlCharactersInContactNames() {
+        listOf("\u0000", "\u007F", "\u0085").forEach { control ->
+            assertEquals(
+                "Contact name contains unsupported control characters.",
+                EmergencyContactPolicy.validate("Alex${control}Doe", "9876543210", emptyList()).error
+            )
+        }
+    }

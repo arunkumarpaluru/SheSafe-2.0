@@ -15,7 +15,7 @@ object EmergencyContactPolicy {
         val normalizedPhone = (if (rawPhone.startsWith("+")) "+" else "") + digits
         val error = when {
             normalizedName.isBlank() -> "Enter a contact name."
-            normalizedName.any { it in '\u202A'..'\u202E' || it in '\u2066'..'\u2069' } -> "Contact name contains unsupported direction-control characters."
+            normalizedName.any { Character.isISOControl(it) || it in '\u202A'..'\u202E' || it in '\u2066'..'\u2069' } -> "Contact name contains unsupported control characters."
             normalizedName.length > 60 -> "Contact name must be 60 characters or fewer."
             !validFormat || digits.length !in 7..15 -> "Enter 7–15 digits with an optional leading +; spaces, hyphens and parentheses are allowed."
             existingPhones.any { existing -> existing.filter { it in '0'..'9' } == digits } -> "This phone number is already saved."
