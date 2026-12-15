@@ -75,4 +75,8 @@ class LocationSnapshotPolicyTest {
         assertTrue(LocationSnapshotPolicy.isShareable(now - LocationSnapshotPolicy.MAX_AGE_MILLIS, now))
         assertFalse(LocationSnapshotPolicy.isShareable(now - LocationSnapshotPolicy.MAX_AGE_MILLIS - 1L, now))
     }
+    @Test fun acceptsSnapshotCapturedAtCurrentInstant() {
+        assertTrue(LocationSnapshotPolicy.isShareable(now, now))
+    }
+
 }
