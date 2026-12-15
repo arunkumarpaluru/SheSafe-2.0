@@ -79,4 +79,8 @@ class LocationSnapshotPolicyTest {
         assertTrue(LocationSnapshotPolicy.isShareable(now, now))
     }
 
+    @Test fun rejectsFutureTimestampOneMillisecondBeyondSkew() {
+        assertFalse(LocationSnapshotPolicy.isShareable(now + 30_001L, now))
+    }
+
 }
