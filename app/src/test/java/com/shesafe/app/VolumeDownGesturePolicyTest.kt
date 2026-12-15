@@ -43,6 +43,8 @@ class VolumeDownGesturePolicyTest {
         assertFalse(VolumeDownGesturePolicy.recordPress(0L, 0L, 0, false).shouldTrigger)
         assertFalse(VolumeDownGesturePolicy.recordPress(2_000L, 1_000L, -1, false).shouldTrigger)
         assertFalse(VolumeDownGesturePolicy.recordPress(2_000L, -1L, 4, false).shouldTrigger)
+        assertEquals(1, VolumeDownGesturePolicy.recordPress(2_000L, 1_000L, 0, false).pressCount)
+        assertEquals(1, VolumeDownGesturePolicy.recordPress(2_000L, 0L, 4, false).pressCount)
     }
 
     @Test fun triggerResetsStateForNextGesture() {
