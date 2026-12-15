@@ -28,6 +28,10 @@ class LocationShareSessionPolicyTest {
         assertFalse(LocationShareSessionPolicy.isValid(id, "javascript:alert(1)", now + 60_000L, now, 60, "shesafe.example"))
     }
 
+    @Test fun rejectsHttpsUrlOutsideConfiguredFirebaseProject() {
+        assertFalse(LocationShareSessionPolicy.isValid(id, "https://attacker.example/share", now + 60_000L, now, 60, "shesafe.example"))
+    }
+
     @Test fun rejectsUrlsWithCredentialsOrMissingHost() {
         assertFalse(LocationShareSessionPolicy.isValid(id, "https://user:pass@shesafe.example/share", now + 60_000L, now, 60, "shesafe.example"))
         assertFalse(LocationShareSessionPolicy.isValid(id, "https:///share", now + 60_000L, now, 60, "shesafe.example"))
