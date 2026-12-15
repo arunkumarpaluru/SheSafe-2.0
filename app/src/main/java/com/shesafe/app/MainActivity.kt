@@ -914,7 +914,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(if (selectedTab == 2) "Emergency SOS" else "Your safety comes first", color = ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                                 Button(
-                                    onClick = { confirm = true },
+                                    onClick = { selectedTab = 10 },
                                     modifier = Modifier.size(if (selectedTab == 2) 176.dp else 154.dp).semantics { contentDescription = "Open emergency SOS confirmation. If confirmed, SheSafe attempts SMS to all saved contacts and calls the primary contact." },
                                     shape = CircleShape,
                                     colors = ButtonDefaults.buttonColors(containerColor = pink),
@@ -992,6 +992,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                             Text("All features", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
                             Text("Open any SheSafe tool directly. Emergency SOS remains available from the SOS tab and the HELP button above.", style = MaterialTheme.typography.bodySmall, color = muted)
                             val featureDestinations = listOf(
+                                "Emergency SOS" to 10,
                                 "Safe Journey" to 1,
                                 "Trusted Contacts" to 2,
                                 "History" to 3,
@@ -1050,6 +1051,70 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
             if (selectedTab == 1) {
                 item { PageHeading("Safe Journey", "Set an arrival check-in reminder.") }
                 item { SafeJourneyCard() }
+            }
+
+            if (selectedTab == 10) {
+                item { PageHeading("Emergency SOS", "One place to prepare, activate and review your emergency response.") }
+                item {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Need immediate help?", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
+                            Button(
+                                onClick = { confirm = true },
+                                modifier = Modifier.size(176.dp).semantics { contentDescription = "Open emergency SOS confirmation" },
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(containerColor = pink)
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text("☎", fontSize = 28.sp, color = Color.White)
+                                    Text("HELP", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                                    Text("SOS", fontSize = 16.sp, color = Color.White)
+                                }
+                            }
+                            Text("After confirmation, SheSafe attempts SMS to saved contacts and calls the primary contact. Carrier and recipient response are not guaranteed.", style = MaterialTheme.typography.bodySmall, color = muted)
+                            Text(result, style = MaterialTheme.typography.bodySmall, color = ink)
+                        }
+                    }
+                }
+                item {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Readiness and safety check", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            SafetyReadinessCard(SafetyReadiness.inspect(appContext, contacts.size, EmergencyContactPolicy.hasExactlyOnePrimary(contacts.size, contacts.count { it.primary })))
+                            EmergencyDrillCard(contacts)
+                            OutlinedButton(onClick = { selectedTab = 4 }, modifier = Modifier.fillMaxWidth()) { Text("Review SOS permissions and countdown settings") }
+                        }
+                    }
+                }
+                item {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Trusted emergency contacts", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text("${contacts.size} of 5 saved · ${contacts.count { it.primary }} primary", style = MaterialTheme.typography.bodySmall, color = muted)
+                            if (contacts.isEmpty()) Text("Add at least one trusted contact and choose exactly one primary contact.")
+                            else contacts.forEach { contact ->
+                                Text((if (contact.primary) "★ " else "• ") + contact.name + " · " + contact.phone)
+                            }
+                            OutlinedButton(onClick = { selectedTab = 2 }, modifier = Modifier.fillMaxWidth()) { Text("Manage trusted contacts") }
+                        }
+                    }
+                }
+                item { GuardianConnectionsCard() }
+                item { GuardianSmsOptInCard() }
+                item { SmartSosEscalationSettingsCard() }
+                item { LiveLocationSessionCard(contacts) }
+                item { OfflineEmergencyResourcesCard() }
+                item {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Emergency records and response", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text("${history.size} saved emergency event(s). Review carrier status and any guardian response for each event.", style = MaterialTheme.typography.bodySmall, color = muted)
+                            OutlinedButton(onClick = { selectedTab = 3 }, modifier = Modifier.fillMaxWidth()) { Text("Open emergency history and acknowledgements") }
+                            OutlinedButton(onClick = { selectedTab = 8 }, modifier = Modifier.fillMaxWidth()) { Text("Open offline emergency guide") }
+                            OutlinedButton(onClick = { selectedTab = 5 }, modifier = Modifier.fillMaxWidth()) { Text("Open voice safety companion") }
+                        }
+                    }
+                }
             }
 
             if (selectedTab == 2) {
