@@ -2,6 +2,12 @@ package com.shesafe.app
 
 /** Pure validation for user-maintained offline emergency-service entries. */
 object OfflineEmergencyResourcePolicy {
+    const val MAX_RESOURCES = 100
+    const val MAX_NAME_LENGTH = 80
+    const val MAX_CATEGORY_LENGTH = 40
+    const val MAX_ADDRESS_LENGTH = 200
+    const val MAX_PHONE_LENGTH = 24
+
     fun validationError(
         name: String,
         category: String,
@@ -11,11 +17,31 @@ object OfflineEmergencyResourcePolicy {
         longitude: String,
         existingCount: Int
     ): String? {
-        if (name.isBlank() || category.isBlank() || address.isBlank()) {
+        val cleanName = name.trim()
+        val cleanCategory = category.trim()
+        val cleanAddress = address.trim()
+        val cleanPhone = phone.trim()
+        if (cleanName.isBlank() || cleanCategory.isBlank() || cleanAddress.isBlank()) {
             return "Enter a service name, category and address."
         }
-        if (phone.isNotBlank() && phone.any { !(it in '0'..'9' || it in "+- ()") }) {
-            return "Check the phone number format."
+        if (cleanName.length > MAX_NAME_LENGTH || cleanCategory.length > MAX_CATEGORY_LENGTH ||
+            cleanAddress.length > MAX_ADDRESS_LENGTH
+        ) {
+            return "Service name, category or address exceeds its allowed length."
+        }
+        if (listOf(cleanName, cleanCategory, cleanAddress).any { value ->
+                value.any { Character.isISOControl(it) || it in '\\u202A'..'\\u202E' || it in '\\u2066'..'\\u2069' }
+            }
+        ) {
+            return "Remove unsupported control characters from the service details."
+        }
+        if (cleanPhone.length > MAX_PHONE_LENGTH ||
+            (cleanPhone.isNotEmpty() && (
+                cleanPhone.any { !(it in '0'..'9' || it in "+- ()") } ||
+                    cleanPhone.count { it in '0'..'9' } !in 7..15
+                ))
+        ) {
+            return "Enter 7–15 phone digits with optional +, spaces, hyphens or parentheses."
         }
         if (latitude.isNotBlank() || longitude.isNotBlank()) {
             val lat = latitude.toDoubleOrNull()
@@ -34,6 +60,4 @@ object OfflineEmergencyResourcePolicy {
         }
         return null
     }
-
-    const val MAX_RESOURCES = 100
 }
