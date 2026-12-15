@@ -49,7 +49,6 @@ dependencies {
     implementation("com.google.firebase:firebase-functions")
     implementation("com.google.firebase:firebase-crashlytics")
     implementation("com.google.firebase:firebase-appcheck-playintegrity")
-    implementation("com.google.android.gms:play-services-wearable:19.0.0")
     implementation("com.google.maps.android:maps-compose:6.4.1")
     debugImplementation("com.google.firebase:firebase-appcheck-debug")
 
