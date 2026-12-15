@@ -17,10 +17,10 @@ internal object OfflineEmergencyResourcePolicy {
         .take(limit)
 
     fun isValidPhone(value: String): Boolean {
-        if (value.isBlank() || value.any { !(it.isDigit() || it in "+- ()") }) return false
+        if (value.isBlank() || value.any { !(it in '0'..'9' || it in "+- ()") }) return false
         val trimmed = value.trim()
         if (trimmed.count { it == '+' } > 1 || ('+' in trimmed && !trimmed.startsWith("+"))) return false
-        val digits = trimmed.count { it.isDigit() }
+        val digits = trimmed.count { it in '0'..'9' }
         return digits in 7..15
     }
 
