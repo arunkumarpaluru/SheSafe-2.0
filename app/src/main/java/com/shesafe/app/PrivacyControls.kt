@@ -23,6 +23,8 @@ object PrivacyControls {
 
         // Serialize against GPS callbacks before removing the opt-in marker and points.
         val locationDeleted = try { LocationSessionStorage.clear(appContext) } catch (_: Exception) { false }
+        // Stop collection even if a later encrypted-store commit fails.
+        try { appContext.stopService(Intent(appContext, LocationSharingService::class.java)) } catch (_: Exception) { }
         val encryptedDeleted = try {
             synchronized(EmergencyEventHistoryStorage.lock) {
                 prefs.edit()
@@ -52,15 +54,6 @@ object PrivacyControls {
                 .commit()
             }
         } catch (_: Exception) { false }
-        if (!encryptedDeleted) return false
-
-        // Stop any active location collection before clearing its retained points.
-        // stopService is safe from this cleanup path even when the app is backgrounded;
-        // the service's onDestroy removes location callbacks and persists inactive state.
-        try {
-            appContext.stopService(Intent(appContext, LocationSharingService::class.java))
-        } catch (_: Exception) { }
-
         val evidenceDeleted = try { EvidenceVault.clearAll(appContext) } catch (_: Exception) { false }
 
         // These files were used by older Medical ID and Safe Journey implementations.
@@ -84,6 +77,6 @@ object PrivacyControls {
             manager.cancel(4204)
             manager.cancel(4301)
         } catch (_: Exception) { }
-        return locationDeleted && legacyDeleted && evidenceDeleted
+        return encryptedDeleted && locationDeleted && legacyDeleted && evidenceDeleted
     }
 }
