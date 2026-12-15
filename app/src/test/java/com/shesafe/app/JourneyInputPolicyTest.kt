@@ -26,6 +26,24 @@ class JourneyInputPolicyTest {
     }
 
 
+
+    @Test fun remainingReminderDelayIsClampedAtZero() {
+        assertEquals(5_000L, JourneyInputPolicy.remainingDelayMillis(1_000L, 6_000L))
+        assertEquals(0L, JourneyInputPolicy.remainingDelayMillis(6_000L, 6_000L))
+        assertEquals(0L, JourneyInputPolicy.remainingDelayMillis(7_000L, 6_000L))
+    }
+
+    @Test fun remainingReminderDelayRejectsUninitializedClocks() {
+        assertEquals(null, JourneyInputPolicy.remainingDelayMillis(0L, 6_000L))
+        assertEquals(null, JourneyInputPolicy.remainingDelayMillis(-1L, 6_000L))
+        assertEquals(null, JourneyInputPolicy.remainingDelayMillis(1_000L, 0L))
+        assertEquals(null, JourneyInputPolicy.remainingDelayMillis(1_000L, -1L))
+    }
+
+    @Test fun remainingReminderDelayIsSafeAtLongBoundary() {
+        assertEquals(Long.MAX_VALUE - 1L, JourneyInputPolicy.remainingDelayMillis(1L, Long.MAX_VALUE))
+    }
+
     @Test fun computesEtaWithoutOverflow() {
         assertEquals(1_800_000_060_000L, JourneyInputPolicy.etaAfter(1_800_000_000_000L, 1))
         assertEquals(1_800_086_400_000L, JourneyInputPolicy.etaAfter(1_800_000_000_000L, 1440))
