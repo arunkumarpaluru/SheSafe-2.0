@@ -335,7 +335,9 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         // capabilities already granted and continue every available emergency action.
         connectivityAssistRequested = false
         if (contacts.isEmpty()) {
-            Toast.makeText(this, "Add an emergency contact in advance. No alert was sent.", Toast.LENGTH_LONG).show()
+            val message = "Add an emergency contact in advance. No alert was sent."
+            SafetyResultStore.lastResult = message
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
             return
         }
         val now = android.os.SystemClock.elapsedRealtime()
@@ -345,7 +347,9 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                 cooldownMillis = HELP_DUPLICATE_COOLDOWN_MS,
                 permissionRequestPending = false
             )) {
-            Toast.makeText(this, "A recent SOS request is already being processed. Please wait before triggering again.", Toast.LENGTH_LONG).show()
+            val message = "A recent SOS request is already being processed. Please wait before triggering again."
+            SafetyResultStore.lastResult = message
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
             return
         }
         lastHelpRequest = now
