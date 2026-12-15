@@ -102,4 +102,8 @@ class EmergencyContactPolicyTest {
         assertNull(EmergencyContactPolicy.validate("Alex", "1".repeat(15), emptyList()).error)
     }
 
+    @Test fun rejectsPhoneAtSixteenDigitBoundary() {
+        assertEquals(true, EmergencyContactPolicy.validate("Alex", "1".repeat(16), emptyList()).error != null)
+    }
+
 }
