@@ -105,6 +105,22 @@ class EmergencyPinSecurityTest {
         assertEquals(EmergencyPinLockoutPolicy.MAX_LOCKOUT_MS, expectedDurations.last())
     }
 
+    @Test fun recordingFailureNeverShortensAnExistingLockoutDeadline() {
+        val existing = EmergencyPinLockoutPolicy.State(4, 100_000L)
+        val updated = EmergencyPinLockoutPolicy.recordFailure(existing, 20_000L)
+        assertEquals(100_000L, updated.lockedUntilMillis)
+        assertEquals(5, updated.failures)
+    }
+
+    @Test fun failureCounterNeverOverflows() {
+        val updated = EmergencyPinLockoutPolicy.recordFailure(
+            EmergencyPinLockoutPolicy.State(Int.MAX_VALUE, 0L),
+            1_000L
+        )
+        assertEquals(Int.MAX_VALUE, updated.failures)
+        assertEquals(901_000L, updated.lockedUntilMillis)
+    }
+
     @Test fun remainingLockoutSecondsRoundsUpForPartialSecond() {
         val state = EmergencyPinLockoutPolicy.State(5, 2_001L)
         assertEquals(2L, EmergencyPinLockoutPolicy.remainingLockoutSeconds(state, 1_000L))
