@@ -7,7 +7,10 @@ object GuardianAcknowledgementPolicy {
      * become part of the canonical value used for recipient matching.
      */
     fun normalizePhone(value: String): String {
-        val digits = value.filter(Char::isDigit)
+        // Reject non-ASCII decimal digits rather than silently folding lookalikes
+        // into the canonical sender number used for guardian identity matching.
+        if (value.any { it.isDigit() && it !in '0'..'9' }) return ""
+        val digits = value.filter { it in '0'..'9' }
         if (digits.isEmpty()) return ""
         return if (value.trimStart().startsWith("+")) "+$digits" else digits
     }

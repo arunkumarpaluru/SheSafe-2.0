@@ -18,6 +18,17 @@ class GuardianAcknowledgementPolicyTest {
         assertEquals("", GuardianAcknowledgementPolicy.normalizePhone(" + - ( ) "))
     }
 
+    @Test fun rejectsUnicodeDigitsInsteadOfMatchingAnAsciiContact() {
+        assertEquals("", GuardianAcknowledgementPolicy.normalizePhone("+９１９８７６５４３２１０"))
+        assertEquals("", GuardianAcknowledgementPolicy.normalizePhone("+91 98765 ４３２１０"))
+        assertFalse(
+            GuardianAcknowledgementPolicy.isEventRecipient(
+                "+９１９８７６５４３２１０",
+                listOf("+919876543210")
+            )
+        )
+    }
+
     @Test fun rejectsBlankPhoneAndBlankReply() {
         val recipients = listOf("+919876543210")
         assertFalse(GuardianAcknowledgementPolicy.isValidReply("", "I'm safe", recipients))
