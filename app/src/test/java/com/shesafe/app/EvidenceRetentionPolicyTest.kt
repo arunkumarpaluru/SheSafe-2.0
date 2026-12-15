@@ -49,4 +49,9 @@ class EvidenceRetentionPolicyTest {
         val items = listOf(EvidenceVault.EvidenceItem(File("evidence.enc"), 1L))
         assertEquals(emptyList<EvidenceVault.EvidenceItem>(), EvidenceRetentionPolicy.filesToDelete(items, 10))
     }
+    @Test fun keepsAllEvidenceWhenInventoryIsBelowRetentionLimit() {
+        val items = (1L..3L).map { EvidenceVault.EvidenceItem(File("evidence_$it.enc"), it) }
+        assertEquals(emptyList<EvidenceVault.EvidenceItem>(), EvidenceRetentionPolicy.filesToDelete(items, 3))
+    }
+
 }
