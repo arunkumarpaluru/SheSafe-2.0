@@ -109,10 +109,15 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                 ) { Text("Start session", modifier = Modifier.semantics { contentDescription = "Start live location session" }) }
                 OutlinedButton(
                     onClick = {
-                        LocationSharingService.stop(context)
+                        // Persist the stopped state synchronously before asking
+                        // Android to stop the service. This prevents a location
+                        // callback racing the stop request from appending another point,
+                        // and avoids immediately refreshing stale "active" state.
+                        LocationSessionStorage.deactivate(context)
                         active = false
-                        status = "Location session stop requested."
-                        refresh()
+                        startPending = false
+                        LocationSharingService.stop(context)
+                        status = "Location session stopped. Stored history is unchanged."
                     },
                     enabled = active
                 ) { Text("Stop session", modifier = Modifier.semantics { contentDescription = "Stop live location session" }) }
