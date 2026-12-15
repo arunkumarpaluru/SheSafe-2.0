@@ -13,7 +13,7 @@ class LocationShareSessionPolicyTest {
         assertTrue(LocationShareSessionPolicy.parseExpiryMillis(123L) == 123L)
         assertTrue(LocationShareSessionPolicy.parseExpiryMillis(123) == 123L)
         assertFalse(LocationShareSessionPolicy.parseExpiryMillis(123.5) != null)
-        assertFalse(LocationShareSessionPolicy.parseExpiryMillis(123.0) != null)
+        assertTrue(LocationShareSessionPolicy.parseExpiryMillis(123.0) == 123L)
         assertFalse(LocationShareSessionPolicy.parseExpiryMillis("123") != null)
         assertFalse(LocationShareSessionPolicy.parseExpiryMillis(Double.NaN) != null)
     }
