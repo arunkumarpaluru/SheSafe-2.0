@@ -29,7 +29,7 @@ object EmergencyContactPolicy {
     /** Repairs legacy contact data without allowing malformed entries to block the valid ones. */
     fun normalizeStoredContacts(contacts: List<EmergencyContact>): List<EmergencyContact> {
         val normalized = mutableListOf<EmergencyContact>()
-        contacts.forEach { candidate ->
+        contacts.take(MAX_STORED_CANDIDATES).forEach { candidate ->
             if (normalized.size >= 5) return@forEach
             if (!candidate.id.matches(Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"))) return@forEach
             val normalizedId = candidate.id.lowercase()
