@@ -2,7 +2,7 @@
 
 Offline-first Android personal-safety application.
 
-**Current status:** early development build with the core contact manager and carrier-SMS/primary-call workflow implemented. This is not an emergency-certified or emergency-ready product. Do not rely on it as your only safety measure.
+**Current status:** development build with an offline-first SOS workflow, local trusted contacts and emergency history, Safe Journey reminders, safety tools, and optional Firebase guardian integrations. This is not an emergency-certified or emergency-ready product. Do not rely on it as your only safety measure.
 
 ## Current implemented scope
 - Android 11+ app shell with system light/dark theme.
@@ -10,6 +10,7 @@ Offline-first Android personal-safety application.
 - Exactly one primary contact.
 - HELP workflow attempts a separate carrier SMS for each saved contact and initiates a call to the primary contact only, subject to permissions already granted and device/Android restrictions. SOS never opens a runtime-permission dialog or waits for a GPS fix: grant SMS, call and location permissions in Profile > Permission center before an emergency. At trigger time, SheSafe immediately attempts available SMS/call actions and includes a validated cached location with its age and accuracy, or clearly reports when location is unavailable. Missing permissions skip only the affected action; they do not delay other SOS actions.
 - Emergency event ID and timestamp included in the message.
+- The Emergency SOS destination brings activation, readiness diagnostics, a local-only drill, trusted contacts, guardian acknowledgement/escalation settings, opt-in live-location sessions, offline emergency resources, voice companion access, and emergency history into one workflow. The drill does not send SMS, place calls, or contact guardians; live location is a separate explicit session and is not silently started by SOS.
 - Local emergency history screen with configurable retention of 10, 25, 50, or 100 recent events; lowering the limit removes the oldest local entries first.
 - Per-recipient SMS sent and delivery callbacks using Android `PendingIntent` broadcasts, including multipart-message part aggregation.
 - Separate statuses for sent-to-carrier and delivered-to-recipient-device; a delivery report is not proof that a person read or acknowledged the message.
@@ -55,7 +56,7 @@ The app now uses AndroidX EncryptedSharedPreferences backed by an Android Keysto
 A manual checklist covers SOS permission denial and recovery, foreground countdown cancellation, SMS/call/location behavior, evidence-vault privacy, local-data deletion, and TalkBack/device variation. Run and record these cases on physical test devices before release: [Physical-device QA checklist](docs/PHYSICAL_DEVICE_QA_CHECKLIST.md). The checklist is a test plan; it does not imply the cases have passed.
 
 ## Automated Android build
-GitHub Actions workflow `.github/workflows/shesafe-ci.yml` runs Android unit tests and lint, assembles the phone and Wear OS debug APKs, compiles the phone instrumentation APK, and runs Firebase Functions and Firestore security tests. A separate API 35 emulator job runs Android instrumentation tests. Successful build outputs are uploaded as workflow artifacts.
+GitHub Actions workflow `.github/workflows/shesafe-ci.yml` runs Android unit tests and lint, assembles the phone debug APK, compiles the phone instrumentation APK, and runs Firebase Functions and Firestore security tests. A separate API 35 emulator job runs Android instrumentation tests. Successful phone build outputs are uploaded as workflow artifacts.
 
 
 ## Roadmap and validation boundary
