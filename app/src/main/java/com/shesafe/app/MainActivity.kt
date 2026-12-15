@@ -192,6 +192,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SafetyHistoryStore.refresh(this)
+        GuardianShareRevocationScheduler.restorePending(this)
         setContent {
             SheSafeTheme {
                 SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestFeaturePermissions, ::requestBackgroundLocation, permissionRevision)
