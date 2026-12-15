@@ -47,4 +47,8 @@ class GuardianAcknowledgementPolicyTest {
         assertEquals("+1234567890", GuardianAcknowledgementPolicy.normalizePhone("+1 (234) 567-890"))
     }
 
+    @Test fun acceptsReplyAtFiveHundredCharacterLimit() {
+        assertTrue(GuardianAcknowledgementPolicy.isValidReply("+919876543210", "x".repeat(500), listOf("+919876543210")))
+    }
+
 }
