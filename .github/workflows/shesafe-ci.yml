@@ -67,8 +67,8 @@ jobs:
   android-instrumentation:
     name: Android instrumentation tests (API 35)
     timeout-minutes: 30
-    # Keep the emulator job on the runner image with the most mature KVM support.
-    runs-on: ubuntu-22.04
+    # Use the current hosted image and software rendering to avoid KVM-dependent boot failures.
+    runs-on: ubuntu-24.04
     env:
       ORG_GRADLE_PROJECT_MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
     # Each commit gets an independent hosted runner; do not cancel or queue behind older runs.
@@ -91,6 +91,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          disable-linux-hw-accel: true
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           # Give the larger API 35 system image extra startup time on hosted runners.
