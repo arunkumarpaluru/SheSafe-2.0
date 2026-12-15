@@ -1,5 +1,7 @@
 package com.shesafe.app
 
+import java.util.UUID
+
 /**
  * Returns failed segment indexes only after every segment has a recognized terminal
  * SMS_SENT callback state. The receiver persists successful callbacks as "OK".
@@ -7,6 +9,16 @@ package com.shesafe.app
  */
 object SmsRetryPolicy {
     private val terminalStates = setOf("OK", "FAILED")
+
+    /** Retry work is keyed to the canonical UUID created for an SOS event. */
+    fun isValidEventId(value: String?): Boolean {
+        if (value.isNullOrBlank()) return false
+        return runCatching { UUID.fromString(value).toString() == value.lowercase() }.getOrDefault(false)
+    }
+
+    fun isValidRetryInput(eventId: String?, phone: String?): Boolean =
+        isValidEventId(eventId) && !phone.isNullOrBlank() && phone.length <= 32 &&
+            phone.all { it.isDigit() || it in "+- ()" }
 
     fun callbackWaitExpired(runAttemptCount: Int, maxAttempts: Int): Boolean =
         maxAttempts <= 0 || runAttemptCount >= maxAttempts
