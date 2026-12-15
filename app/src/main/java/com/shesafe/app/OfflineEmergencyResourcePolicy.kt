@@ -31,10 +31,10 @@ internal object OfflineEmergencyResourcePolicy {
             latitude in -90.0..90.0 && longitude in -180.0..180.0
     }
 
-    fun isValidVerificationTime(verifiedAt: Long, now: Long = System.currentTimeMillis()): Boolean {
-        if (verifiedAt <= 0L || now <= 0L) return false
-        if (now > Long.MAX_VALUE - MAX_FUTURE_VERIFICATION_SKEW_MS) return verifiedAt <= now
-        return verifiedAt <= now + MAX_FUTURE_VERIFICATION_SKEW_MS
+    fun isValidRecordTimestamp(savedAt: Long, now: Long = System.currentTimeMillis()): Boolean {
+        if (savedAt <= 0L || now <= 0L) return false
+        if (now > Long.MAX_VALUE - MAX_FUTURE_VERIFICATION_SKEW_MS) return savedAt <= now
+        return savedAt <= now + MAX_FUTURE_VERIFICATION_SKEW_MS
     }
 
     fun canAddEntry(currentCount: Int): Boolean = currentCount in 0 until MAX_ENTRIES
