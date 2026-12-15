@@ -85,6 +85,10 @@ test("normalizes optional location accuracy without trusting unbounded input", (
 test("does not label old or materially future-dated fixes as live", () => {
   const now = 1_800_000_000_000;
   assert.equal(isLocationStale(now, now), false);
+  assert.equal(isLocationStale(now - 120_000, now), false);
+  assert.equal(isLocationStale(now - 120_001, now), true);
+  assert.equal(isLocationStale(now + 60_000, now), false);
+  assert.equal(isLocationStale(now + 60_001, now), true);
   assert.equal(isLocationStale(now - 120_001, now), true);
   assert.equal(isLocationStale(now + 60_001, now), true);
   assert.equal(isLocationStale(now + 30_000, now), false);
