@@ -91,6 +91,18 @@ class EmergencyContactPolicyTest {
         assertEquals("Valid", safe.single().name)
     }
 
+    @Test fun duplicateStoredIdsAreSkipped() {
+        val sameId = "550e8400-e29b-41d4-a716-446655440006"
+        val safe = EmergencyContactPolicy.normalizeStoredContacts(
+            listOf(
+                EmergencyContact(sameId, "First", "9876543210", true),
+                EmergencyContact(sameId.uppercase(), "Second", "9876543211", false)
+            )
+        )
+        assertEquals(1, safe.size)
+        assertEquals("First", safe.single().name)
+    }
+
     @Test fun storedContactListIsBoundedToFiveValidEntries() {
         val contacts = (1..7).map { index ->
             EmergencyContact(
