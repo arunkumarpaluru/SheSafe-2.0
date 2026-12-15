@@ -15,6 +15,12 @@ class GuardianSmsAcknowledgementPolicyTest {
         assertNull(GuardianSmsAcknowledgementPolicy.parseEventId("SAFE not-an-event-id"))
     }
 
+    @Test fun parsesMultipartSafeCommandOnlyAfterJoiningOrderedSegments() {
+        assertEquals(eventId, GuardianSmsAcknowledgementPolicy.parseMultipartEventId(listOf("SA", "FE ", eventId.take(12), eventId.drop(12))))
+        assertNull(GuardianSmsAcknowledgementPolicy.parseMultipartEventId(listOf("SAFE ", eventId, " extra")))
+        assertNull(GuardianSmsAcknowledgementPolicy.parseMultipartEventId(emptyList()))
+    }
+
     @Test fun incomingSmsDoesNotOverwriteExistingAcknowledgement() {
         assertTrue(GuardianSmsAcknowledgementPolicy.shouldRecordIncoming(null))
         assertTrue(GuardianSmsAcknowledgementPolicy.shouldRecordIncoming(""))

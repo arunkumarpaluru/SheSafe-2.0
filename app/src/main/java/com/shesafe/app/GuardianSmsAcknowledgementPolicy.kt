@@ -11,6 +11,10 @@ object GuardianSmsAcknowledgementPolicy {
         return runCatching { UUID.fromString(value).toString() }.getOrNull()
     }
 
+    /** Parse a multipart SMS body after its ordered segments have been reassembled. */
+    fun parseMultipartEventId(segments: List<String>): String? =
+        parseEventId(segments.joinToString(separator = ""))
+
     fun isSavedRecipient(sender: String, savedPhones: List<String>): Boolean {
         val normalized = GuardianAcknowledgementPolicy.normalizePhone(sender)
         return normalized.isNotBlank() && savedPhones.any {

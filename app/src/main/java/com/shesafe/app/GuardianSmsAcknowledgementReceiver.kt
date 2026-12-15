@@ -26,9 +26,15 @@ class GuardianSmsAcknowledgementReceiver : BroadcastReceiver() {
         if (messages.isEmpty()) return
         val history = runCatching { JSONArray(prefs.getString("event_history", "[]") ?: "[]") }.getOrNull() ?: return
         var changed = false
-        messages.forEach { sms ->
-            val eventId = GuardianSmsAcknowledgementPolicy.parseEventId(sms.messageBody ?: "") ?: return@forEach
-            val sender = sms.originatingAddress ?: return@forEach
+        // Android exposes multipart SMS as ordered PDU segments. Reassemble by
+        // sender before parsing so a valid SAFE command split across segments
+        // is not silently discarded. Sender matching remains a separate gate.
+        messages.filter { !it.originatingAddress.isNullOrBlank() }
+            .groupBy { it.originatingAddress!! }
+            .forEach { (sender, segments) ->
+            val eventId = GuardianSmsAcknowledgementPolicy.parseMultipartEventId(
+                segments.map { it.messageBody ?: "" }
+            ) ?: return@forEach
             for (index in 0 until history.length()) {
                 val event = history.optJSONObject(index) ?: continue
                 if (event.optString("eventId") != eventId) continue
