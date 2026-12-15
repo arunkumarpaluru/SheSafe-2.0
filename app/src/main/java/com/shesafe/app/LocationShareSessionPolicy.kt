@@ -34,7 +34,8 @@ internal object LocationShareSessionPolicy {
         val fragment = uri.rawFragment ?: return false
         return uri.scheme?.equals("https", ignoreCase = true) == true &&
             expectedHost.isNotBlank() && uri.host?.equals(expectedHost, ignoreCase = true) == true &&
-            uri.path == "/share.html" && uri.rawQuery == null && uri.userInfo == null &&
+            uri.rawPath == "/share.html" && uri.rawQuery == null && uri.userInfo == null &&
+            (uri.port == -1 || uri.port == 443) &&
             fragment.matches(Regex("^[A-Za-z0-9_-]{43}$"))
     }
 }
