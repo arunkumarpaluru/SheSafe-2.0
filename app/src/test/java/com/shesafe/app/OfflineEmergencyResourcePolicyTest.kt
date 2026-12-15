@@ -35,6 +35,16 @@ class OfflineEmergencyResourcePolicyTest {
         assertEquals("Check the phone number format.", validate(phone = "+91ABC123"))
     }
 
+    @Test fun rejectsNonAsciiNumeralsInPhoneNumbers() {
+        assertEquals("Check the phone number format.", validate(phone = "+９１９８７６５４３２１０"))
+        assertNull(validate(phone = "+919876543210"))
+    }
+
+    @Test fun acceptsSupportedPhoneFormattingCharacters() {
+        assertNull(validate(phone = "+91 (987) 654-3210"))
+        assertNull(validate(phone = "9876543210"))
+    }
+
     @Test fun coordinatesMustBeProvidedAsAValidPair() {
         val expected = "Enter valid latitude and longitude together, or leave both blank."
         assertEquals(expected, validate(latitude = "15.8"))

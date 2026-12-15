@@ -14,7 +14,7 @@ object OfflineEmergencyResourcePolicy {
         if (name.isBlank() || category.isBlank() || address.isBlank()) {
             return "Enter a service name, category and address."
         }
-        if (phone.isNotBlank() && phone.any { !(it.isDigit() || it in "+- ()") }) {
+        if (phone.isNotBlank() && phone.any { !(it in '0'..'9' || it in "+- ()") }) {
             return "Check the phone number format."
         }
         if (latitude.isNotBlank() || longitude.isNotBlank()) {
