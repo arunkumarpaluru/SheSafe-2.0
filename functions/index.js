@@ -2,7 +2,7 @@ const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https")
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const crypto = require("node:crypto");
-const { isValidShareToken, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters } = require("./security");
+const { isValidShareToken, isValidSessionId, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters } = require("./security");
 
 initializeApp();
 const db = getFirestore();
@@ -41,12 +41,12 @@ exports.createLocationShare = onCall({ region: REGION, enforceAppCheck: false },
 
 exports.updateSharedLocation = onCall({ region: REGION, enforceAppCheck: false }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Authentication required.");
-  const sessionId = clean(request.data?.sessionId, 80);
+  const sessionId = request.data?.sessionId;
   const latitude = request.data?.latitude;
   const longitude = request.data?.longitude;
   const accuracyMeters = request.data?.accuracyMeters;
   const capturedAtMillis = request.data?.capturedAtMillis;
-  if (!sessionId || !isValidLocationPoint({ latitude, longitude, capturedAtMillis })) {
+  if (!isValidSessionId(sessionId) || !isValidLocationPoint({ latitude, longitude, capturedAtMillis })) {
     throw new HttpsError("invalid-argument", "Invalid or stale location point.");
   }
   const ref = db.collection("locationSessions").doc(sessionId);
@@ -70,8 +70,8 @@ exports.updateSharedLocation = onCall({ region: REGION, enforceAppCheck: false }
 
 exports.stopLocationShare = onCall({ region: REGION, enforceAppCheck: false }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Authentication required.");
-  const sessionId = clean(request.data?.sessionId, 80);
-  if (!sessionId) throw new HttpsError("invalid-argument", "Session ID required.");
+  const sessionId = request.data?.sessionId;
+  if (!isValidSessionId(sessionId)) throw new HttpsError("invalid-argument", "Valid session ID required.");
   const ref = db.collection("locationSessions").doc(sessionId);
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
