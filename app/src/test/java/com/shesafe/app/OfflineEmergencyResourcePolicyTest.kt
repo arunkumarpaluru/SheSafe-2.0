@@ -20,6 +20,25 @@ class OfflineEmergencyResourcePolicyTest {
         assertEquals("", OfflineEmergencyResourcePolicy.sanitizeText("Emergency clinic", -1))
     }
 
+
+    @Test fun coordinateParserAcceptsOnlyFiniteNumericValues() {
+        assertEquals(12.5, OfflineEmergencyResourcePolicy.parseFiniteCoordinate(12.5), 0.0)
+        assertEquals(null, OfflineEmergencyResourcePolicy.parseFiniteCoordinate("12.5"))
+        assertEquals(null, OfflineEmergencyResourcePolicy.parseFiniteCoordinate(Double.NaN))
+        assertEquals(null, OfflineEmergencyResourcePolicy.parseFiniteCoordinate(Double.POSITIVE_INFINITY))
+        assertEquals(null, OfflineEmergencyResourcePolicy.parseFiniteCoordinate(null))
+    }
+
+    @Test fun timestampParserRequiresExactIntegerNumericValues() {
+        assertEquals(123L, OfflineEmergencyResourcePolicy.parseSafeIntegerTimestamp(123L))
+        assertEquals(123L, OfflineEmergencyResourcePolicy.parseSafeIntegerTimestamp(123))
+        assertEquals(null, OfflineEmergencyResourcePolicy.parseSafeIntegerTimestamp(123.0))
+        assertEquals(null, OfflineEmergencyResourcePolicy.parseSafeIntegerTimestamp(123.5))
+        assertEquals(null, OfflineEmergencyResourcePolicy.parseSafeIntegerTimestamp("123"))
+        assertEquals(null, OfflineEmergencyResourcePolicy.parseSafeIntegerTimestamp(Double.NaN))
+        assertEquals(null, OfflineEmergencyResourcePolicy.parseSafeIntegerTimestamp(Long.MAX_VALUE.toString() + "0"))
+    }
+
     @Test fun acceptsPhoneNumbersWithSevenToFifteenDigits() {
         assertTrue(OfflineEmergencyResourcePolicy.isValidPhone("+91 98765 43210"))
         assertTrue(OfflineEmergencyResourcePolicy.isValidPhone("123-4567"))
