@@ -9,7 +9,7 @@ class OfflineEmergencyResourcePolicyTest {
     @Test fun removesControlAndBidirectionalFormattingCharacters() {
         assertEquals(
             "City Hospital Main Road",
-            OfflineEmergencyResourcePolicy.sanitizeText("City\u0000 Hospital\u202E Main Road", 80)
+            OfflineEmergencyResourcePolicy.sanitizeText("City\u0000 Hospital\u202E Main Road\u200E\u200F\u061C", 80)
         )
     }
 
