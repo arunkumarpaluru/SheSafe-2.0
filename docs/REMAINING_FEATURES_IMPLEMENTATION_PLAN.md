@@ -3,12 +3,14 @@
 This plan tracks the eight incomplete workstreams. A workstream is not complete because a screen, permission, placeholder, or generic API exists. Each item requires the acceptance evidence below.
 
 ## 1. Wearable SOS integration
-- Select and document supported accessory models and a vendor-neutral protocol boundary.
-- Require authenticated accessory identity and replay-resistant event handling before accepting an SOS trigger.
+- Wear OS Data Layer requests use a versioned message shape with UUID event IDs, freshness checks and persisted replay rejection; phone-side confirmation is required before SOS starts.
+- This does not authenticate the sender cryptographically. The phone confirmation is a safety boundary, not proof of watch identity.
+- The BLE profile is SheSafe-specific; only accessories whose firmware implements its service and characteristic can interoperate. Generic BLE discovery is not generic SOS support.
+- Apple Watch requires a separate iOS companion app; proprietary watches require their vendor SDK/API or firmware support.
 - Handle pairing, unpairing, lost connection, low battery, firmware/version mismatch, and duplicate events.
 - Keep phone-side SOS permissions, cooldown, and delivery-status truthfulness in force.
 - Acceptance: protocol tests, spoof/replay tests, reconnect tests, and physical tests on every supported accessory model.
-- Blocker: no supported accessory protocol/model has been selected. Generic BLE discovery is not SOS integration.
+- Blocker: no physical watch or accessory has been supplied, so interoperability and reliability are not verified.
 
 ## 2. Authenticated guardian acknowledgement
 - Define the acknowledgement channel and threat model before accepting incoming messages as trusted.
