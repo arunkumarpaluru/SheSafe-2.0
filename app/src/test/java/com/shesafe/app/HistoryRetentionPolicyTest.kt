@@ -31,4 +31,9 @@ class HistoryRetentionPolicyTest {
         assertFalse(HistoryRetentionPolicy.shouldRemoveOldest(HistoryRetentionPolicy.DEFAULT_LIMIT, HistoryRetentionPolicy.DEFAULT_LIMIT))
     }
 
+    @Test fun minimumRetentionRemovesOnlyWhenCountExceedsTen() {
+        assertFalse(HistoryRetentionPolicy.shouldRemoveOldest(10, 10))
+        assertTrue(HistoryRetentionPolicy.shouldRemoveOldest(11, 10))
+    }
+
 }
