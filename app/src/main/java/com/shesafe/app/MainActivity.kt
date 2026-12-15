@@ -373,6 +373,12 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                 @Suppress("DEPRECATION")
                 val manager = getSystemService(SmsManager::class.java) ?: SmsManager.getDefault()
                 val parts = manager.divideMessage(message)
+                if (parts.isEmpty() || parts.size > 255) {
+                    markInitialSmsFailure(eventId, c.phone)
+                    updateRecipientStatus(eventId, c.phone, "sentStatus", "Failed: message exceeds the supported multipart segment limit")
+                    results += "SMS not submitted to " + c.name + "; message exceeds the supported segment limit."
+                    return@forEach
+                }
                 val sentIntents = ArrayList<PendingIntent>()
                 val deliveryIntents = ArrayList<PendingIntent>()
                 repeat(parts.size) { part ->
