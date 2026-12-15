@@ -47,6 +47,7 @@ object PrivacyControls {
                 .remove("location_session_active")
                 .remove("location_session_last_fix")
                 .remove("location_session_retention")
+                .remove(SmartSosEscalation.KEY_ENABLED)
                 .commit()
         } catch (_: Exception) { false }
         if (!encryptedDeleted) return false

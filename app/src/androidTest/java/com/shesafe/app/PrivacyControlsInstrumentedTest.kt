@@ -28,6 +28,7 @@ class PrivacyControlsInstrumentedTest {
             .putInt("evidence_retention_limit", 25)
             .putString("offline_emergency_resources", "[{\"id\":\"test\"}]")
             .putBoolean("location_session_active", true)
+            .putBoolean(SmartSosEscalation.KEY_ENABLED, true)
             .putString("location_session_points", "[]")
             .commit()
         context.getSharedPreferences("medical_id_local", Context.MODE_PRIVATE)
@@ -47,6 +48,7 @@ class PrivacyControlsInstrumentedTest {
             "location_session_points", "location_session_last_fix"
         ).forEach { key -> assertFalse("Expected $key to be cleared", prefs.contains(key)) }
         assertFalse(prefs.getBoolean("location_session_active", false))
+        assertFalse(prefs.getBoolean(SmartSosEscalation.KEY_ENABLED, false))
         assertTrue(EvidenceVault.list(context).isEmpty())
         assertTrue(context.getSharedPreferences("medical_id_local", Context.MODE_PRIVATE).all.isEmpty())
         assertTrue(context.getSharedPreferences("safe_journey", Context.MODE_PRIVATE).all.isEmpty())
