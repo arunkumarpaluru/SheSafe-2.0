@@ -86,7 +86,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
             try {
                 val intent = android.content.Intent(applicationContext, SmsStatusReceiver::class.java).apply {
                     action = ACTION_SMS_SENT
-                    data = android.net.Uri.parse("shesafe://sms-callback/${android.net.Uri.encode(eventId)}/${phone.hashCode()}/$partIndex/$nextAttempt/sent")
+                    data = android.net.Uri.parse(SmsIdentityPolicy.callbackData(eventId, phone, partIndex, nextAttempt, "sent"))
                     putExtra("event_id", eventId)
                     putExtra("phone", phone)
                     putExtra("part_index", partIndex)
@@ -100,7 +100,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
                 )
                 val deliveryIntent = android.content.Intent(applicationContext, SmsStatusReceiver::class.java).apply {
                     action = "com.shesafe.app.SMS_DELIVERED"
-                    data = android.net.Uri.parse("shesafe://sms-callback/${android.net.Uri.encode(eventId)}/${phone.hashCode()}/$partIndex/$nextAttempt/delivered")
+                    data = android.net.Uri.parse(SmsIdentityPolicy.callbackData(eventId, phone, partIndex, nextAttempt, "delivered"))
                     putExtra("event_id", eventId)
                     putExtra("phone", phone)
                     putExtra("part_index", partIndex)
@@ -181,7 +181,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(
-                "sms-retry-" + eventId + "-" + phone.hashCode() + "-" + attempt,
+                SmsIdentityPolicy.uniqueRetryWorkName(eventId, phone, attempt),
                 androidx.work.ExistingWorkPolicy.KEEP, request
             )
         }
