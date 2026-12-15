@@ -1,18 +1,17 @@
 package com.shesafe.app
 
 object GuardianAcknowledgementPolicy {
-    /**
-     * Keep digits and at most one leading international '+'.
-     * Formatting characters are ignored, but an embedded '+' must not
-     * become part of the canonical value used for recipient matching.
-     */
+    /** Canonicalize common formatting without repairing malformed phone input. */
     fun normalizePhone(value: String): String {
-        // Reject non-ASCII decimal digits rather than silently folding lookalikes
-        // into the canonical sender number used for guardian identity matching.
-        if (value.any { it.isDigit() && it !in '0'..'9' }) return ""
-        val digits = value.filter { it in '0'..'9' }
+        val trimmed = value.trim()
+        if (trimmed.isEmpty()) return ""
+        if (trimmed.any { !(it in '0'..'9' || it in "+- ()") }) return ""
+        val plusCount = trimmed.count { it == '+' }
+        val hasLeadingPlus = trimmed.startsWith("+")
+        if (plusCount > 1 || (plusCount == 1 && !hasLeadingPlus)) return ""
+        val digits = trimmed.filter { it in '0'..'9' }
         if (digits.isEmpty()) return ""
-        return if (value.trimStart().startsWith("+")) "+$digits" else digits
+        return if (hasLeadingPlus) "+$digits" else digits
     }
 
     fun isEventRecipient(enteredPhone: String, savedPhones: List<String>): Boolean =

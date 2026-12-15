@@ -11,22 +11,19 @@ class GuardianAcknowledgementPolicyTest {
         assertFalse(GuardianAcknowledgementPolicy.isEventRecipient("+91 98765-43211", listOf("+919876543210")))
     }
 
-    @Test fun normalizesFormattingAndKeepsOnlyOneLeadingPlus() {
+    @Test fun normalizesSupportedFormattingAndKeepsOneLeadingPlus() {
         assertEquals("+919876543210", GuardianAcknowledgementPolicy.normalizePhone("  +91 (987) 65-43210 "))
-        assertEquals("919876543210", GuardianAcknowledgementPolicy.normalizePhone("91+98765+43210"))
-        assertEquals("+919876543210", GuardianAcknowledgementPolicy.normalizePhone("++91 98765 43210"))
+        assertEquals("919876543210", GuardianAcknowledgementPolicy.normalizePhone("91 98765 43210"))
+        assertEquals("", GuardianAcknowledgementPolicy.normalizePhone("91+98765+43210"))
+        assertEquals("", GuardianAcknowledgementPolicy.normalizePhone("++91 98765 43210"))
+        assertEquals("", GuardianAcknowledgementPolicy.normalizePhone("+91/9876543210"))
         assertEquals("", GuardianAcknowledgementPolicy.normalizePhone(" + - ( ) "))
     }
 
     @Test fun rejectsUnicodeDigitsInsteadOfMatchingAnAsciiContact() {
         assertEquals("", GuardianAcknowledgementPolicy.normalizePhone("+９１９８７６５４３２１０"))
         assertEquals("", GuardianAcknowledgementPolicy.normalizePhone("+91 98765 ４３２１０"))
-        assertFalse(
-            GuardianAcknowledgementPolicy.isEventRecipient(
-                "+９１９８７６５４３２１０",
-                listOf("+919876543210")
-            )
-        )
+        assertFalse(GuardianAcknowledgementPolicy.isEventRecipient("+９１９８７６５４３２１０", listOf("+919876543210")))
     }
 
     @Test fun rejectsBlankPhoneAndBlankReply() {
@@ -36,22 +33,10 @@ class GuardianAcknowledgementPolicyTest {
     }
 
     @Test fun rejectsRepliesLongerThanFiveHundredCharacters() {
-        assertFalse(
-            GuardianAcknowledgementPolicy.isValidReply(
-                "+919876543210",
-                "x".repeat(501),
-                listOf("+919876543210")
-            )
-        )
+        assertFalse(GuardianAcknowledgementPolicy.isValidReply("+919876543210", "x".repeat(501), listOf("+919876543210")))
     }
 
     @Test fun acceptsBoundedReplyFromAnEventRecipient() {
-        assertTrue(
-            GuardianAcknowledgementPolicy.isValidReply(
-                "+919876543210",
-                "I'm safe and have received your alert.",
-                listOf("+919876543210")
-            )
-        )
+        assertTrue(GuardianAcknowledgementPolicy.isValidReply("+919876543210", "I'm safe and have received your alert.", listOf("+919876543210")))
     }
 }
