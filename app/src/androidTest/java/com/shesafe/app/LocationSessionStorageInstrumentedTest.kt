@@ -40,6 +40,19 @@ class LocationSessionStorageInstrumentedTest {
     }
 
     @Test
+    fun corruptStoredHistoryIsPreservedAndCallbackIsRejected() {
+        val prefs = SecureStorage.preferences(context)
+        LocationSessionStorage.clear(context)
+        val corrupt = "{not-valid-json"
+        assertTrue(prefs.edit().putBoolean("location_session_active", true).putString("location_session_points", corrupt).commit())
+
+        assertFalse(LocationSessionStorage.appendIfActive(context, location()))
+        assertEquals(corrupt, prefs.getString("location_session_points", null))
+        assertFalse(prefs.contains("location_session_last_fix"))
+        LocationSessionStorage.clear(context)
+    }
+
+    @Test
     fun staleOrFutureLocationCallbackIsRejected() {
         val prefs = SecureStorage.preferences(context)
         LocationSessionStorage.clear(context)
