@@ -164,5 +164,9 @@ private fun loadCachedResources(raw: String?): List<CachedEmergencyResource> {
                 item.optLong("savedAt", item.optLong("verifiedAt", 0L)).coerceAtLeast(0L)
             )
         }
+            // Bound corrupted/legacy preference data and ignore duplicate IDs so rendering,
+            // deletion and subsequent persistence operate on a stable, finite collection.
+            .distinctBy { it.id }
+            .take(100)
     } catch (_: Exception) { emptyList() }
 }

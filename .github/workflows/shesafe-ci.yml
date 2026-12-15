@@ -1,8 +1,8 @@
 name: SheSafe CI
 
-# One CI entry point for the complete Android, Wear OS and Firebase validation suite.
-# Pull-request updates run the whole suite once; manual dispatch is available for reruns.
 on:
+  push:
+    branches: [main, "improvement/**", "feature/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:
