@@ -560,14 +560,18 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     }
 
     private fun readHistory(): List<EmergencyEvent> {
-        val raw = SecureStorage.preferences(this).getString("event_history", "[]") ?: "[]"
-        return try {
-            val array = JSONArray(raw)
-            (0 until array.length()).map { i ->
-                val item = array.getJSONObject(i)
-                EmergencyEvent(item.optString("eventId", "Unknown event"), item.optString("time", "Unknown time"), item.optString("result", "No result recorded"), item.optInt("contactCount", 0), (0 until (item.optJSONArray("recipients")?.length() ?: 0)).map { j -> item.optJSONArray("recipients")!!.optJSONObject(j)?.let { it.optString("name") + ": SMS " + it.optString("sentStatus", "Pending") + "; delivery " + it.optString("deliveryStatus", "Awaiting report") } ?: "Recipient status unavailable" })
-            }.reversed()
-        } catch (_: Exception) { emptyList() }
+        synchronized(EmergencyEventHistoryStorage.lock) {
+    
+            val raw = SecureStorage.preferences(this).getString("event_history", "[]") ?: "[]"
+            return try {
+                val array = JSONArray(raw)
+                (0 until array.length()).map { i ->
+                    val item = array.getJSONObject(i)
+                    EmergencyEvent(item.optString("eventId", "Unknown event"), item.optString("time", "Unknown time"), item.optString("result", "No result recorded"), item.optInt("contactCount", 0), (0 until (item.optJSONArray("recipients")?.length() ?: 0)).map { j -> item.optJSONArray("recipients")!!.optJSONObject(j)?.let { it.optString("name") + ": SMS " + it.optString("sentStatus", "Pending") + "; delivery " + it.optString("deliveryStatus", "Awaiting report") } ?: "Recipient status unavailable" })
+                }.reversed()
+            } catch (_: Exception) { emptyList() }
+        
+        }
     }
 
     private fun lastKnownLocationText(freshLocation: Location? = null): String {
