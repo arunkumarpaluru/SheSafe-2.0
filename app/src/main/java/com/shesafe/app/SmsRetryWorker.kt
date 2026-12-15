@@ -27,7 +27,12 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
         } catch (_: Exception) {
             return storageUnavailableResult()
         }
-        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        // Fail closed: a corrupt history must not silently discard a pending retry.
+        val history = try {
+            JSONArray(prefs.getString("event_history", "[]") ?: "[]")
+        } catch (_: Exception) {
+            return Result.failure()
+        }
         var message = ""
         var retryAttempt = 0
         var failedParts = emptyList<Int>()
