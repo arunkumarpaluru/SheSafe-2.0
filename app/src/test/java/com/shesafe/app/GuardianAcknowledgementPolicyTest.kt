@@ -43,4 +43,8 @@ class GuardianAcknowledgementPolicyTest {
         assertFalse(GuardianAcknowledgementPolicy.isEventRecipient("+9198765432109", listOf("+919876543210")))
     }
 
+    @Test fun normalizesAsciiDigitsWithoutChangingTheirOrder() {
+        assertEquals("+1234567890", GuardianAcknowledgementPolicy.normalizePhone("+1 (234) 567-890"))
+    }
+
 }
