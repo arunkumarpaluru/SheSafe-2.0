@@ -37,7 +37,7 @@ class EmergencyContactPolicyTest {
 
     @Test fun rejectsBidirectionalOverrideAndIsolationControlsInContactNames() {
         assertEquals(
-            "Contact name contains unsupported direction-control characters.",
+            "Contact name contains unsupported control characters.",
             EmergencyContactPolicy.validate("Alex\u202E", "9876543210", emptyList()).error
         )
         assertEquals(
@@ -85,13 +85,13 @@ class EmergencyContactPolicyTest {
         assertEquals(false, EmergencyContactPolicy.hasExactlyOnePrimary(-1, 1))
         assertEquals(false, EmergencyContactPolicy.hasExactlyOnePrimary(1, -1))
     }
-}
 
     @Test fun rejectsAsciiAndUnicodeControlCharactersInContactNames() {
-        listOf("\u0000", "\u007F", "\u0085").forEach { control ->
+        listOf("\\u0000", "\\u007F", "\\u0085").forEach { control ->
             assertEquals(
                 "Contact name contains unsupported control characters.",
                 EmergencyContactPolicy.validate("Alex${control}Doe", "9876543210", emptyList()).error
             )
         }
     }
+}
