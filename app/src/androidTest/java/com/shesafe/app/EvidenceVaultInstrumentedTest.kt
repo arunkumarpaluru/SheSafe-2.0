@@ -52,6 +52,19 @@ class EvidenceVaultInstrumentedTest {
         }
     }
     @Test
+    fun rapidEvidenceSavesUseDistinctFilesWithoutChangingCallerAudioBuffer() {
+        EvidenceVault.clearAll(context)
+        val original = byteArrayOf(3, 1, 4, 1, 5, 9)
+        assertTrue(EvidenceVault.saveAudio(context, original))
+        assertTrue(EvidenceVault.saveAudio(context, original))
+        val saved = EvidenceVault.list(context).filter { it.file.name.startsWith("evidence_audio_") }
+        assertTrue("Both rapid saves must be retained as separate files", saved.size >= 2)
+        assertTrue(saved.map { it.file.name }.distinct().size >= 2)
+        assertTrue("The caller-owned audio buffer must remain unchanged", original.contentEquals(byteArrayOf(3, 1, 4, 1, 5, 9)))
+        assertTrue(EvidenceVault.clearAll(context))
+    }
+
+    @Test
     fun encryptedAudioCanBeLoadedAndDeleted() {
         EvidenceVault.clearAll(context)
         val original = byteArrayOf(0, 1, 2, 3, 4, 5, 10, 20, 30)
