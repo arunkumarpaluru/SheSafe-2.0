@@ -40,6 +40,17 @@ This checklist is for manual verification on supported Android phones. It is a t
 - [ ] Start live location sharing only through its explicit control. Verify the active state is visible and stopping the session ends sharing.
 - [ ] Verify opening the SOS hub or running the drill does not silently start live location sharing.
 
+## Smart SOS escalation
+
+- [ ] Enable Smart SOS escalation and trigger a test SOS with at least two consenting test contacts. Verify no escalation prompt appears before the configured five-minute delay.
+- [ ] Record a guardian response in-app before the delay expires. Verify the queued work and any visible escalation notification are cancelled.
+- [ ] Receive a matching incoming SAFE event-ID SMS without manually reviewing it. Verify it is labelled unverified and does not suppress the follow-up reminder.
+- [ ] Disable Smart SOS escalation while a reminder is queued. Verify queued work and visible reminders are cancelled and no later prompt appears.
+- [ ] With a test event containing a blank/missing second recipient and a valid later backup contact, verify the first available backup is selected and the primary contact is never selected as the backup.
+- [ ] Verify a deleted event, malformed event history, or missing backup contact produces no escalation notification.
+- [ ] Simulate notification permission denial and WorkManager initialization/enqueue failure where practical. Verify the primary SOS SMS/call path remains unaffected and no success state claims a reminder was scheduled.
+- [ ] Open the escalation notification and verify it launches a prefilled SMS composer. Confirm no SMS is sent until the user reviews and taps Send.
+
 ## SMS, call, and location
 
 - [ ] With consenting test numbers, verify separate SMS submissions for each saved contact and a call attempt to the primary contact only.
