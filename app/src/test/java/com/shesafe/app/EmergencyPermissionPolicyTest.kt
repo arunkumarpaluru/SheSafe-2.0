@@ -29,6 +29,13 @@ class EmergencyPermissionPolicyTest {
         )
     }
 
+    @Test fun blankPermissionIdentifiersAreNeverRequested() {
+        assertEquals(
+            emptyList<String>(),
+            EmergencyPermissionPolicy.missingCriticalPermissions(false, false, " ", "")
+        )
+    }
+
     @Test fun locationPermissionIsNotACoreSosPrerequisite() {
         assertEquals(
             listOf("SEND_SMS"),
