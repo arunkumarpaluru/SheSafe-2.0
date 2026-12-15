@@ -85,19 +85,18 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
                 volumeDownHeld = true
                 val now = System.currentTimeMillis()
-                if (firstVolumeDownPressAt == 0L || now - firstVolumeDownPressAt > 4_000L) {
-                    firstVolumeDownPressAt = now
-                    volumeDownPressCount = 1
-                } else {
-                    volumeDownPressCount++
-                }
-                if (volumeDownPressCount >= 5 && !volumeUpHeld) {
-                    volumeDownPressCount = 0
-                    firstVolumeDownPressAt = 0L
+                val sequence = VolumeDownGesturePolicy.recordPress(
+                    now, firstVolumeDownPressAt, volumeDownPressCount, volumeUpHeld
+                )
+                firstVolumeDownPressAt = sequence.firstPressAt
+                volumeDownPressCount = sequence.pressCount
+                if (sequence.shouldTrigger) {
                     triggerHardwareSos(now, "Five Volume Down presses detected. SOS triggered.")
                 }
             }
             if (volumeUpHeld && volumeDownHeld && !volumeChordTriggered && volumeChordRunnable == null) {
+                volumeDownPressCount = 0
+                firstVolumeDownPressAt = 0L
                 val task = Runnable {
                     if (volumeUpHeld && volumeDownHeld && !volumeChordTriggered && !isFinishing) {
                         volumeChordTriggered = true
