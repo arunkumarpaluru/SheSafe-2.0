@@ -252,8 +252,11 @@ class JourneyEscalationWorker(context: Context, params: WorkerParameters) : Work
         for (index in 0 until contacts.length()) {
             val contact = contacts.optJSONObject(index) ?: continue
             if (contact.optBoolean("primary", false)) {
-                primaryPhone = contact.optString("phone").trim().takeIf { it.isNotBlank() }
-                break
+                val normalizedPhone = GuardianAcknowledgementPolicy.normalizePhone(contact.optString("phone"))
+                if (normalizedPhone.isNotBlank()) {
+                    primaryPhone = normalizedPhone
+                    break
+                }
             }
         }
 
