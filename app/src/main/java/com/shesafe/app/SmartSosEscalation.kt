@@ -138,18 +138,25 @@ object SmartSosEscalation {
     /** Turning the opt-in off cancels every queued escalation and its visible notification. */
     @Synchronized
     fun cancelAll(context: Context) {
-        val prefs = SecureStorage.preferences(context)
-        val tracked = runCatching {
-            prefs.getStringSet(KEY_PENDING_NOTIFICATIONS, emptySet())?.toSet().orEmpty()
-        }.getOrDefault(emptySet())
-        val history = runCatching { JSONArray(prefs.getString("event_history", "[]") ?: "[]") }.getOrDefault(JSONArray())
+        // Storage may be unavailable during startup or after a device/storage
+        // failure. Work cancellation must still be attempted independently.
+        val prefs = runCatching { SecureStorage.preferences(context) }.getOrNull()
+        val tracked = prefs?.let {
+            runCatching {
+                it.getStringSet(KEY_PENDING_NOTIFICATIONS, emptySet())?.toSet().orEmpty()
+            }.getOrDefault(emptySet())
+        }.orEmpty()
+        val history = prefs?.let {
+            runCatching { JSONArray(it.getString("event_history", "[]") ?: "[]") }
+                .getOrDefault(JSONArray())
+        } ?: JSONArray()
         val eventIds = tracked + (0 until history.length()).mapNotNull { index ->
             history.optJSONObject(index)?.optString("eventId")?.takeIf { UUID_PATTERN.matches(it) }
         }
         eventIds.forEach { eventId ->
             runCatching { NotificationManagerCompat.from(context).cancel(eventId.hashCode()) }
         }
-        runCatching { prefs.edit().remove(KEY_PENDING_NOTIFICATIONS).commit() }
+        runCatching { prefs?.edit()?.remove(KEY_PENDING_NOTIFICATIONS)?.commit() }
         runCatching { WorkManager.getInstance(context).cancelAllWorkByTag(WORK_TAG) }
     }
 
