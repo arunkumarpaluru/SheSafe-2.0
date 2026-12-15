@@ -133,14 +133,19 @@ fun EvidenceCaptureCard() {
                 val file = temporaryAudio
                 if (save && file != null && file.exists()) {
                     val bytes = file.readBytes()
-                    status = if (EvidenceVault.saveAudio(context, bytes)) {
-                        "Audio evidence encrypted and saved privately on this device."
-                    } else {
-                        "Could not encrypt or save audio. The temporary recording was discarded."
-                    }
+                    val saved = EvidenceVault.saveAudio(context, bytes)
                     bytes.fill(0)
-                    EvidenceVault.applyRetention(context, retentionLimit)
+                    val retentionApplied = if (saved) {
+                        EvidenceVault.applyRetention(context, retentionLimit)
+                    } else {
+                        false
+                    }
                     items = EvidenceVault.list(context)
+                    status = when {
+                        !saved -> "Could not encrypt or save audio. The temporary recording was discarded."
+                        retentionApplied -> "Audio evidence encrypted and saved privately on this device."
+                        else -> "Audio evidence was saved encrypted, but the selected retention limit could not be fully applied. Review saved evidence and available storage."
+                    }
                 }
             } catch (_: Exception) {
                 status = "Recording ended before a valid audio clip was available."
@@ -211,9 +216,13 @@ fun EvidenceCaptureCard() {
             status = "No photo was captured."
         } else if (EvidenceVault.savePhoto(context, bitmap)) {
             preview = bitmap
-            EvidenceVault.applyRetention(context, retentionLimit)
+            val retentionApplied = EvidenceVault.applyRetention(context, retentionLimit)
             items = EvidenceVault.list(context)
-            status = "Photo encrypted and saved privately on this device."
+            status = if (retentionApplied) {
+                "Photo encrypted and saved privately on this device."
+            } else {
+                "Photo was saved encrypted, but the selected retention limit could not be fully applied. Review saved evidence and available storage."
+            }
         } else {
             status = "Could not encrypt or save the photo. It was not retained by SheSafe."
         }
