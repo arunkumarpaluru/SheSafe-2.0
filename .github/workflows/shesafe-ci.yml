@@ -69,7 +69,8 @@ jobs:
 
   android-instrumentation:
     name: Android instrumentation tests (API 35)
-    runs-on: ubuntu-24.04
+    # Keep the emulator job on the runner image with the most mature KVM support.
+    runs-on: ubuntu-22.04
     env:
       ORG_GRADLE_PROJECT_MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
     concurrency:
@@ -93,9 +94,11 @@ jobs:
           api-level: 35
           target: google_apis
           arch: x86_64
-          profile: pixel_2
+          profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          # Give the larger API 35 system image extra startup time on hosted runners.
+          boot-timeout: 900
           script: gradle --no-daemon :app:connectedDebugAndroidTest
 
   firebase-security:
