@@ -4,13 +4,14 @@ package com.shesafe.app
 internal object OfflineEmergencyResourcePolicy {
     const val MAX_ENTRIES = 100
     private const val MAX_FUTURE_TIMESTAMP_SKEW_MS = 5 * 60 * 1000L
+    private val DISALLOWED_FORMAT_CODE_POINTS = setOf(0x061C, 0x200E, 0x200F, 0x2060, 0xFEFF)
 
     fun sanitizeText(value: String, limit: Int): String {
         if (limit <= 0) return ""
         return value
             .filter { character ->
             !character.isISOControl() &&
-                character.code !in setOf(0x061C, 0x200E, 0x200F, 0x2060, 0xFEFF) &&
+                character.code !in DISALLOWED_FORMAT_CODE_POINTS &&
                 character.code !in 0x202A..0x202E &&
                 character.code !in 0x2066..0x206F
         }
