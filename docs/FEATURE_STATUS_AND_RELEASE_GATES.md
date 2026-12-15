@@ -19,7 +19,7 @@ This document distinguishes implemented source behavior, platform limitations an
 | Safety Companion | Guided topic selector with preset safety responses and optional Android text-to-speech | No microphone permission, speech recognition, wake word, generative AI, or automatic SOS trigger; TTS voice availability depends on the device |
 | Readiness diagnostics | Reports contact setup, permissions, location provider, validated internet, cellular hardware capabilities, battery and power-saver status | Does not verify active SIM registration, signal strength, carrier delivery or emergency-service reachability |
 | Low-battery alert | Optional local notification on Android low-battery broadcast; clears on battery-okay broadcast | Does not send SOS or contact anyone; notification permission/channel required |
-| Encrypted local storage | Keystore-backed encrypted preferences for core safety records; explicit delete-all action clears encrypted records and dedicated legacy Medical ID/Safe Journey stores | App-level PIN/duress-PIN gate is intentionally absent; Android device lock remains separate. Legacy migration, Keystore failure and deletion behavior need device testing |
+| Encrypted local storage | Keystore-backed encrypted preferences for core safety records; explicit delete-all action clears encrypted records and dedicated legacy Medical ID/Safe Journey stores; queues revocation of an active remote location share before removing its local session identifier | App-level PIN/duress-PIN gate is intentionally absent; Android device lock remains separate. Legacy migration, Keystore failure and deletion behavior need device testing |
 | Accessibility | Descriptive labels on SOS button, safety feature tiles and bottom-navigation icons | Broader TalkBack, font scaling, contrast, touch-target and dialog-announcement audit remains |
 
 ## Navigation
@@ -38,6 +38,7 @@ Primary bottom navigation: Home, Journey, SOS, History and Profile. Dedicated fe
 - Legacy preference migration plan, threat review and Keystore failure/recovery UX.
 - Instrumentation APK is compiled in CI but is not executed on a hosted emulator; hosted Android system startup has been unstable.
 - Physical-device/SIM validation remains required for microphone capture, offline language packs, TTS voice availability, permission revocation, interruptions, SMS/call behavior and emergency-trigger tuning.
+- Delete-all validation must cover both the no-active-share path and an active remote share: the revocation work must be durably enqueued before local session metadata is erased, and the share must become inaccessible after the worker succeeds.
 
 ## Release verification standard
 
