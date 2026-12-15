@@ -45,8 +45,8 @@ object SafeJourneyStore {
         SecureStorage.preferences(context).getBoolean(GUARDIAN_PROMPT_KEY, false)
 
     fun start(context: Context, destination: String, minutes: Int, guardianPromptEnabled: Boolean = false): Boolean {
-        if (minutes !in 1..1440) return false
-        val cleanDestination = destination.trim().ifBlank { "your destination" }
+        if (!JourneyInputPolicy.isValidDurationMinutes(minutes)) return false
+        val cleanDestination = JourneyInputPolicy.sanitizeDestination(destination)
         val due = System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(minutes.toLong())
         val prefs = SecureStorage.preferences(context)
         val persisted = prefs.edit()
@@ -86,8 +86,9 @@ object SafeJourneyStore {
         val storedEta = prefs.getLong(ETA_KEY, 0L)
         if (!JourneyReminderRecoveryPolicy.shouldRestore(isActive, storedEta)) return false
 
-        val cleanDestination = prefs.getString(DESTINATION_KEY, "your destination")
-            ?.ifBlank { "your destination" } ?: "your destination"
+        val cleanDestination = JourneyInputPolicy.sanitizeDestination(
+            prefs.getString(DESTINATION_KEY, "your destination") ?: "your destination"
+        )
         return try {
             val request = OneTimeWorkRequestBuilder<JourneyCheckInWorker>()
                 .setInputData(Data.Builder().putString("destination", cleanDestination).putLong("journey_eta", storedEta).build())
