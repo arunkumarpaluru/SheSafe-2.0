@@ -879,6 +879,26 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 }
             }
 
+            item {
+                val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                val greeting = when (hour) {
+                    in 5..11 -> "Good morning"
+                    in 12..16 -> "Good afternoon"
+                    else -> "Good evening"
+                }
+                Column(
+                    Modifier.fillMaxWidth().padding(top = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(greeting, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = ink)
+                    Text(
+                        "Review your safety setup before you head out.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = muted
+                    )
+                }
+            }
+
             item { ConnectivityStatusCard() }
             if (connectivityAssistRequested) {
                 item { ConnectivityAssistCard(onDismiss = onDismissConnectivityAssist) }
