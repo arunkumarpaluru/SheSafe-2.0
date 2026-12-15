@@ -43,6 +43,10 @@ class JourneyNotificationPolicyTest {
         assertFalse(JourneyNotificationPolicy.notificationsAvailable(true, true, 0))
     }
 
+    @Test fun negativeChannelImportanceDoesNotClaimNotificationsAvailable() {
+        assertFalse(JourneyNotificationPolicy.notificationsAvailable(true, true, -1))
+    }
+
     @Test fun enabledChannelAllowsNotifications() {
         assertTrue(JourneyNotificationPolicy.notificationsAvailable(true, true, 3))
     }
