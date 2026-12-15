@@ -39,6 +39,8 @@ object EvidenceVault {
             if (!EvidenceVaultPolicy.isValidPhotoBytes(output.size())) return false
             val plain = output.toByteArray()
             try {
+                val incomingBytes = plain.size.toLong() + EvidenceVaultPolicy.ENCRYPTED_FILE_OVERHEAD_BYTES
+                if (!EvidenceVaultPolicy.canStoreAdditionalBytes(storedEncryptedBytes(context), incomingBytes)) return false
                 val cipher = Cipher.getInstance(TRANSFORMATION)
                 cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
                 val encrypted = cipher.doFinal(plain)
@@ -78,6 +80,8 @@ object EvidenceVault {
         if (!EvidenceVaultPolicy.isValidAudioBytes(audioBytes.size)) return false
         var temporary: File? = null
         return try {
+            val incomingBytes = audioBytes.size.toLong() + EvidenceVaultPolicy.ENCRYPTED_FILE_OVERHEAD_BYTES
+            if (!EvidenceVaultPolicy.canStoreAdditionalBytes(storedEncryptedBytes(context), incomingBytes)) return false
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
             val encrypted = cipher.doFinal(audioBytes)
@@ -190,6 +194,17 @@ object EvidenceVault {
         } catch (_: Exception) {
             false
         }
+    }
+
+    private fun storedEncryptedBytes(context: Context): Long {
+        var total = 0L
+        directory(context).listFiles()?.forEach { file ->
+            if (!file.isFile || !file.name.endsWith(".enc")) return@forEach
+            val size = file.length()
+            if (size < 0L || total > Long.MAX_VALUE - size) return Long.MAX_VALUE
+            total += size
+        }
+        return total
     }
 
     private fun directory(context: Context): File =
