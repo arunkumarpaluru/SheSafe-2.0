@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { isValidShareToken, isValidSessionId, isValidSessionDurationMinutes, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters } = require("./security");
+const { isValidShareToken, isValidSessionId, isValidSessionDurationMinutes, isExpiredTimestamp, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters } = require("./security");
 
 test("accepts only a 256-bit base64url share token shape", () => {
   assert.equal(isValidShareToken("A".repeat(43)), true);
@@ -34,6 +34,20 @@ test("accepts only UUID v4 session identifiers", () => {
   assert.equal(isValidSessionId("../locationSessions/session"), false);
   assert.equal(isValidSessionId("not-a-uuid"), false);
   assert.equal(isValidSessionId(null), false);
+});
+
+
+test("fails closed for missing, malformed, expired, and unsafe expiry timestamps", () => {
+  const now = 1_800_000_000_000;
+  assert.equal(isExpiredTimestamp({ toMillis: () => now + 1 }, now), false);
+  assert.equal(isExpiredTimestamp({ toMillis: () => now }, now), true);
+  assert.equal(isExpiredTimestamp({ toMillis: () => now - 1 }, now), true);
+  assert.equal(isExpiredTimestamp(null, now), true);
+  assert.equal(isExpiredTimestamp({}, now), true);
+  assert.equal(isExpiredTimestamp({ toMillis: () => Number.NaN }, now), true);
+  assert.equal(isExpiredTimestamp({ toMillis: () => Number.MAX_SAFE_INTEGER + 1 }, now), true);
+  assert.equal(isExpiredTimestamp({ toMillis: () => { throw new Error("invalid timestamp"); } }, now), true);
+  assert.equal(isExpiredTimestamp({ toMillis: () => now + 1 }, 0), true);
 });
 
 test("validates coordinate ranges and rejects stale/future timestamps", () => {
