@@ -18,6 +18,9 @@ jobs:
   android-build:
     name: Android and Wear OS build, tests and APKs
     runs-on: ubuntu-24.04
+    env:
+      # Optional Android-restricted Maps key; empty keeps the map fallback active.
+      ORG_GRADLE_PROJECT_MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -67,6 +70,8 @@ jobs:
   android-instrumentation:
     name: Android instrumentation tests (API 35)
     runs-on: ubuntu-24.04
+    env:
+      ORG_GRADLE_PROJECT_MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
     concurrency:
       group: shesafe-api35-emulator
       cancel-in-progress: false

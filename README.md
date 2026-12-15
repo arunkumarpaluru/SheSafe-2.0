@@ -74,3 +74,16 @@ The Profile screen provides an explicit delete-all-local-safety-data action. Aft
 ## Remaining integrations and release workflow
 
 The repository contains working foundations for the following areas, but they are not all production-complete. Track the exact code scope, owner-operated setup, and acceptance checks in [Remaining integrations and release gates](docs/REMAINING_INTEGRATIONS.md). Do not describe a workstream as complete until its listed acceptance checks pass. In particular, Firebase production deployment, a generative-AI provider, licensed map data, wearable-specific protocols, and physical-device/SIM validation cannot be supplied by a source-code commit alone.
+
+
+## Google Maps configuration
+
+The Android app includes the Google Maps SDK for Android and Maps Compose. The embedded map is shown only when `MAPS_API_KEY` is configured; destination route planning can still open Google Maps without an embedded-map key.
+
+1. In the Google Cloud project, enable billing and **Maps SDK for Android**.
+2. Create an API key and restrict it to Android apps using package name `com.shesafe.app` plus the SHA-1 signing-certificate fingerprints for every build you intend to run (debug and release are different certificates).
+3. Under API restrictions, allow only **Maps SDK for Android**. Set quotas and budget alerts.
+4. For local builds, copy `local.properties.example` to `local.properties` and replace the placeholder value. This file is git-ignored.
+5. For GitHub Actions builds, add a repository Actions secret named `MAPS_API_KEY`. CI passes it to Gradle without writing it into source files. If the secret is absent, CI builds with the map fallback instead.
+
+The Android Maps key is necessarily present in the installed APK, so it must be protected with application/signing-certificate and API restrictions; do not mistake it for a private server credential. Google Maps billing and usage terms apply. SheSafe's locally saved emergency-resource list is separate and does not provide offline Google Maps tiles or offline routing.

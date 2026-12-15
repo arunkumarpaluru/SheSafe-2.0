@@ -1,0 +1,3 @@
+# Copy this file to local.properties (already excluded by .gitignore).
+# Replace the placeholder with an Android-restricted Google Maps SDK for Android key.
+MAPS_API_KEY=YOUR_ANDROID_RESTRICTED_MAPS_API_KEY
