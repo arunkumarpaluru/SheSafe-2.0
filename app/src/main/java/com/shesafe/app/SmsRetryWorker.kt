@@ -88,7 +88,16 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
             return Result.failure()
         }
         val nextAttempt = retryAttempt + 1
-        if (!markRetryingIfUnchanged(eventId, phone, retryAttempt, failedParts, totalParts, nextAttempt)) return Result.retry()
+        when (markRetryingIfUnchanged(eventId, phone, retryAttempt, failedParts, totalParts, nextAttempt)) {
+            RetryClaimResult.CLAIMED -> Unit
+            RetryClaimResult.STALE -> {
+                if (runAttemptCount < MAX_CALLBACK_WAIT_ATTEMPTS) return Result.retry()
+                updateStatus(eventId, phone, "Status changed during retry preparation; no retry submitted")
+                return Result.failure()
+            }
+            RetryClaimResult.STORAGE_UNAVAILABLE -> return storageUnavailableResult()
+            RetryClaimResult.EVENT_MISSING -> return Result.success()
+        }
         var submitted = 0
         var rejected = 0
         for (partIndex in failedParts) {
@@ -161,6 +170,8 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
      * A late carrier callback may have changed the failed-segment set after doWork()
      * first read it; never submit from that stale snapshot.
      */
+    private enum class RetryClaimResult { CLAIMED, STALE, STORAGE_UNAVAILABLE, EVENT_MISSING }
+
     private fun markRetryingIfUnchanged(
         eventId: String,
         phone: String,
@@ -168,32 +179,36 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
         expectedFailedParts: List<Int>,
         expectedPartCount: Int,
         attempt: Int
-    ): Boolean = synchronized(EmergencyEventHistoryStorage.lock) {
-        runCatching {
+    ): RetryClaimResult = synchronized(EmergencyEventHistoryStorage.lock) {
+        try {
             val prefs = SecureStorage.preferences(applicationContext)
             val history = JSONArray(prefs.getString("event_history", "[]") ?: "[]")
             for (i in 0 until history.length()) {
                 val event = history.optJSONObject(i) ?: continue
                 if (event.optString("eventId") != eventId) continue
-                val recipients = event.optJSONArray("recipients") ?: return@runCatching false
+                val recipients = event.optJSONArray("recipients") ?: return@synchronized RetryClaimResult.STALE
                 for (j in 0 until recipients.length()) {
                     val recipient = recipients.optJSONObject(j) ?: continue
                     if (recipient.optString("phone") != phone) continue
-                    if (recipient.optInt("retryCount", 0) != expectedRetryCount) return@runCatching false
-                    val statuses = recipient.optJSONArray("sentParts") ?: return@runCatching false
-                    if (statuses.length() != expectedPartCount) return@runCatching false
+                    if (recipient.optInt("retryCount", 0) != expectedRetryCount) return@synchronized RetryClaimResult.STALE
+                    val statuses = recipient.optJSONArray("sentParts") ?: return@synchronized RetryClaimResult.STALE
+                    if (statuses.length() != expectedPartCount) return@synchronized RetryClaimResult.STALE
                     val currentFailedParts = SmsRetryPolicy.failedSegments(
                         (0 until statuses.length()).map { statuses.optString(it, "Pending") }
-                    ) ?: return@runCatching false
-                    if (currentFailedParts != expectedFailedParts) return@runCatching false
+                    ) ?: return@synchronized RetryClaimResult.STALE
+                    if (currentFailedParts != expectedFailedParts) return@synchronized RetryClaimResult.STALE
                     recipient.put("retryCount", attempt)
                     recipient.put("sentStatus", "Retrying (attempt " + attempt + " of " + MAX_RETRIES + ")")
                     event.put("recipients", recipients)
-                    return@runCatching prefs.edit().putString("event_history", history.toString()).commit()
+                    return@synchronized if (prefs.edit().putString("event_history", history.toString()).commit()) {
+                        RetryClaimResult.CLAIMED
+                    } else RetryClaimResult.STORAGE_UNAVAILABLE
                 }
             }
-            false
-        }.getOrDefault(false)
+            RetryClaimResult.EVENT_MISSING
+        } catch (_: Exception) {
+            RetryClaimResult.STORAGE_UNAVAILABLE
+        }
     }
     private fun markPartFailed(eventId: String, phone: String, part: Int, count: Int) = mutateRecipient(eventId, phone) {
         val statuses = it.optJSONArray("sentParts") ?: JSONArray()
