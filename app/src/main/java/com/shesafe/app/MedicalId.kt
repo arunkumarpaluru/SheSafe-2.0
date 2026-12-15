@@ -12,12 +12,15 @@ data class MedicalProfile(
 )
 
 object MedicalProfilePolicy {
+    private fun clean(value: String, limit: Int): String =
+        value.filter { !it.isISOControl() || it == '\\n' || it == '\\t' }.trim().take(limit)
+
     fun sanitize(profile: MedicalProfile): MedicalProfile = MedicalProfile(
-        bloodGroup = profile.bloodGroup.trim().take(24),
-        allergies = profile.allergies.trim().take(500),
-        conditions = profile.conditions.trim().take(500),
-        medications = profile.medications.trim().take(500),
-        emergencyNote = profile.emergencyNote.trim().take(500)
+        bloodGroup = clean(profile.bloodGroup, 24),
+        allergies = clean(profile.allergies, 500),
+        conditions = clean(profile.conditions, 500),
+        medications = clean(profile.medications, 500),
+        emergencyNote = clean(profile.emergencyNote, 500)
     )
 }
 
