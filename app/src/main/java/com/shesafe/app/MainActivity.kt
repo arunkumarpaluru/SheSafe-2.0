@@ -340,9 +340,10 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     }
 
     private fun executeHelp(contacts: List<EmergencyContact>) {
-        acquireFreshLocation { freshLocation ->
-            executeHelpWithLocation(contacts, freshLocation)
-        }
+        // Never delay the emergency SMS/call while waiting for a GPS fix.
+        // lastKnownLocationText(null) includes a validated cached fix with its age
+        // and accuracy, or explicitly reports that location is unavailable.
+        executeHelpWithLocation(contacts, null)
     }
 
     /** Request a bounded foreground fix; SMS/call proceeds with cached or unavailable location on timeout. */
