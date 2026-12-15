@@ -18,6 +18,20 @@ function isValidSessionDurationMinutes(value) {
   return Number.isInteger(value) && value >= 5 && value <= 1440;
 }
 
+/** Fail closed when an expiry field is missing, malformed, or uses an unsafe clock. */
+function isExpiredTimestamp(timestamp, now = Date.now()) {
+  if (!timestamp || typeof timestamp.toMillis !== "function" || !Number.isSafeInteger(now) || now <= 0) {
+    return true;
+  }
+  let expiresAt;
+  try {
+    expiresAt = timestamp.toMillis();
+  } catch (_) {
+    return true;
+  }
+  return !Number.isSafeInteger(expiresAt) || expiresAt <= 0 || expiresAt <= now;
+}
+
 function isValidLocationPoint(point, now = Date.now()) {
   if (!point || typeof point !== "object" || Array.isArray(point)) return false;
   const { latitude, longitude, capturedAtMillis } = point;
@@ -50,4 +64,4 @@ function isLocationStale(capturedAtMillis, now = Date.now()) {
   return ageMs < -ALLOWED_FUTURE_CLOCK_SKEW_MS || ageMs > LIVE_LOCATION_MAX_AGE_MS;
 }
 
-module.exports = { isValidShareToken, isValidSessionId, isValidSessionDurationMinutes, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters };
+module.exports = { isValidShareToken, isValidSessionId, isValidSessionDurationMinutes, isExpiredTimestamp, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters };
