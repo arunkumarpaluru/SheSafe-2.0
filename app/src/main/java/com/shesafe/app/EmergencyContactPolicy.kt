@@ -32,10 +32,12 @@ object EmergencyContactPolicy {
         contacts.forEach { candidate ->
             if (normalized.size >= 5) return@forEach
             if (!candidate.id.matches(Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"))) return@forEach
+            val normalizedId = candidate.id.lowercase()
+            if (normalized.any { it.id == normalizedId }) return@forEach
             val result = validate(candidate.name, candidate.phone, normalized.map { it.phone })
             if (result.error != null) return@forEach
             normalized += EmergencyContact(
-                candidate.id.lowercase(),
+                normalizedId,
                 result.name,
                 result.phone,
                 candidate.primary && normalized.none { it.primary }
