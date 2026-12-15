@@ -63,6 +63,7 @@ internal object GuardianShareRevocationScheduler {
         if (raw == null) return emptyList()
         return try {
             val array = JSONArray(raw)
+            if (!GuardianRevocationQueuePolicy.isValidQueueSize(array.length())) return null
             GuardianRevocationQueuePolicy.normalize(
                 (0 until array.length()).map { index -> array.optString(index) }
             )
