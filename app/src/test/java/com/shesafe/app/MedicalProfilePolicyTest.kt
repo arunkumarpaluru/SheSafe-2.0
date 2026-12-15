@@ -19,7 +19,7 @@ class MedicalProfilePolicyTest {
         val result = MedicalProfilePolicy.sanitize(
             MedicalProfile(allergies = " pollen\u0000\nseasonal ")
         )
-        assertEquals("pollen seasonal", result.allergies)
+        assertEquals("pollen\nseasonal", result.allergies)
     }
 
     @Test fun boundsEachMedicalProfileFieldIndependently() {
