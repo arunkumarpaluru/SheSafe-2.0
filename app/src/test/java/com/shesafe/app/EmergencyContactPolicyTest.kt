@@ -41,7 +41,7 @@ class EmergencyContactPolicyTest {
             EmergencyContactPolicy.validate("Alex\u202E", "9876543210", emptyList()).error
         )
         assertEquals(
-            "Contact name contains unsupported direction-control characters.",
+            "Contact name contains unsupported control characters.",
             EmergencyContactPolicy.validate("\u2066Alex\u2069", "9876543210", emptyList()).error
         )
     }
