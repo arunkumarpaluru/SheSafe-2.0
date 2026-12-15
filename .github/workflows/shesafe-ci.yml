@@ -38,6 +38,8 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug
       - name: Compile phone instrumentation test APK
         run: gradle --no-daemon :app:assembleDebugAndroidTest
+      - name: Run Wear OS packet unit tests
+        run: gradle --no-daemon :wear:testDebugUnitTest
       - name: Assemble Wear OS companion APK
         run: gradle --no-daemon :wear:assembleDebug
       - name: Upload phone debug APK

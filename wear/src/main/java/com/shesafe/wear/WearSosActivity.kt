@@ -1,4 +1,5 @@
 package com.shesafe.wear
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -9,7 +10,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.google.android.gms.wearable.Wearable
-import java.util.UUID
 
 class WearSosActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,13 +31,12 @@ class WearSosActivity : ComponentActivity() {
                                 Button(onClick = {
                                     confirm = false
                                     status = "Sending request…"
-                                    val eventId = UUID.randomUUID().toString()
-                                    val payload = "SHESAFE1|SOS|$eventId|${System.currentTimeMillis()}".toByteArray(Charsets.UTF_8)
+                                    val payload = WearSosPacket.create(System.currentTimeMillis())
                                     Wearable.getNodeClient(this@WearSosActivity).connectedNodes
                                         .addOnSuccessListener { nodes ->
                                             if (nodes.isEmpty()) status = "No connected phone. Use the phone SOS control."
                                             else nodes.forEach { node ->
-                                                Wearable.getMessageClient(this@WearSosActivity).sendMessage(node.id, "/shesafe/sos", payload)
+                                                Wearable.getMessageClient(this@WearSosActivity).sendMessage(node.id, WearSosPacket.PATH, payload)
                                                     .addOnSuccessListener { status = "SOS request delivered to phone. Check phone status." }
                                                     .addOnFailureListener { status = "Phone unavailable. Use the phone SOS control." }
                                             }
