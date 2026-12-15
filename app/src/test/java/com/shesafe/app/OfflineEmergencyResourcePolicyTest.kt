@@ -48,9 +48,9 @@ class OfflineEmergencyResourcePolicyTest {
         assertFalse(OfflineEmergencyResourcePolicy.hasValidCoordinates(0.0, 180.1))
     }
 
-    @Test fun verificationTimeMustBePositiveAndNotFarInFuture() {
+    @Test fun recordTimestampMustBePositiveAndNotFarInFuture() {
         val now = 1_800_000_000_000L
-        assertTrue(OfflineEmergencyResourcePolicy.isValidVerificationTime(now, now))
+        assertTrue(OfflineEmergencyResourcePolicy.isValidRecordTimestamp(now, now))
         assertTrue(OfflineEmergencyResourcePolicy.isValidVerificationTime(now + 1, now))
         assertFalse(OfflineEmergencyResourcePolicy.isValidVerificationTime(0, now))
         assertFalse(OfflineEmergencyResourcePolicy.isValidVerificationTime(-1, now))
