@@ -174,4 +174,8 @@ class EmergencyPermissionPolicyTest {
         assertEquals(listOf("CALL_PHONE"), EmergencyPermissionPolicy.deniedCriticalPermissions(listOf("SEND_SMS", "CALL_PHONE"), true, false, "SEND_SMS", "CALL_PHONE"))
     }
 
+    @Test fun settingsRecoveryWaitsWhileRationaleCanBeShown() {
+        assertEquals(false, EmergencyPermissionPolicy.shouldOfferAppSettingsRecovery(false, true, true))
+    }
+
 }
