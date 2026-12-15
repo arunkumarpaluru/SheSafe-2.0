@@ -88,7 +88,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
             return Result.failure()
         }
         val nextAttempt = retryAttempt + 1
-        if (!markRetrying(eventId, phone, nextAttempt)) return storageUnavailableResult()
+        if (!markRetryingIfUnchanged(eventId, phone, retryAttempt, failedParts, totalParts, nextAttempt)) return Result.retry()
         var submitted = 0
         var rejected = 0
         for (partIndex in failedParts) {
@@ -156,9 +156,44 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
     private fun updateStatus(eventId: String, phone: String, status: String): Boolean =
         mutateRecipient(eventId, phone) { it.put("sentStatus", status) }
 
-    private fun markRetrying(eventId: String, phone: String, attempt: Int): Boolean = mutateRecipient(eventId, phone) {
-        it.put("retryCount", attempt)
-        it.put("sentStatus", "Retrying (attempt " + attempt + " of " + MAX_RETRIES + ")")
+    /**
+     * Revalidate the callback snapshot and claim the retry in one critical section.
+     * A late carrier callback may have changed the failed-segment set after doWork()
+     * first read it; never submit from that stale snapshot.
+     */
+    private fun markRetryingIfUnchanged(
+        eventId: String,
+        phone: String,
+        expectedRetryCount: Int,
+        expectedFailedParts: List<Int>,
+        expectedPartCount: Int,
+        attempt: Int
+    ): Boolean = synchronized(EmergencyEventHistoryStorage.lock) {
+        runCatching {
+            val prefs = SecureStorage.preferences(applicationContext)
+            val history = JSONArray(prefs.getString("event_history", "[]") ?: "[]")
+            for (i in 0 until history.length()) {
+                val event = history.optJSONObject(i) ?: continue
+                if (event.optString("eventId") != eventId) continue
+                val recipients = event.optJSONArray("recipients") ?: return@runCatching false
+                for (j in 0 until recipients.length()) {
+                    val recipient = recipients.optJSONObject(j) ?: continue
+                    if (recipient.optString("phone") != phone) continue
+                    if (recipient.optInt("retryCount", 0) != expectedRetryCount) return@runCatching false
+                    val statuses = recipient.optJSONArray("sentParts") ?: return@runCatching false
+                    if (statuses.length() != expectedPartCount) return@runCatching false
+                    val currentFailedParts = SmsRetryPolicy.failedSegments(
+                        (0 until statuses.length()).map { statuses.optString(it, "Pending") }
+                    ) ?: return@runCatching false
+                    if (currentFailedParts != expectedFailedParts) return@runCatching false
+                    recipient.put("retryCount", attempt)
+                    recipient.put("sentStatus", "Retrying (attempt " + attempt + " of " + MAX_RETRIES + ")")
+                    event.put("recipients", recipients)
+                    return@runCatching prefs.edit().putString("event_history", history.toString()).commit()
+                }
+            }
+            false
+        }.getOrDefault(false)
     }
     private fun markPartFailed(eventId: String, phone: String, part: Int, count: Int) = mutateRecipient(eventId, phone) {
         val statuses = it.optJSONArray("sentParts") ?: JSONArray()
