@@ -622,7 +622,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         val raw = SecureStorage.preferences(this).getString("contacts", "[]") ?: "[]"
         return try {
             val array = JSONArray(raw)
-            val stored = (0 until array.length()).mapNotNull { index ->
+            val stored = (0 until minOf(array.length(), EmergencyContactPolicy.MAX_STORED_CANDIDATES)).mapNotNull { index ->
                 val item = array.optJSONObject(index) ?: return@mapNotNull null
                 EmergencyContact(
                     item.optString("id"),
