@@ -208,6 +208,12 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.statusBarColor = android.graphics.Color.rgb(16, 13, 32)
+        window.navigationBarColor = android.graphics.Color.rgb(16, 13, 32)
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            window.isNavigationBarContrastEnforced = false
+            window.isStatusBarContrastEnforced = false
+        }
         SafetyHistoryStore.refresh(this)
         setContent {
             SheSafeTheme {
