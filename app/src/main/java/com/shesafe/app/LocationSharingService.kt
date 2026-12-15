@@ -51,6 +51,7 @@ class LocationSharingService : Service(), LocationListener {
     private var locationManager: LocationManager? = null
     private var active = false
     private var remoteUploadInFlight = false
+    private var lastRemoteUploadElapsed = 0L
     private var activeRemoteSessionId: String? = null
     private var activeRemoteSessionPurpose: String? = null
     private var activeRemoteShareUrl: String? = null
@@ -137,11 +138,16 @@ class LocationSharingService : Service(), LocationListener {
         // session exists only after the user has explicitly shared its link.
         val remoteId = prefs.getString("remote_location_session_id", null)
         val now = System.currentTimeMillis()
-        val lastUpload = prefs.getLong("remote_location_last_upload", 0L)
-        if (!remoteId.isNullOrBlank() && !remoteUploadInFlight && now - lastUpload >= 30_000L &&
-            prefs.getBoolean("remote_location_sharing_active", false)) {
-            prefs.edit().putLong("remote_location_last_upload", now)
-                .putLong("remote_location_last_upload_attempt", now)
+        val elapsedNow = android.os.SystemClock.elapsedRealtime()
+        if (LocationUploadThrottlePolicy.shouldUpload(
+                prefs.getBoolean("remote_location_sharing_active", false),
+                remoteId,
+                remoteUploadInFlight,
+                elapsedNow,
+                lastRemoteUploadElapsed
+            )) {
+            lastRemoteUploadElapsed = elapsedNow
+            prefs.edit().putLong("remote_location_last_upload_attempt", now)
                 .remove("remote_location_last_upload_error").commit()
             remoteUploadInFlight = true
             FirebaseLocationSharing.updateLocation(
@@ -217,6 +223,7 @@ class LocationSharingService : Service(), LocationListener {
     private fun stopSession() {
         active = false
         remoteUploadInFlight = false
+        lastRemoteUploadElapsed = 0L
         runCatching { locationManager?.removeUpdates(this) }
         runCatching {
             val prefs = SecureStorage.preferences(this)
