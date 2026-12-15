@@ -59,4 +59,9 @@ class EvidenceRetentionPolicyTest {
         assertEquals(listOf("old.enc"), EvidenceRetentionPolicy.filesToDelete(items, 1).map { it.file.name })
     }
 
+    @Test fun equalTimestampDeletionOrderIsStableAcrossInputOrder() {
+        val items = listOf(EvidenceVault.EvidenceItem(File("b.enc"), 5L), EvidenceVault.EvidenceItem(File("a.enc"), 5L))
+        assertEquals(listOf("b.enc"), EvidenceRetentionPolicy.filesToDelete(items, 1).map { it.file.name })
+    }
+
 }
