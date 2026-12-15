@@ -82,6 +82,47 @@ class LocationSessionStorageInstrumentedTest {
     }
 
     @Test
+    fun updateRetentionTrimsOldestPointsAndClampsRequestedLimit() {
+        val prefs = SecureStorage.preferences(context)
+        LocationSessionStorage.clear(context)
+        prefs.edit().putBoolean("location_session_active", true).commit()
+        repeat(12) { index ->
+            val point = location().apply {
+                latitude = 20.0 + index
+                time = System.currentTimeMillis() - index
+            }
+            assertTrue(LocationSessionStorage.appendIfActive(context, point))
+        }
+
+        assertTrue(LocationSessionStorage.updateRetention(context, 10))
+        val points = JSONArray(prefs.getString("location_session_points", "[]"))
+        assertEquals(10, points.length())
+        assertEquals(22.0, points.getJSONObject(0).getDouble("latitude"), 0.0)
+        assertEquals(31.0, points.getJSONObject(9).getDouble("latitude"), 0.0)
+        assertEquals(10, prefs.getInt("location_session_retention", -1))
+
+        assertTrue(LocationSessionStorage.updateRetention(context, 1))
+        assertEquals(10, prefs.getInt("location_session_retention", -1))
+        LocationSessionStorage.clear(context)
+        prefs.edit().remove("location_session_retention").commit()
+    }
+
+    @Test
+    fun updateRetentionPreservesCorruptHistoryAndExistingRetention() {
+        val prefs = SecureStorage.preferences(context)
+        val corrupt = "{invalid-location-history"
+        prefs.edit()
+            .putString("location_session_points", corrupt)
+            .putInt("location_session_retention", 25)
+            .commit()
+
+        assertFalse(LocationSessionStorage.updateRetention(context, 10))
+        assertEquals(corrupt, prefs.getString("location_session_points", null))
+        assertEquals(25, prefs.getInt("location_session_retention", -1))
+        prefs.edit().remove("location_session_points").remove("location_session_retention").commit()
+    }
+
+    @Test
     fun inactiveSessionRejectsLocationCallback() {
         val prefs = SecureStorage.preferences(context)
         LocationSessionStorage.clear(context)
