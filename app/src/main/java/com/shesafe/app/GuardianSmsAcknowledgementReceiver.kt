@@ -24,6 +24,7 @@ class GuardianSmsAcknowledgementReceiver : BroadcastReceiver() {
 
         val messages = runCatching { Telephony.Sms.Intents.getMessagesFromIntent(intent).toList() }.getOrDefault(emptyList())
         if (messages.isEmpty()) return
+        synchronized(GuardianAcknowledgementStorage.lock) {
         val history = runCatching { JSONArray(prefs.getString("event_history", "[]") ?: "[]") }.getOrNull() ?: return
         var changed = false
         // Android exposes multipart SMS as ordered PDU segments. Reassemble by
@@ -57,6 +58,7 @@ class GuardianSmsAcknowledgementReceiver : BroadcastReceiver() {
         // Deliberately do not cancel Smart SOS escalation here. An SMS sender
         // number match is not authenticated and cannot establish that help arrived.
         if (changed) prefs.edit().putString("event_history", history.toString()).commit()
+        }
     }
 
     companion object {

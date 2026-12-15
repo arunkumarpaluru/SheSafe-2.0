@@ -98,6 +98,7 @@ fun GuardianAcknowledgementCard(eventId: String) {
             )
             Button(
                 onClick = {
+                    synchronized(GuardianAcknowledgementStorage.lock) {
                     val event = findEvent()
                     val allowedPhones = event?.optJSONArray("contacts") ?: JSONArray()
                     val normalized = GuardianAcknowledgementPolicy.normalizePhone(phone)
@@ -144,6 +145,7 @@ fun GuardianAcknowledgementCard(eventId: String) {
                                 }
                             }
                         }
+                    }
                     }
                 },
                 enabled = phone.isNotBlank() && reply.isNotBlank(),

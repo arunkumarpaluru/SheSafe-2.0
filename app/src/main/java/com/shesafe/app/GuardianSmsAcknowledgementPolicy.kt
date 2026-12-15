@@ -2,6 +2,10 @@ package com.shesafe.app
 
 import java.util.UUID
 
+internal object GuardianAcknowledgementStorage {
+    val lock = Any()
+}
+
 object GuardianSmsAcknowledgementPolicy {
     private val command = Regex("(?i)^\\s*SAFE\\s+([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\s*$")
 
