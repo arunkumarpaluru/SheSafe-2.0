@@ -344,7 +344,8 @@ class GuardianShareRevocationWorker(context: Context, params: WorkerParameters) 
     }
 
     override fun doWork(): Result {
-        val sessionId = inputData.getString(KEY_SESSION_ID)?.takeIf { it.isNotBlank() }
+        val sessionId = inputData.getString(KEY_SESSION_ID)
+            ?.takeIf { GuardianRevocationQueuePolicy.isValidSessionId(it) }
             ?: return Result.failure()
         return try {
             // Firebase anonymous auth normally persists across process restarts.
