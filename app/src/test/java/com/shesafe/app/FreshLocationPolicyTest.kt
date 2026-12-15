@@ -36,6 +36,10 @@ class FreshLocationPolicyTest {
         assertNull(assess(lat = Double.NaN))
     }
 
+    @Test fun rejectsUninitializedCurrentClock() {
+        assertNull(assess(timestamp = 1_000_000L, now = 0L))
+    }
+
     @Test fun rejectsFutureTimestampAtLongMaximumWithoutOverflow() {
         assertNull(assess(timestamp = Long.MAX_VALUE, now = 1_000_000L))
     }
