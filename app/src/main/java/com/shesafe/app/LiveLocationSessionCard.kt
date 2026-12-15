@@ -83,7 +83,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
 
     fun refresh() {
         val expired = expireRemoteSessionIfNeeded()
-        active = prefs.getBoolean("location_session_active", false)
+        active = if (expired) false else prefs.getBoolean("location_session_active", false)
         lastFix = prefs.getLong("location_session_last_fix", 0L)
         pointCount = runCatching { org.json.JSONArray(prefs.getString("location_session_points", "[]")).length() }.getOrDefault(0)
         remoteActive = if (expired) false else prefs.getBoolean("remote_location_sharing_active", false)
