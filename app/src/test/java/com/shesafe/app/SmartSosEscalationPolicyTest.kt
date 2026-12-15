@@ -16,6 +16,14 @@ class SmartSosEscalationPolicyTest {
         assertNull(SmartSosEscalation.nextRecipient(emptyList()))
     }
 
+    @Test fun notificationGateRejectsDisabledMissingAcknowledgedOrChangedRecipient() {
+        assertTrue(SmartSosEscalation.shouldKeepNotification(true, true, false, true))
+        assertFalse(SmartSosEscalation.shouldKeepNotification(false, true, false, true))
+        assertFalse(SmartSosEscalation.shouldKeepNotification(true, false, false, true))
+        assertFalse(SmartSosEscalation.shouldKeepNotification(true, true, true, true))
+        assertFalse(SmartSosEscalation.shouldKeepNotification(true, true, false, false))
+    }
+
     @Test fun acknowledgedEventsNeverQualifyForEscalation() {
         assertFalse(SmartSosEscalation.shouldOfferEscalation(true, true, 2, true))
     }

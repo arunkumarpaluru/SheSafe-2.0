@@ -98,6 +98,14 @@ object SmartSosEscalation {
         enabled
     )
 
+    /** Final notification gate shared by posting logic and deterministic policy tests. */
+    internal fun shouldKeepNotification(
+        enabled: Boolean,
+        eventExists: Boolean,
+        hasUserReviewedAcknowledgement: Boolean,
+        recipientStillValid: Boolean
+    ): Boolean = enabled && eventExists && !hasUserReviewedAcknowledgement && recipientStillValid
+
     internal fun workName(eventId: String) = WORK_PREFIX + eventId
 
     /** Cancel a pending escalation only after an in-app user-reviewed response is recorded. */
@@ -155,12 +163,12 @@ object SmartSosEscalation {
         val acknowledgement = event.optJSONObject("guardianAcknowledgement")?.optString("source")
         val currentContacts = event.optJSONArray("contacts") ?: JSONArray()
         val numbers = (0 until currentContacts.length()).map { currentContacts.optString(it) }
-        if (!shouldOfferForContacts(
+        if (!shouldKeepNotification(
+                enabled = prefs.getBoolean(KEY_ENABLED, false),
                 eventExists = true,
-                hasAcknowledgement = GuardianSmsAcknowledgementPolicy.isUserReviewedAcknowledgement(acknowledgement),
-                contacts = numbers,
-                enabled = prefs.getBoolean(KEY_ENABLED, false)
-            ) || nextRecipient(numbers) != phone) return
+                hasUserReviewedAcknowledgement = GuardianSmsAcknowledgementPolicy.isUserReviewedAcknowledgement(acknowledgement),
+                recipientStillValid = shouldOfferForContacts(true, false, numbers, true) && nextRecipient(numbers) == phone
+            )) return
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -201,14 +209,21 @@ object SmartSosEscalation {
         }
         val finalHistory = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") }
         catch (_: Exception) { JSONArray() }
-        val stillPending = (0 until finalHistory.length()).any { index ->
-            val candidate = finalHistory.optJSONObject(index) ?: return@any false
-            candidate.optString("eventId") == eventId &&
-                !GuardianSmsAcknowledgementPolicy.isUserReviewedAcknowledgement(
-                    candidate.optJSONObject("guardianAcknowledgement")?.optString("source")
-                )
+        val finalEvent = (0 until finalHistory.length()).firstNotNullOfOrNull { index ->
+            finalHistory.optJSONObject(index)?.takeIf { it.optString("eventId") == eventId }
         }
-        if (!stillPending) {
+        val finalAcknowledged = GuardianSmsAcknowledgementPolicy.isUserReviewedAcknowledgement(
+            finalEvent?.optJSONObject("guardianAcknowledgement")?.optString("source")
+        )
+        if (!shouldKeepNotification(
+                enabled = prefs.getBoolean(KEY_ENABLED, false),
+                eventExists = finalEvent != null,
+                hasUserReviewedAcknowledgement = finalAcknowledged,
+                recipientStillValid = finalEvent?.optJSONArray("contacts")?.let { latest ->
+                    nextRecipient((0 until latest.length()).map { latest.optString(it) }) == phone
+                } == true
+            )
+        ) {
             removeTrackedNotification(context, eventId)
             return
         }
