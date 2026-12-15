@@ -107,17 +107,7 @@ object SafeJourneyStore {
             prefs.getString("remote_location_purpose", null) == "JOURNEY") {
             // Persist a WorkManager revocation request before local metadata is
             // cleared. It survives process death and retries transient failures.
-            val queued = runCatching {
-                val request = OneTimeWorkRequestBuilder<GuardianShareRevocationWorker>()
-                    .setInputData(Data.Builder().putString(GuardianShareRevocationWorker.KEY_SESSION_ID, remoteSessionId).build())
-                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
-                    .build()
-                WorkManager.getInstance(context).enqueueUniqueWork(
-                    GuardianShareRevocationWorker.workName(remoteSessionId),
-                    ExistingWorkPolicy.KEEP,
-                    request
-                )
-            }.isSuccess
+            val queued = GuardianShareRevocationScheduler.enqueue(context, remoteSessionId)
             if (!queued) {
                 // Best-effort immediate fallback if WorkManager cannot persist the job.
                 FirebaseLocationSharing.stopSession(remoteSessionId)
