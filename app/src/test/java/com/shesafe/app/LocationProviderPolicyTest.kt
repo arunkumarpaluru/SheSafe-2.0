@@ -48,4 +48,8 @@ class LocationProviderPolicyTest {
         assertNull(LocationProviderPolicy.select(false, true, true, false))
     }
 
+    @Test fun returnsNullWhenBothProvidersAreDisabled() {
+        assertNull(LocationProviderPolicy.select(true, false, true, false))
+    }
+
 }
