@@ -10,9 +10,9 @@ internal object OfflineEmergencyResourcePolicy {
         return value
             .filter { character ->
             !character.isISOControl() &&
+                character.code !in setOf(0x061C, 0x200E, 0x200F, 0x2060, 0xFEFF) &&
                 character.code !in 0x202A..0x202E &&
-                character.code !in 0x2066..0x2069 &&
-                character.code != 0xFEFF
+                character.code !in 0x2066..0x206F
         }
             .replace(Regex("\\s+"), " ")
             .trim()
