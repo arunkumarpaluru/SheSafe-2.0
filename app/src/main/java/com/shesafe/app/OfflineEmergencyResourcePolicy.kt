@@ -8,15 +8,15 @@ internal object OfflineEmergencyResourcePolicy {
     fun sanitizeText(value: String, limit: Int): String {
         if (limit <= 0) return ""
         return value
-        .filter { character ->
+            .filter { character ->
             !character.isISOControl() &&
                 character.code !in 0x202A..0x202E &&
                 character.code !in 0x2066..0x2069 &&
                 character.code != 0xFEFF
         }
-        .replace(Regex("\\s+"), " ")
-        .trim()
-        .take(limit)
+            .replace(Regex("\\s+"), " ")
+            .trim()
+            .take(limit)
     }
 
     fun isValidPhone(value: String): Boolean {
@@ -36,8 +36,8 @@ internal object OfflineEmergencyResourcePolicy {
 
     fun isValidRecordTimestamp(savedAt: Long, now: Long = System.currentTimeMillis()): Boolean {
         if (savedAt <= 0L || now <= 0L) return false
-        if (now > Long.MAX_VALUE - MAX_FUTURE_VERIFICATION_SKEW_MS) return savedAt <= now
-        return savedAt <= now + MAX_FUTURE_VERIFICATION_SKEW_MS
+        if (now > Long.MAX_VALUE - MAX_FUTURE_TIMESTAMP_SKEW_MS) return savedAt <= now
+        return savedAt <= now + MAX_FUTURE_TIMESTAMP_SKEW_MS
     }
 
     fun canAddEntry(currentCount: Int): Boolean = currentCount in 0 until MAX_ENTRIES
