@@ -64,6 +64,45 @@ class EmergencyContactPolicyTest {
         assertEquals(true, EmergencyContactPolicy.validate("Alex", "１２３４５６７８９０", emptyList()).error != null)
     }
 
+
+    @Test fun normalizesLegacyContactsAndKeepsOnlyFirstPrimary() {
+        val contacts = listOf(
+            EmergencyContact("550e8400-e29b-41d4-a716-446655440001", "  Alex   Doe ", "+91 98765 43210", true),
+            EmergencyContact("550e8400-e29b-41d4-a716-446655440002", "Sam", "9876543210", true)
+        )
+        val safe = EmergencyContactPolicy.normalizeStoredContacts(contacts)
+        assertEquals(2, safe.size)
+        assertEquals("Alex Doe", safe[0].name)
+        assertEquals("+919876543210", safe[0].phone)
+        assertEquals("9876543210", safe[1].phone)
+        assertEquals(true, safe[0].primary)
+        assertEquals(false, safe[1].primary)
+    }
+
+    @Test fun malformedLegacyContactsAreSkippedWithoutDroppingValidOnes() {
+        val contacts = listOf(
+            EmergencyContact("bad-id", "Invalid", "9876543210", true),
+            EmergencyContact("550e8400-e29b-41d4-a716-446655440003", "Valid", "9876543210", true),
+            EmergencyContact("550e8400-e29b-41d4-a716-446655440004", "Duplicate", "+91 98765 43210", false),
+            EmergencyContact("550e8400-e29b-41d4-a716-446655440005", "Invalid phone", "123", false)
+        )
+        val safe = EmergencyContactPolicy.normalizeStoredContacts(contacts)
+        assertEquals(1, safe.size)
+        assertEquals("Valid", safe.single().name)
+    }
+
+    @Test fun storedContactListIsBoundedToFiveValidEntries() {
+        val contacts = (1..7).map { index ->
+            EmergencyContact(
+                "550e8400-e29b-41d4-a716-${index.toString().padStart(12, '0')}",
+                "Contact $index",
+                "98765${index.toString().padStart(5, '0')}",
+                index == 1
+            )
+        }
+        assertEquals(5, EmergencyContactPolicy.normalizeStoredContacts(contacts).size)
+    }
+
     @Test fun requiresAtLeastOneContactAndExactlyOnePrimary() {
         assertEquals(true, EmergencyContactPolicy.hasExactlyOnePrimary(1, 1))
         assertEquals(true, EmergencyContactPolicy.hasExactlyOnePrimary(5, 1))
