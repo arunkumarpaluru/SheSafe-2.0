@@ -325,13 +325,16 @@ internal object GuardianRevocationRetryPolicy {
         "PERMISSION_DENIED",
         "INVALID_ARGUMENT",
         "NOT_FOUND",
-        "FAILED_PRECONDITION"
+        "FAILED_PRECONDITION",
+        "UNAUTHENTICATED"
     )
 
-    const val MAX_RETRIES = 8
+    const val MAX_RETRIES = 4
 
-    fun shouldRetry(firebaseCode: String?, runAttemptCount: Int = 0): Boolean =
-        firebaseCode !in permanentCodes && runAttemptCount < MAX_RETRIES
+    fun shouldRetry(firebaseCode: String?, runAttemptCount: Int = 0): Boolean {
+        if (runAttemptCount !in 0 until MAX_RETRIES) return false
+        return firebaseCode?.substringAfterLast('.')?.uppercase() !in permanentCodes
+    }
 }
 
 /** Retries remote guardian-link revocation after a local journey check-in. */
