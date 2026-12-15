@@ -102,7 +102,13 @@ class LocationSharingService : Service(), LocationListener {
             ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     override fun onLocationChanged(location: Location) {
-        if (!active || !location.latitude.isFinite() || !location.longitude.isFinite()) return
+        if (!active) return
+        // Permission may be revoked while a callback is already queued.
+        if (!hasLocationPermission()) {
+            stopSession()
+            return
+        }
+        if (!location.latitude.isFinite() || !location.longitude.isFinite()) return
         if (location.latitude !in -90.0..90.0 || location.longitude !in -180.0..180.0) return
         runCatching { LocationSessionStorage.appendIfActive(this, location) }
             .onFailure { stopSession() }
