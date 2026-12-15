@@ -56,4 +56,8 @@ class GuardianAcknowledgementPolicyTest {
         assertEquals("", GuardianAcknowledgementPolicy.normalizePhone("+91,9876543210"))
     }
 
+    @Test fun rejectsReplyOneCharacterOverMaximum() {
+        assertFalse(GuardianAcknowledgementPolicy.isValidReply("+919876543210", "x".repeat(501), listOf("+919876543210")))
+    }
+
 }
