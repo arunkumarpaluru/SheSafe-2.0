@@ -69,7 +69,7 @@ fun EvidenceCaptureCard() {
     // bypass the normal Stop/Dispose cleanup, so discard abandoned buffers.
     LaunchedEffect(context) {
         context.cacheDir.listFiles()
-            ?.filter { it.isFile && it.name.startsWith("evidence_audio_") && it.name.endsWith(".m4a") }
+            ?.filter { it.isFile && EvidenceVaultPolicy.isTemporaryAudioFileName(it.name) }
             ?.forEach { runCatching { it.delete() } }
     }
 
