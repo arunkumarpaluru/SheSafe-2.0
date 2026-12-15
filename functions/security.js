@@ -9,7 +9,9 @@ function isValidShareToken(value) {
   return typeof value === "string" && SHARE_TOKEN_PATTERN.test(value);
 }
 
-function isValidLocationPoint({ latitude, longitude, capturedAtMillis }, now = Date.now()) {
+function isValidLocationPoint(point, now = Date.now()) {
+  if (!point || typeof point !== "object" || Array.isArray(point)) return false;
+  const { latitude, longitude, capturedAtMillis } = point;
   if (!Number.isSafeInteger(capturedAtMillis) || !Number.isSafeInteger(now)) return false;
   const timestampInRange = capturedAtMillis >= now - MAX_LOCATION_TIMESTAMP_SKEW_MS &&
     capturedAtMillis <= now + MAX_LOCATION_TIMESTAMP_SKEW_MS;
@@ -31,7 +33,7 @@ function normalizeAccuracyMeters(value) {
 }
 
 function isLocationStale(capturedAtMillis, now = Date.now()) {
-  if (!Number.isFinite(capturedAtMillis)) return true;
+  if (!Number.isSafeInteger(capturedAtMillis) || !Number.isSafeInteger(now)) return true;
   const ageMs = now - capturedAtMillis;
   return ageMs < -ALLOWED_FUTURE_CLOCK_SKEW_MS || ageMs > LIVE_LOCATION_MAX_AGE_MS;
 }
