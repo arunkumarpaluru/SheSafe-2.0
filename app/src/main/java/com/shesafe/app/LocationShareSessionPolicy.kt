@@ -6,6 +6,9 @@ import java.net.URI
 internal object LocationShareSessionPolicy {
     private const val MAX_EXPIRY_SKEW_MS = 5 * 60 * 1000L
 
+    fun isExpired(expiresAtMillis: Long, nowMillis: Long): Boolean =
+        expiresAtMillis <= 0L || nowMillis <= 0L || expiresAtMillis <= nowMillis
+
     fun parseExpiryMillis(value: Any?): Long? = when (value) {
         is Double -> value.takeIf {
             it.isFinite() && it >= 0.0 && it < Long.MAX_VALUE.toDouble() && it % 1.0 == 0.0
