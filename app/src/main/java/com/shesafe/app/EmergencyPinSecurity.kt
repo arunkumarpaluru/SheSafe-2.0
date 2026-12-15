@@ -81,7 +81,11 @@ object EmergencyPinLockoutPolicy {
         val duration = (BASE_LOCKOUT_MS shl tier).coerceAtMost(MAX_LOCKOUT_MS)
         // A negative wall-clock value is invalid. Do not let it turn a required
         // lockout into an apparently unlocked state.
-        val lockoutEnd = when {\n            nowMillis < 0L -> Long.MAX_VALUE\n            nowMillis > Long.MAX_VALUE - duration -> Long.MAX_VALUE\n            else -> nowMillis + duration\n        }
+        val lockoutEnd = when {
+            nowMillis < 0L -> Long.MAX_VALUE
+            nowMillis > Long.MAX_VALUE - duration -> Long.MAX_VALUE
+            else -> nowMillis + duration
+        }
         return State(failures, maxOf(state.lockedUntilMillis, lockoutEnd))
     }
 
