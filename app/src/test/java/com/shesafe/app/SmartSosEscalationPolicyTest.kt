@@ -59,4 +59,9 @@ class SmartSosEscalationPolicyTest {
         assertEquals("backup", SmartSosEscalation.nextRecipient(listOf("primary", "  ", " backup  ")))
         assertNull(SmartSosEscalation.nextRecipient(listOf("primary", " ", "\\t")))
     }
+    @Test fun backupSelectionNeverReturnsPrimaryEvenWhenItIsTheOnlyContact() {
+        assertNull(SmartSosEscalation.nextRecipient(listOf("primary")))
+        assertEquals("second", SmartSosEscalation.nextRecipient(listOf("primary", "second", "third")))
+    }
+
 }
