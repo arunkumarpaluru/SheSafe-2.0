@@ -135,3 +135,12 @@ class EmergencyPinSecurityTest {
         assertEquals(EmergencyPinLockoutPolicy.State(0, 0), EmergencyPinLockoutPolicy.recordSuccess())
     }
 }
+
+    @Test fun negativeClockCannotBypassThresholdLockout() {
+        val locked = EmergencyPinLockoutPolicy.recordFailure(
+            EmergencyPinLockoutPolicy.State(EmergencyPinLockoutPolicy.FAILURE_THRESHOLD - 1, 0L),
+            -1L
+        )
+        assertEquals(EmergencyPinLockoutPolicy.FAILURE_THRESHOLD, locked.failures)
+        assertEquals(Long.MAX_VALUE, locked.lockedUntilMillis)
+    }
