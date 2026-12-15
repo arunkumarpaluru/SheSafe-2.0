@@ -39,4 +39,8 @@ class LocationProviderPolicyTest {
         assertNull(LocationProviderPolicy.select(false, true, false, false))
     }
 
+    @Test fun finePermissionAndGpsTakePrecedenceOverNetwork() {
+        assertEquals(LocationProviderPolicy.Provider.GPS, LocationProviderPolicy.select(true, true, true, true))
+    }
+
 }
