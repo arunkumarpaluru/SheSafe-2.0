@@ -6,6 +6,13 @@ import java.net.URI
 internal object LocationShareSessionPolicy {
     private const val MAX_EXPIRY_SKEW_MS = 5 * 60 * 1000L
 
+    fun parseExpiryMillis(value: Any?): Long? {
+        if (value !is Number) return null
+        return value.toString()
+            .takeIf { it.matches(Regex("^[0-9]+$")) }
+            ?.toLongOrNull()
+    }
+
     fun isValid(
         sessionId: String,
         shareUrl: String,
