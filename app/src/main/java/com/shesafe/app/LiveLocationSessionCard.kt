@@ -40,6 +40,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
     var retention by remember { mutableIntStateOf(prefs.getInt("location_session_retention", 500).coerceIn(10, 500)) }
     var remoteConsent by remember { mutableStateOf(false) }
     var remoteActive by remember { mutableStateOf(prefs.getBoolean("remote_location_sharing_active", false)) }
+    var remoteExpiresAt by remember { mutableLongStateOf(prefs.getLong("remote_location_share_expires_at", 0L)) }
     var shareUrl by remember { mutableStateOf(prefs.getString("remote_location_share_url", null)) }
     var creatingShare by remember { mutableStateOf(false) }
     var uploadAttempt by remember { mutableLongStateOf(prefs.getLong("remote_location_last_upload_attempt", 0L)) }
@@ -48,16 +49,44 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
     var uploadError by remember { mutableStateOf(prefs.getString("remote_location_last_upload_error", null)) }
     var providerAvailable by remember { mutableStateOf(prefs.getBoolean("location_session_provider_available", true)) }
 
-    fun remoteSessionAlreadyActive(): Boolean =
-        prefs.getBoolean("remote_location_sharing_active", false) &&
+    fun expireRemoteSessionIfNeeded(): Boolean {
+        val sessionId = prefs.getString("remote_location_session_id", null)
+        val expiry = prefs.getLong("remote_location_share_expires_at", 0L)
+        if (sessionId.isNullOrBlank() || expiry <= 0L ||
+            !LocationShareSessionPolicy.isExpired(expiry, System.currentTimeMillis())) return false
+        val queued = GuardianShareRevocationScheduler.enqueue(context, sessionId)
+        val cleared = prefs.edit()
+            .remove("remote_location_session_id")
+            .remove("remote_location_share_url")
+            .remove("remote_location_purpose")
+            .remove("remote_location_share_expires_at")
+            .putBoolean("remote_location_sharing_active", false)
+            .commit()
+        remoteActive = false
+        remoteExpiresAt = 0L
+        shareUrl = null
+        status = if (queued && cleared) {
+            "Guardian link expired. Remote revocation cleanup is queued."
+        } else {
+            "Guardian link expired and is no longer viewable. Revocation cleanup was requested where possible."
+        }
+        return true
+    }
+
+    fun remoteSessionAlreadyActive(): Boolean {
+        expireRemoteSessionIfNeeded()
+        return prefs.getBoolean("remote_location_sharing_active", false) &&
             !prefs.getString("remote_location_session_id", null).isNullOrBlank()
+    }
 
     fun refresh() {
+        val expired = expireRemoteSessionIfNeeded()
         active = prefs.getBoolean("location_session_active", false)
         lastFix = prefs.getLong("location_session_last_fix", 0L)
         pointCount = runCatching { org.json.JSONArray(prefs.getString("location_session_points", "[]")).length() }.getOrDefault(0)
-        remoteActive = prefs.getBoolean("remote_location_sharing_active", false)
-        shareUrl = prefs.getString("remote_location_share_url", null)
+        remoteActive = if (expired) false else prefs.getBoolean("remote_location_sharing_active", false)
+        remoteExpiresAt = if (expired) 0L else prefs.getLong("remote_location_share_expires_at", 0L)
+        shareUrl = if (expired) null else prefs.getString("remote_location_share_url", null)
         uploadAttempt = prefs.getLong("remote_location_last_upload_attempt", 0L)
         uploadSuccess = prefs.getLong("remote_location_last_upload_success", 0L)
         uploadFailed = prefs.getBoolean("remote_location_last_upload_failed", false)
@@ -99,6 +128,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                                 .putString("remote_location_session_id", session.sessionId)
                                 .putString("remote_location_share_url", session.shareUrl)
                                 .putString("remote_location_purpose", "MANUAL")
+                                .putLong("remote_location_share_expires_at", session.expiresAtMillis)
                                 .putBoolean("remote_location_sharing_active", true)
                                 .commit()
                             if (!stored) {
@@ -108,6 +138,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                                 return@onSuccess
                             }
                             shareUrl = session.shareUrl
+                            remoteExpiresAt = session.expiresAtMillis
                             remoteActive = true
                             runCatching { LocationSharingService.start(context, session.sessionId, "MANUAL"); active = true }
                                 .onSuccess { status = "Live sharing started. Send the guardian link using the SMS composer below." }
@@ -115,7 +146,8 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                                     val queued = GuardianShareRevocationScheduler.enqueue(context, session.sessionId)
                                     if (!queued) FirebaseLocationSharing.stopSession(session.sessionId)
                                     prefs.edit().remove("remote_location_session_id").remove("remote_location_share_url")
-                                        .remove("remote_location_purpose").putBoolean("remote_location_sharing_active", false).commit()
+                                        .remove("remote_location_purpose").remove("remote_location_share_expires_at")
+                                        .putBoolean("remote_location_sharing_active", false).commit()
                                     remoteActive = false
                                     shareUrl = null
                                     status = "Could not start location service; remote revocation was requested."
@@ -237,6 +269,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                             .remove("remote_location_session_id")
                             .remove("remote_location_share_url")
                             .remove("remote_location_purpose")
+                            .remove("remote_location_share_expires_at")
                             .putBoolean("remote_location_sharing_active", false)
                             .commit()
                         remoteActive = false
