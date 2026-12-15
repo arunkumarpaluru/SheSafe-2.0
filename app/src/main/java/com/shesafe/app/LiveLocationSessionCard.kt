@@ -19,6 +19,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.*
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -35,6 +38,7 @@ import java.util.Date
 fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
     val context = LocalContext.current
     val prefs = remember { SecureStorage.preferences(context) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var active by remember { mutableStateOf(prefs.getBoolean("location_session_active", false)) }
     var startPending by remember { mutableStateOf(false) }
     var lastFix by remember { mutableLongStateOf(prefs.getLong("location_session_last_fix", 0L)) }
@@ -48,6 +52,16 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
         lastFix = prefs.getLong("location_session_last_fix", 0L)
         pointCount = runCatching { org.json.JSONArray(prefs.getString("location_session_points", "[]")).length() }.getOrDefault(0)
         startPending = false
+    }
+
+    // Reconcile the screen with foreground-service changes when returning from
+    // Android settings, the notification shade, or another activity.
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refresh()
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -119,7 +133,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                         LocationSharingService.stop(context)
                         status = "Location session stopped. Stored history is unchanged."
                     },
-                    enabled = active
+                    enabled = active || startPending
                 ) { Text("Stop session", modifier = Modifier.semantics { contentDescription = "Stop live location session" }) }
                 OutlinedButton(onClick = { refresh(); status = "Session status refreshed." }) { Text("Refresh") }
             }
