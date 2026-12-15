@@ -215,7 +215,17 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                     onDuressTriggered = { runHelp(readContacts()) },
                     onEmergency = { runHelp(readContacts()) }
                 ) {
-                    SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestSingleFeaturePermission, ::requestBackgroundLocation, permissionRevision, connectivityAssistRequested, ::dismissConnectivityAssist)
+                    var welcomeComplete by remember {
+                        mutableStateOf(SecureStorage.preferences(this@MainActivity).getBoolean("welcome_complete", false))
+                    }
+                    if (welcomeComplete) {
+                        SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestSingleFeaturePermission, ::requestBackgroundLocation, permissionRevision, connectivityAssistRequested, ::dismissConnectivityAssist)
+                    } else {
+                        SheSafeWelcomeScreen {
+                            SecureStorage.preferences(this@MainActivity).edit().putBoolean("welcome_complete", true).apply()
+                            welcomeComplete = true
+                        }
+                    }
                 }
             }
         }
@@ -1741,6 +1751,82 @@ private fun FirebaseAccountCard() {
             }
             message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
             Text("Firebase sign-in requires internet access. SOS SMS and locally stored safety information do not require an account.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+
+@Composable
+private fun SheSafeWelcomeScreen(onContinue: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = Color(0xFF100D20)
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 36.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                Surface(
+                    modifier = Modifier.size(148.dp),
+                    shape = CircleShape,
+                    color = Color(0xFF49205F)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("🛡", fontSize = 82.sp)
+                    }
+                }
+                Text(
+                    "SheSafe 2.0",
+                    color = Color(0xFFFFF1FB),
+                    fontSize = 34.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    "Your Personal\\nSafety Companion",
+                    color = Color(0xFFE4CBEF),
+                    fontSize = 20.sp,
+                    lineHeight = 27.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+                Spacer(Modifier.height(22.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    listOf("Stay Safe", "Stay Connected", "Be Prepared").forEach { label ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Surface(
+                                modifier = Modifier.size(54.dp),
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                                color = Color(0xFF302044)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text("✦", color = Color(0xFFE58BFF), fontSize = 25.sp)
+                                }
+                            }
+                            Spacer(Modifier.height(7.dp))
+                            Text(label, color = Color(0xFFE8D9F1), fontSize = 11.sp)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(36.dp))
+                Button(
+                    onClick = onContinue,
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(30.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFFFE8F4),
+                        contentColor = Color(0xFF59205F)
+                    )
+                ) {
+                    Text("Get Started  →", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
 }
