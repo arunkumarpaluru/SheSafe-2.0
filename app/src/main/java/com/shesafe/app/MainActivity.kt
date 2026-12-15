@@ -472,75 +472,91 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     }
 
     private fun saveEmergencyEvent(eventId: String, time: String, contacts: List<EmergencyContact>, message: String, result: String, recipients: List<JSONObject>) {
-        val prefs = SecureStorage.preferences(this)
-        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) {
-            // Do not replace unreadable emergency history with an empty array.
-            // SOS dispatch continues, but local event persistence is skipped.
-            return
+        synchronized(EmergencyEventHistoryStorage.lock) {
+    
+            val prefs = SecureStorage.preferences(this)
+            val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) {
+                // Do not replace unreadable emergency history with an empty array.
+                // SOS dispatch continues, but local event persistence is skipped.
+                return
+            }
+            val event = JSONObject().put("eventId", eventId).put("time", time).put("message", message).put("contactCount", contacts.size)
+                .put("contacts", JSONArray().also { array -> contacts.forEach { array.put(it.phone) } })
+                .put("recipients", JSONArray().also { array -> recipients.forEach { array.put(it) } })
+                .put("result", result)
+            history.put(event)
+            val retentionLimit = HistoryRetentionPolicy.normalize(prefs.getInt("history_retention_limit", 100))
+            while (history.length() > retentionLimit) history.remove(0)
+            prefs.edit().putString("event_history", history.toString()).commit()
+        
         }
-        val event = JSONObject().put("eventId", eventId).put("time", time).put("message", message).put("contactCount", contacts.size)
-            .put("contacts", JSONArray().also { array -> contacts.forEach { array.put(it.phone) } })
-            .put("recipients", JSONArray().also { array -> recipients.forEach { array.put(it) } })
-            .put("result", result)
-        history.put(event)
-        val retentionLimit = HistoryRetentionPolicy.normalize(prefs.getInt("history_retention_limit", 100))
-        while (history.length() > retentionLimit) history.remove(0)
-        prefs.edit().putString("event_history", history.toString()).commit()
     }
 
     private fun markInitialSmsFailure(eventId: String, phone: String) {
-        val prefs = SecureStorage.preferences(this)
-        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { return }
-        for (i in 0 until history.length()) {
-            val event = history.optJSONObject(i) ?: continue
-            if (event.optString("eventId") != eventId) continue
-            val parts = try {
-                @Suppress("DEPRECATION")
-                (getSystemService(SmsManager::class.java) ?: SmsManager.getDefault()).divideMessage(event.optString("message"))
-            } catch (_: Exception) { emptyList<String>() }
-            val recipients = event.optJSONArray("recipients") ?: JSONArray()
-            for (j in 0 until recipients.length()) {
-                val recipient = recipients.optJSONObject(j) ?: continue
-                if (recipient.optString("phone") == phone) {
-                    recipient.put("sentParts", JSONArray().also { a -> parts.indices.forEach { _ -> a.put("FAILED") } })
-                    recipient.put("sentStatus", "Failed: initial submission rejected; retry queued")
-                    break
+        synchronized(EmergencyEventHistoryStorage.lock) {
+    
+            val prefs = SecureStorage.preferences(this)
+            val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { return }
+            for (i in 0 until history.length()) {
+                val event = history.optJSONObject(i) ?: continue
+                if (event.optString("eventId") != eventId) continue
+                val parts = try {
+                    @Suppress("DEPRECATION")
+                    (getSystemService(SmsManager::class.java) ?: SmsManager.getDefault()).divideMessage(event.optString("message"))
+                } catch (_: Exception) { emptyList<String>() }
+                val recipients = event.optJSONArray("recipients") ?: JSONArray()
+                for (j in 0 until recipients.length()) {
+                    val recipient = recipients.optJSONObject(j) ?: continue
+                    if (recipient.optString("phone") == phone) {
+                        recipient.put("sentParts", JSONArray().also { a -> parts.indices.forEach { _ -> a.put("FAILED") } })
+                        recipient.put("sentStatus", "Failed: initial submission rejected; retry queued")
+                        break
+                    }
                 }
+                event.put("recipients", recipients)
+                break
             }
-            event.put("recipients", recipients)
-            break
+            prefs.edit().putString("event_history", history.toString()).commit()
+        
         }
-        prefs.edit().putString("event_history", history.toString()).commit()
     }
 
     private fun updateRecipientStatus(eventId: String, phone: String, field: String, status: String) {
-        val prefs = SecureStorage.preferences(this)
-        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { return }
-        for (i in 0 until history.length()) {
-            val event = history.optJSONObject(i) ?: continue
-            if (event.optString("eventId") != eventId) continue
-            val recipients = event.optJSONArray("recipients") ?: JSONArray()
-            for (j in 0 until recipients.length()) {
-                val recipient = recipients.optJSONObject(j) ?: continue
-                if (recipient.optString("phone") == phone) {
-                    recipient.put(field, status)
-                    break
+        synchronized(EmergencyEventHistoryStorage.lock) {
+    
+            val prefs = SecureStorage.preferences(this)
+            val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { return }
+            for (i in 0 until history.length()) {
+                val event = history.optJSONObject(i) ?: continue
+                if (event.optString("eventId") != eventId) continue
+                val recipients = event.optJSONArray("recipients") ?: JSONArray()
+                for (j in 0 until recipients.length()) {
+                    val recipient = recipients.optJSONObject(j) ?: continue
+                    if (recipient.optString("phone") == phone) {
+                        recipient.put(field, status)
+                        break
+                    }
                 }
+                event.put("recipients", recipients)
+                break
             }
-            event.put("recipients", recipients)
-            break
+            prefs.edit().putString("event_history", history.toString()).commit()
+        
         }
-        prefs.edit().putString("event_history", history.toString()).commit()
     }
 
     private fun updateEmergencyEventResult(eventId: String, result: String) {
-        val prefs = SecureStorage.preferences(this)
-        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { return }
-        for (i in 0 until history.length()) {
-            val event = history.optJSONObject(i) ?: continue
-            if (event.optString("eventId") == eventId) { event.put("result", result); break }
+        synchronized(EmergencyEventHistoryStorage.lock) {
+    
+            val prefs = SecureStorage.preferences(this)
+            val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { return }
+            for (i in 0 until history.length()) {
+                val event = history.optJSONObject(i) ?: continue
+                if (event.optString("eventId") == eventId) { event.put("result", result); break }
+            }
+            prefs.edit().putString("event_history", history.toString()).commit()
+        
         }
-        prefs.edit().putString("event_history", history.toString()).commit()
     }
 
     private fun readHistory(): List<EmergencyEvent> {
