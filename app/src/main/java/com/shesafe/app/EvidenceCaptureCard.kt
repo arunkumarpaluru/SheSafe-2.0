@@ -65,6 +65,14 @@ fun EvidenceCaptureCard() {
     var playingFile by remember { mutableStateOf<String?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
+    // Cache audio is only a temporary recording buffer. A process death can
+    // bypass the normal Stop/Dispose cleanup, so discard abandoned buffers.
+    LaunchedEffect(context) {
+        context.cacheDir.listFiles()
+            ?.filter { it.isFile && it.name.startsWith("evidence_audio_") && it.name.endsWith(".m4a") }
+            ?.forEach { runCatching { it.delete() } }
+    }
+
     fun stopPlayback() {
         val player = audioPlayer
         audioPlayer = null
