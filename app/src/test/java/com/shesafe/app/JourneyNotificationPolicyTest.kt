@@ -50,4 +50,10 @@ class JourneyNotificationPolicyTest {
     @Test fun notYetCreatedChannelUsesPlatformDefault() {
         assertTrue(JourneyNotificationPolicy.notificationsAvailable(true, true, null))
     }
+    @Test fun notificationAvailabilityRequiresAppPermissionAndEnabledChannel() {
+        assertTrue(JourneyNotificationPolicy.notificationsAvailable(true, true, 1))
+        assertFalse(JourneyNotificationPolicy.notificationsAvailable(false, true, 1))
+        assertFalse(JourneyNotificationPolicy.notificationsAvailable(true, false, 1))
+    }
+
 }
