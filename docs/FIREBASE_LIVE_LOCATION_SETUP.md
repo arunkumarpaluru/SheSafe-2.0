@@ -12,7 +12,8 @@ This repository now contains a Firebase backend scaffold for time-limited SOS an
 6. Install Firebase CLI, authenticate, select the project, and deploy:
    `firebase deploy --only functions,firestore:rules,hosting`
 7. Set billing/plan requirements as shown in Firebase Console. Cloud Functions deployment may require the Blaze plan and a linked billing account. Set budget alerts before enabling live tracking.
-8. Configure Firestore TTL policies for the `expiresAt` field in both `locationSessions` and `locationShareTokens`. TTL deletion is asynchronous; application-level expiry checks remain authoritative.
+8. Configure Firestore TTL policies for the `expiresAt` field in both `locationSessions` and `locationShareTokens`. TTL deletion is asynchronous; application-level expiry checks remain authoritative. A scheduled `cleanupExpiredLocationShares` function also removes up to 400 expired token records and 400 expired session records per daily run. It is a bounded retention backstop, not a substitute for expiry checks.
+9. Scheduled Functions require the project's supported billing plan. Confirm the scheduler job is created after deployment and monitor invocation errors and deletion counts.
 9. Enable Firebase App Check for the Android app (Play Integrity) and the guardian web client before enforcing App Check on callable functions. Do not enable enforcement until both clients send valid App Check tokens.
 
 
@@ -25,7 +26,8 @@ This repository now contains a Firebase backend scaffold for time-limited SOS an
 - Guardian viewer links expire after 5–1440 minutes (default 60) and can be revoked by the owner.
 - Viewer endpoint returns only the latest point, never the route history.
 - Viewer responses are marked live, stale, or waiting. A stale fix is not presented as current.
-- Stop sharing revokes the session and its tokens.
+- Stop sharing revokes the session and its tokens. Malformed or missing expiry timestamps fail closed.
+- Expired token and session documents are removed by the daily scheduled cleanup, with bounded per-run batches; Firestore TTL is also recommended for eventual deletion.
 - The public guardian endpoint accepts only POSTed JSON, strict 43-character base64url bearer tokens, and small request bodies; responses disable caching and framing.
 - Share tokens are high entropy, but the Hosting/Functions endpoint still needs production abuse monitoring and App Check for authenticated app calls.
 - Do not put service-account JSON or Admin SDK credentials in the Android app or Git repository.
