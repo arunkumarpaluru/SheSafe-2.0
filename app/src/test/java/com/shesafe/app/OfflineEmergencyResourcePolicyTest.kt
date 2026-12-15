@@ -22,7 +22,7 @@ class OfflineEmergencyResourcePolicyTest {
 
 
     @Test fun coordinateParserAcceptsOnlyFiniteNumericValues() {
-        assertEquals(12.5, OfflineEmergencyResourcePolicy.parseFiniteCoordinate(12.5), 0.0)
+        assertEquals(12.5, OfflineEmergencyResourcePolicy.parseFiniteCoordinate(12.5) ?: Double.NaN, 0.0)
         assertEquals(null, OfflineEmergencyResourcePolicy.parseFiniteCoordinate("12.5"))
         assertEquals(null, OfflineEmergencyResourcePolicy.parseFiniteCoordinate(Double.NaN))
         assertEquals(null, OfflineEmergencyResourcePolicy.parseFiniteCoordinate(Double.POSITIVE_INFINITY))
@@ -72,11 +72,11 @@ class OfflineEmergencyResourcePolicyTest {
     @Test fun recordTimestampMustBePositiveAndNotFarInFuture() {
         val now = 1_800_000_000_000L
         assertTrue(OfflineEmergencyResourcePolicy.isValidRecordTimestamp(now, now))
-        assertTrue(OfflineEmergencyResourcePolicy.isValidVerificationTime(now + 1, now))
-        assertFalse(OfflineEmergencyResourcePolicy.isValidVerificationTime(0, now))
-        assertFalse(OfflineEmergencyResourcePolicy.isValidVerificationTime(-1, now))
-        assertFalse(OfflineEmergencyResourcePolicy.isValidVerificationTime(now + 300_001, now))
-        assertFalse(OfflineEmergencyResourcePolicy.isValidVerificationTime(now, 0))
+        assertTrue(OfflineEmergencyResourcePolicy.isValidRecordTimestamp(now + 1, now))
+        assertFalse(OfflineEmergencyResourcePolicy.isValidRecordTimestamp(0, now))
+        assertFalse(OfflineEmergencyResourcePolicy.isValidRecordTimestamp(-1, now))
+        assertFalse(OfflineEmergencyResourcePolicy.isValidRecordTimestamp(now + 300_001, now))
+        assertFalse(OfflineEmergencyResourcePolicy.isValidRecordTimestamp(now, 0))
     }
 
     @Test fun entryLimitRejectsNegativeAndFullLists() {
