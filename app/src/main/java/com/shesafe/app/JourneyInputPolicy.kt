@@ -5,12 +5,13 @@ internal object JourneyInputPolicy {
     const val MAX_DESTINATION_LENGTH = 80
 
     fun sanitizeDestination(value: String): String = value
+        .map { character -> if (character.isISOControl()) ' ' else character }
         .filter { character ->
-            !character.isISOControl() &&
-                character.code !in 0x202A..0x202E &&
+            character.code !in 0x202A..0x202E &&
                 character.code !in 0x2066..0x2069 &&
                 character.code != 0xFEFF
         }
+        .joinToString("")
         .replace(Regex("\\s+"), " ")
         .trim()
         .take(MAX_DESTINATION_LENGTH)
