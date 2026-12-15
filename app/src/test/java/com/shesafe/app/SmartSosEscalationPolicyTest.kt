@@ -64,4 +64,8 @@ class SmartSosEscalationPolicyTest {
         assertEquals("second", SmartSosEscalation.nextRecipient(listOf("primary", "second", "third")))
     }
 
+    @Test fun workerRejectsBlankExpectedBackupRecipient() {
+        assertFalse(SmartSosEscalation.shouldContinueWorker(true, true, false, listOf("primary", "backup"), ""))
+    }
+
 }
