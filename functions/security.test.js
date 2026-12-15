@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { isValidShareToken, isValidSessionId, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters } = require("./security");
+const { isValidShareToken, isValidSessionId, isValidSessionDurationMinutes, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters } = require("./security");
 
 test("accepts only a 256-bit base64url share token shape", () => {
   assert.equal(isValidShareToken("A".repeat(43)), true);
@@ -10,6 +10,18 @@ test("accepts only a 256-bit base64url share token shape", () => {
   assert.equal(isValidShareToken("A".repeat(44)), false);
   assert.equal(isValidShareToken("A".repeat(42) + "!"), false);
   assert.equal(isValidShareToken(null), false);
+});
+
+test("accepts only integer location-share durations from five minutes to one day", () => {
+  assert.equal(isValidSessionDurationMinutes(5), true);
+  assert.equal(isValidSessionDurationMinutes(60), true);
+  assert.equal(isValidSessionDurationMinutes(1440), true);
+  assert.equal(isValidSessionDurationMinutes(0), false);
+  assert.equal(isValidSessionDurationMinutes(4), false);
+  assert.equal(isValidSessionDurationMinutes(1441), false);
+  assert.equal(isValidSessionDurationMinutes("60"), false);
+  assert.equal(isValidSessionDurationMinutes(60.5), false);
+  assert.equal(isValidSessionDurationMinutes(Number.NaN), false);
 });
 
 test("accepts only UUID v4 session identifiers", () => {
