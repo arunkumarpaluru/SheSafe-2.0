@@ -235,24 +235,11 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                 }
             }
         }
-        if (intent?.action == WearSosListenerService.ACTION_TRIGGER_SOS) {
-            window.decorView.post { showWearSosConfirmation() }
-        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.action == WearSosListenerService.ACTION_TRIGGER_SOS) showWearSosConfirmation()
-    }
-
-    private fun showWearSosConfirmation() {
-        AlertDialog.Builder(this)
-            .setTitle("Watch SOS request")
-            .setMessage("Your connected watch requested an emergency alert. Start the phone's SOS workflow now? This request is not cryptographically authenticated. If you did not trigger it, cancel.")
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Start SOS") { _, _ -> runHelp(readContacts()) }
-            .show()
     }
 
     private fun permissionRequestPreferences() = getSharedPreferences("permission_request_history", MODE_PRIVATE)
