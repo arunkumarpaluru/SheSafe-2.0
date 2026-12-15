@@ -26,6 +26,9 @@ object OfflineEmergencyResourcePolicy {
                 return "Enter valid latitude and longitude together, or leave both blank."
             }
         }
+        if (existingCount < 0) {
+            return "The offline resource count is invalid. Reload the list and try again."
+        }
         if (existingCount >= MAX_RESOURCES) {
             return "The offline list is full (100 entries). Delete an entry before adding another."
         }

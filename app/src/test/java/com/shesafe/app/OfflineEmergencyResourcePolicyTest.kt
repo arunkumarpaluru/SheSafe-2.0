@@ -54,6 +54,13 @@ class OfflineEmergencyResourcePolicyTest {
         assertEquals(expected, validate(latitude = "15", longitude = "Infinity"))
     }
 
+    @Test fun rejectsNegativeResourceCount() {
+        assertEquals(
+            "The offline resource count is invalid. Reload the list and try again.",
+            validate(count = -1)
+        )
+    }
+
     @Test fun enforcesMaximumResourceCount() {
         val expected = "The offline list is full (100 entries). Delete an entry before adding another."
         assertEquals(expected, validate(count = 100))
