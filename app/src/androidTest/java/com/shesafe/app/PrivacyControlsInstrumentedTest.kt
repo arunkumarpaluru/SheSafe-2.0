@@ -53,4 +53,30 @@ class PrivacyControlsInstrumentedTest {
         assertTrue(context.getSharedPreferences("medical_id_local", Context.MODE_PRIVATE).all.isEmpty())
         assertTrue(context.getSharedPreferences("safe_journey", Context.MODE_PRIVATE).all.isEmpty())
     }
+    @Test
+    fun clearAllPersonalDataRemovesJourneyAndLocationSessionMetadata() {
+        val prefs = SecureStorage.preferences(context)
+        prefs.edit()
+            .putBoolean("journey_active", true)
+            .putString("journey_destination", "Private destination")
+            .putLong("journey_eta", 987654L)
+            .putBoolean("journey_guardian_prompt_enabled", true)
+            .putInt("history_retention_limit", 50)
+            .putInt("location_session_retention", 100)
+            .putLong("location_session_last_fix", 123456L)
+            .putString("location_session_points", "[{\"latitude\":1}]")
+            .putBoolean("location_session_active", true)
+            .commit()
+
+        assertTrue(PrivacyControls.clearAllPersonalData(context))
+
+        listOf(
+            "journey_active", "journey_destination", "journey_eta",
+            "journey_guardian_prompt_enabled", "history_retention_limit",
+            "location_session_retention", "location_session_last_fix",
+            "location_session_points"
+        ).forEach { key -> assertFalse("Expected $key to be cleared", prefs.contains(key)) }
+        assertFalse(prefs.getBoolean("location_session_active", false))
+    }
+
 }
