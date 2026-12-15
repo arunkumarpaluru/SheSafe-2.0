@@ -62,7 +62,7 @@
     } finally {
       requestInFlight = false;
       button.disabled = false;
-      button.hidden = false;
+      button.hidden = terminal;
     }
   }
 
