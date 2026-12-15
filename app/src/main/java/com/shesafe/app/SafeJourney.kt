@@ -328,10 +328,10 @@ internal object GuardianRevocationRetryPolicy {
         "UNAUTHENTICATED"
     )
 
-    const val MAX_RETRIES = 4
-
     fun shouldRetry(firebaseCode: String?, runAttemptCount: Int = 0): Boolean {
-        if (runAttemptCount !in 0 until MAX_RETRIES) return false
+        if (runAttemptCount < 0) return false
+        // Revocation is privacy-critical. Keep transient failures queued with
+        // WorkManager backoff until the server confirms the share is stopped.
         return firebaseCode?.substringAfterLast('.')?.uppercase() !in permanentCodes
     }
 }
