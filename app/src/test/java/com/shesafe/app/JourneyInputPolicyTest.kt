@@ -23,6 +23,7 @@ class JourneyInputPolicyTest {
 
     @Test fun blankOrUnsafeDestinationUsesNeutralFallback() {
         assertEquals("your destination", JourneyInputPolicy.sanitizeDestination("  \u0000  "))
+        assertEquals("Central Station", JourneyInputPolicy.sanitizeDestination("Central\u0000Station"))
     }
 
 
