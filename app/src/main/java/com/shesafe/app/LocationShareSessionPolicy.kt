@@ -21,7 +21,8 @@ internal object LocationShareSessionPolicy {
         shareUrl: String,
         expiresAtMillis: Long,
         nowMillis: Long,
-        requestedExpiryMinutes: Int
+        requestedExpiryMinutes: Int,
+        expectedHost: String
     ): Boolean {
         if (!GuardianRevocationQueuePolicy.isValidSessionId(sessionId)) return false
         if (nowMillis <= 0L || expiresAtMillis <= nowMillis) return false
@@ -31,6 +32,7 @@ internal object LocationShareSessionPolicy {
         if (expiresAtMillis > nowMillis + maxDuration + MAX_EXPIRY_SKEW_MS) return false
         val uri = try { URI(shareUrl) } catch (_: Exception) { return false }
         return uri.scheme.equals("https", ignoreCase = true) &&
-            !uri.host.isNullOrBlank() && uri.userInfo == null
+            !expectedHost.isBlank() && uri.host.equals(expectedHost, ignoreCase = true) &&
+            uri.userInfo == null
     }
 }
