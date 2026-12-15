@@ -196,4 +196,9 @@ class SmsRetryPolicyTest {
         assertEquals(false, SmsRetryPolicy.retryAllowed(1, 1))
     }
 
+    @Test fun retryPhoneRejectsUnsupportedPunctuation() {
+        assertEquals(false, SmsRetryPolicy.isValidRetryInput("123e4567-e89b-12d3-a456-426614174000", "+91/9876543210"))
+        assertEquals(false, SmsRetryPolicy.isValidRetryInput("123e4567-e89b-12d3-a456-426614174000", "98765,43210"))
+    }
+
 }
