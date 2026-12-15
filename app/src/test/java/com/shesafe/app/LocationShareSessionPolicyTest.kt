@@ -11,6 +11,15 @@ class LocationShareSessionPolicyTest {
     private val shareUrl = "https://shesafe.example/share.html#$token"
 
 
+
+    @Test fun expiryCheckFailsClosedForMissingClockAndBoundary() {
+        assertFalse(LocationShareSessionPolicy.isExpired(now + 1L, now))
+        assertTrue(LocationShareSessionPolicy.isExpired(now, now))
+        assertTrue(LocationShareSessionPolicy.isExpired(now - 1L, now))
+        assertTrue(LocationShareSessionPolicy.isExpired(0L, now))
+        assertTrue(LocationShareSessionPolicy.isExpired(now + 1L, 0L))
+    }
+
     @Test fun expiryParserRejectsStringAndFractionalNumbers() {
         assertTrue(LocationShareSessionPolicy.parseExpiryMillis(123L) == 123L)
         assertTrue(LocationShareSessionPolicy.parseExpiryMillis(123) == 123L)
