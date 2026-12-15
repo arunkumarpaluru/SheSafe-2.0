@@ -53,11 +53,14 @@ object EvidenceVault {
         return try {
             val output = ByteArrayOutputStream()
             if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 88, output)) return false
+            val plain = output.toByteArray()
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
-            val encrypted = cipher.doFinal(output.toByteArray())
-            val file = File(directory(context), "evidence_${System.currentTimeMillis()}.enc")
-            val temporary = File(directory(context), file.name + ".tmp")
+            val encrypted = try { cipher.doFinal(plain) } finally { plain.fill(0) }
+            val evidenceDirectory = directory(context)
+            if (!evidenceDirectory.isDirectory) return false
+            val file = File(evidenceDirectory, "evidence_${java.util.UUID.randomUUID()}.enc")
+            val temporary = File(evidenceDirectory, file.name + ".tmp")
             temporary.outputStream().use { stream ->
                 stream.write(cipher.iv.size)
                 stream.write(cipher.iv)
@@ -96,11 +99,14 @@ object EvidenceVault {
     fun saveAudio(context: Context, audioBytes: ByteArray): Boolean {
         if (audioBytes.isEmpty()) return false
         return try {
+            val plain = audioBytes.copyOf()
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
-            val encrypted = cipher.doFinal(audioBytes)
-            val file = File(directory(context), "evidence_audio_${System.currentTimeMillis()}.enc")
-            val temporary = File(directory(context), file.name + ".tmp")
+            val encrypted = try { cipher.doFinal(plain) } finally { plain.fill(0) }
+            val evidenceDirectory = directory(context)
+            if (!evidenceDirectory.isDirectory) return false
+            val file = File(evidenceDirectory, "evidence_audio_${java.util.UUID.randomUUID()}.enc")
+            val temporary = File(evidenceDirectory, file.name + ".tmp")
             temporary.outputStream().use { stream ->
                 stream.write(cipher.iv.size)
                 stream.write(cipher.iv)
