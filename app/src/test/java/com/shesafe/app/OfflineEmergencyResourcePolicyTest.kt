@@ -29,6 +29,8 @@ class OfflineEmergencyResourcePolicyTest {
         assertFalse(OfflineEmergencyResourcePolicy.isValidPhone("++919876543210"))
         assertFalse(OfflineEmergencyResourcePolicy.isValidPhone("91+9876543210"))
         assertFalse(OfflineEmergencyResourcePolicy.isValidPhone("call 9876543210"))
+        assertFalse(OfflineEmergencyResourcePolicy.isValidPhone("１２３４５６７８９０"))
+        assertFalse(OfflineEmergencyResourcePolicy.isValidPhone("١٢٣٤٥٦٧٨٩٠"))
         assertFalse(OfflineEmergencyResourcePolicy.isValidPhone("   "))
     }
 
