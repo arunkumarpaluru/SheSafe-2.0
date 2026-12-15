@@ -6,6 +6,34 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class JourneyNotificationPolicyTest {
+
+    @Test fun readinessExplainsAppLevelNotificationDisablement() {
+        assertEquals(
+            "Notifications are disabled for SheSafe in system settings.",
+            JourneyNotificationPolicy.readinessDetail(false, true, null)
+        )
+    }
+
+    @Test fun readinessExplainsMissingRuntimePermission() {
+        assertEquals(
+            "Grant notification permission to receive journey reminders.",
+            JourneyNotificationPolicy.readinessDetail(true, false, null)
+        )
+    }
+
+    @Test fun readinessExplainsDisabledJourneyChannel() {
+        assertEquals(
+            "The Safe Journey notification channel is disabled.",
+            JourneyNotificationPolicy.readinessDetail(true, true, 0)
+        )
+    }
+
+    @Test fun readinessDoesNotGuaranteeDelivery() {
+        assertTrue(
+            JourneyNotificationPolicy.readinessDetail(true, true, 3).contains("may still delay delivery")
+        )
+    }
+
     @Test fun successfulScheduleWithNotificationsEnabledConfirmsReminder() {
         assertEquals("Journey reminder scheduled.", JourneyNotificationPolicy.startMessage(true, true))
     }
