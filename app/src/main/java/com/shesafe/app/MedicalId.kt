@@ -12,8 +12,22 @@ data class MedicalProfile(
 )
 
 object MedicalProfilePolicy {
+    private val disallowedFormatCodePoints = setOf(0x061C, 0x200E, 0x200F, 0x2060, 0xFEFF)
+
     private fun clean(value: String, limit: Int): String =
-        value.filter { !it.isISOControl() || it == '\n' || it == '\t' }.trim().take(limit)
+        value
+            .map { character ->
+                if (character.isISOControl() && character != '\n' && character != '\t') ' '
+                else character
+            }
+            .filter { character ->
+                character.code !in disallowedFormatCodePoints &&
+                    character.code !in 0x202A..0x202E &&
+                    character.code !in 0x2066..0x206F
+            }
+            .joinToString("")
+            .trim()
+            .take(limit)
 
     fun sanitize(profile: MedicalProfile): MedicalProfile = MedicalProfile(
         bloodGroup = clean(profile.bloodGroup, 24),
