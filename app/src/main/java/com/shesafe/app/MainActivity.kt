@@ -192,6 +192,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         super.onCreate(savedInstanceState)
         SafetyHistoryStore.refresh(this)
         GuardianShareRevocationScheduler.restorePending(this)
+        SafeJourneyStore.restorePendingReminder(this)
         setContent {
             SheSafeTheme {
                 SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestFeaturePermissions, ::requestBackgroundLocation, permissionRevision)
