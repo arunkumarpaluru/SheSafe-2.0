@@ -10,8 +10,6 @@ const REGION = "asia-south1";
 const MAX_SESSION_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_SESSION_MS = 60 * 60 * 1000;
 const hashToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
-const clean = (value, max) => typeof value === "string" ? value.trim().slice(0, max) : "";
-
 exports.createLocationShare = onCall({ region: REGION, enforceAppCheck: false }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in before starting location sharing.");
   const purpose = request.data?.purpose;
