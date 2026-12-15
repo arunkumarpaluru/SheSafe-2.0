@@ -12,6 +12,11 @@ class LocationShareSessionPolicyTest {
 
 
 
+    @Test fun expiryValidationRejectsClockArithmeticOverflow() {
+        val nearMax = Long.MAX_VALUE - 100L
+        assertFalse(LocationShareSessionPolicy.isValid(id, shareUrl, Long.MAX_VALUE - 1L, nearMax, 5, "shesafe.example"))
+    }
+
     @Test fun expiryCheckFailsClosedForMissingClockAndBoundary() {
         assertFalse(LocationShareSessionPolicy.isExpired(now + 1L, now))
         assertTrue(LocationShareSessionPolicy.isExpired(now, now))
