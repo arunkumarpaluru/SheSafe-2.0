@@ -2,7 +2,7 @@ const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https")
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const crypto = require("node:crypto");
-const { isValidShareToken, isValidLocationPoint, isLocationStale } = require("./security");
+const { isValidShareToken, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters } = require("./security");
 
 initializeApp();
 const db = getFirestore();
@@ -42,8 +42,6 @@ exports.createLocationShare = onCall({ region: REGION, enforceAppCheck: false },
 exports.updateSharedLocation = onCall({ region: REGION, enforceAppCheck: false }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Authentication required.");
   const sessionId = clean(request.data?.sessionId, 80);
-  // Keep the callable payload type-strict: Number(null), Number(""), and
-  // numeric strings otherwise coerce to valid coordinates or timestamps.
   const latitude = request.data?.latitude;
   const longitude = request.data?.longitude;
   const accuracyMeters = request.data?.accuracyMeters;
@@ -61,7 +59,7 @@ exports.updateSharedLocation = onCall({ region: REGION, enforceAppCheck: false }
     tx.update(ref, {
       lastLocation: {
         latitude, longitude,
-        accuracyMeters: Number.isFinite(accuracyMeters) && accuracyMeters >= 0 ? Math.min(accuracyMeters, 10000) : null,
+        accuracyMeters: normalizeAccuracyMeters(accuracyMeters),
         capturedAt: Timestamp.fromMillis(capturedAtMillis)
       },
       lastUpdatedAt: Timestamp.now()
@@ -113,7 +111,6 @@ exports.getSharedLocation = onRequest({ region: REGION, cors: false, maxInstance
     if (!session.active || session.expiresAt.toMillis() <= Date.now()) return res.status(410).json({ error: "Sharing has stopped or expired." });
     const point = session.lastLocation;
     if (!point) return res.status(200).json({ status: "waiting", updatedAt: null, location: null });
-    const ageMs = Date.now() - point.capturedAt.toMillis();
     return res.status(200).json({
       status: isLocationStale(point.capturedAt.toMillis()) ? "stale" : "live",
       updatedAt: point.capturedAt.toMillis(),
