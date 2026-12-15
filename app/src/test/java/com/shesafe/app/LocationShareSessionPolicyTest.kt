@@ -8,6 +8,16 @@ class LocationShareSessionPolicyTest {
     private val id = "550e8400-e29b-41d4-a716-446655440000"
     private val now = 1_800_000_000_000L
 
+
+    @Test fun expiryParserRejectsStringAndFractionalNumbers() {
+        assertTrue(LocationShareSessionPolicy.parseExpiryMillis(123L) == 123L)
+        assertTrue(LocationShareSessionPolicy.parseExpiryMillis(123) == 123L)
+        assertFalse(LocationShareSessionPolicy.parseExpiryMillis(123.5) != null)
+        assertFalse(LocationShareSessionPolicy.parseExpiryMillis(123.0) != null)
+        assertFalse(LocationShareSessionPolicy.parseExpiryMillis("123") != null)
+        assertFalse(LocationShareSessionPolicy.parseExpiryMillis(Double.NaN) != null)
+    }
+
     @Test fun acceptsHttpsUuidSessionWithinRequestedExpiry() {
         assertTrue(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share?id=abc", now + 3_600_000L, now, 60))
     }
