@@ -25,6 +25,20 @@ class JourneyInputPolicyTest {
         assertEquals("your destination", JourneyInputPolicy.sanitizeDestination("  \u0000  "))
     }
 
+
+    @Test fun computesEtaWithoutOverflow() {
+        assertEquals(1_800_000_060_000L, JourneyInputPolicy.etaAfter(1_800_000_000_000L, 1))
+        assertEquals(1_800_086_400_000L, JourneyInputPolicy.etaAfter(1_800_000_000_000L, 1440))
+    }
+
+    @Test fun rejectsInvalidClockAndEtaOverflow() {
+        assertEquals(null, JourneyInputPolicy.etaAfter(0L, 10))
+        assertEquals(null, JourneyInputPolicy.etaAfter(-1L, 10))
+        assertEquals(null, JourneyInputPolicy.etaAfter(Long.MAX_VALUE - 1, 1))
+        assertEquals(null, JourneyInputPolicy.etaAfter(1L, 0))
+        assertEquals(null, JourneyInputPolicy.etaAfter(1L, 1441))
+    }
+
     @Test fun acceptsOnlyDurationsWithinOneDay() {
         assertTrue(JourneyInputPolicy.isValidDurationMinutes(1))
         assertTrue(JourneyInputPolicy.isValidDurationMinutes(1440))
