@@ -1,10 +1,21 @@
 package com.shesafe.app
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SmartSosEscalationPolicyTest {
+    @Test fun choosesFirstAvailableBackupWithoutFallingBackToPrimary() {
+        assertEquals("backup-one", SmartSosEscalation.nextRecipient(listOf("primary", "backup-one", "backup-two")))
+        assertEquals("backup-two", SmartSosEscalation.nextRecipient(listOf("primary", "", "backup-two")))
+        assertEquals("backup", SmartSosEscalation.nextRecipient(listOf("primary", "  ", " backup ")))
+        assertNull(SmartSosEscalation.nextRecipient(listOf("primary", "", " ")))
+        assertNull(SmartSosEscalation.nextRecipient(listOf("primary")))
+        assertNull(SmartSosEscalation.nextRecipient(emptyList()))
+    }
+
     @Test fun acknowledgedEventsNeverQualifyForEscalation() {
         assertFalse(SmartSosEscalation.shouldOfferEscalation(true, true, 2, true))
     }
