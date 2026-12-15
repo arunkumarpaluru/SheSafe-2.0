@@ -378,12 +378,12 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                     val base = eventId.hashCode() * 31 + c.phone.hashCode() * 7 + part * 2
                     val sent = Intent(this, SmsStatusReceiver::class.java).apply {
                         action = ACTION_SMS_SENT
-                        data = Uri.parse("shesafe://sms-callback/${Uri.encode(eventId)}/${c.phone.hashCode()}/$part/0/sent")
+                        data = Uri.parse(SmsIdentityPolicy.callbackData(eventId, c.phone, part, 0, "sent"))
                         putExtra("event_id", eventId); putExtra("phone", c.phone); putExtra("name", c.name); putExtra("part_index", part); putExtra("part_count", parts.size); putExtra("retry_attempt", 0)
                     }
                     val delivered = Intent(this, SmsStatusReceiver::class.java).apply {
                         action = ACTION_SMS_DELIVERED
-                        data = Uri.parse("shesafe://sms-callback/${Uri.encode(eventId)}/${c.phone.hashCode()}/$part/0/delivered")
+                        data = Uri.parse(SmsIdentityPolicy.callbackData(eventId, c.phone, part, 0, "delivered"))
                         putExtra("event_id", eventId); putExtra("phone", c.phone); putExtra("name", c.name); putExtra("part_index", part); putExtra("part_count", parts.size); putExtra("retry_attempt", 0)
                     }
                     val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
