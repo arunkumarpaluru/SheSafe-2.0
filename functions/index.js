@@ -2,7 +2,7 @@ const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https")
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const crypto = require("node:crypto");
-const { isValidShareToken, isValidSessionId, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters } = require("./security");
+const { isValidShareToken, isValidSessionId, isValidSessionDurationMinutes, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters } = require("./security");
 
 initializeApp();
 const db = getFirestore();
@@ -16,8 +16,8 @@ exports.createLocationShare = onCall({ region: REGION, enforceAppCheck: false },
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in before starting location sharing.");
   const purpose = request.data?.purpose;
   if (!["SOS", "JOURNEY", "MANUAL"].includes(purpose)) throw new HttpsError("invalid-argument", "Invalid sharing purpose.");
-  const requestedMinutes = Number(request.data?.expiresInMinutes || 60);
-  if (!Number.isInteger(requestedMinutes) || requestedMinutes < 5 || requestedMinutes > 1440) {
+  const requestedMinutes = request.data?.expiresInMinutes ?? 60;
+  if (!isValidSessionDurationMinutes(requestedMinutes)) {
     throw new HttpsError("invalid-argument", "Expiry must be between 5 minutes and 24 hours.");
   }
   const projectId = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
