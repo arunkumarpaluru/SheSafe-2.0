@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   android-build:
-    name: Android and Wear OS build, tests and APKs
+    name: Android build, tests and APK
     timeout-minutes: 40
     runs-on: ubuntu-24.04
     env:
@@ -38,10 +38,6 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug
       - name: Compile phone instrumentation test APK
         run: gradle --no-daemon :app:assembleDebugAndroidTest
-      - name: Run Wear OS packet unit tests
-        run: gradle --no-daemon :wear:testDebugUnitTest
-      - name: Assemble Wear OS companion APK
-        run: gradle --no-daemon :wear:assembleDebug
       - name: Upload phone debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -54,13 +50,6 @@ jobs:
         with:
           name: SheSafe-2.0-phone-instrumentation
           path: app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-          if-no-files-found: error
-          retention-days: 14
-      - name: Upload Wear OS companion APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: SheSafe-2.0-wear-debug
-          path: wear/build/outputs/apk/debug/wear-debug.apk
           if-no-files-found: error
           retention-days: 14
 
