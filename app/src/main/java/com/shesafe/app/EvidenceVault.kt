@@ -23,17 +23,19 @@ object EvidenceVault {
 
     @Synchronized
     fun savePhoto(context: Context, bitmap: Bitmap): Boolean {
+        if (!EvidenceVaultPolicy.isValidPhotoDimensions(bitmap.width, bitmap.height)) return false
         var temporary: File? = null
         return try {
             val output = ByteArrayOutputStream()
             if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 88, output)) return false
+            if (!EvidenceVaultPolicy.isValidPhotoBytes(output.size())) return false
             val plain = output.toByteArray()
             try {
                 val cipher = Cipher.getInstance(TRANSFORMATION)
                 cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
                 val encrypted = cipher.doFinal(plain)
                 try {
-                    val file = File(directory(context), "evidence_${System.currentTimeMillis()}.enc")
+                    val file = File(directory(context), "evidence_${System.currentTimeMillis()}_${java.util.UUID.randomUUID()}.enc")
                     temporary = File(directory(context), file.name + ".tmp")
                     temporary.outputStream().use { stream ->
                         stream.write(cipher.iv.size)
@@ -65,14 +67,14 @@ object EvidenceVault {
 
     @Synchronized
     fun saveAudio(context: Context, audioBytes: ByteArray): Boolean {
-        if (audioBytes.isEmpty()) return false
+        if (!EvidenceVaultPolicy.isValidAudioBytes(audioBytes.size)) return false
         var temporary: File? = null
         return try {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
             val encrypted = cipher.doFinal(audioBytes)
             try {
-                val file = File(directory(context), "evidence_audio_${System.currentTimeMillis()}.enc")
+                val file = File(directory(context), "evidence_audio_${System.currentTimeMillis()}_${java.util.UUID.randomUUID()}.enc")
                 temporary = File(directory(context), file.name + ".tmp")
                 temporary.outputStream().use { stream ->
                     stream.write(cipher.iv.size)
@@ -108,12 +110,13 @@ object EvidenceVault {
             val safeParent = directory(context).canonicalFile
             val candidate = file.canonicalFile
             if (candidate.parentFile != safeParent || !candidate.name.endsWith(".enc")) return null
+            if (!EvidenceVaultPolicy.isValidEncryptedFileSize(candidate.length())) return null
             val bytes = candidate.readBytes()
             var iv: ByteArray? = null
             var encrypted: ByteArray? = null
             try {
                 val ivSize = bytes.firstOrNull()?.toInt()?.and(0xff) ?: return null
-                if (ivSize !in 12..16 || bytes.size <= ivSize + 1) return null
+                if (!EvidenceVaultPolicy.isValidIvSize(ivSize) || bytes.size <= ivSize + 1) return null
                 iv = bytes.copyOfRange(1, 1 + ivSize)
                 encrypted = bytes.copyOfRange(1 + ivSize, bytes.size)
                 val cipher = Cipher.getInstance(TRANSFORMATION)
@@ -142,7 +145,10 @@ object EvidenceVault {
     }
 
     fun list(context: Context): List<EvidenceItem> =
-        directory(context).listFiles()?.filter { it.isFile && it.name.endsWith(".enc") }
+        directory(context).listFiles()?.filter {
+            it.isFile && it.name.startsWith("evidence_") && it.name.endsWith(".enc") &&
+                EvidenceVaultPolicy.isValidEncryptedFileSize(it.length())
+        }
             ?.sortedByDescending { it.lastModified() }
             ?.map { EvidenceItem(it, it.lastModified()) } ?: emptyList()
 
