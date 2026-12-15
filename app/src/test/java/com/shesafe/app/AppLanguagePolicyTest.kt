@@ -12,6 +12,13 @@ class AppLanguagePolicyTest {
         assertTrue(languages.all { it.label.isNotBlank() && it.resourceLocale.isNotBlank() })
     }
 
+    @Test fun speechAndUiLanguageCatalogsStayAligned() {
+        assertEquals(
+            AppLanguagePolicy.languages.map { it.tag }.toSet(),
+            VoiceCompanionLanguagePolicy.languages.map { it.tag }.toSet()
+        )
+    }
+
     @Test fun knownTagsResolveExactly() {
         AppLanguagePolicy.languages.forEach { language ->
             assertEquals(language.tag, AppLanguagePolicy.resolve(language.tag))
