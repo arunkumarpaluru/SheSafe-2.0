@@ -41,10 +41,16 @@ object FirebaseLocationSharing {
                     val data = result.data as? Map<*, *>
                     val id = data?.get("sessionId") as? String
                     val url = data?.get("shareUrl") as? String
-                    val expiry = (data?.get("expiresAtMillis") as? Number)?.toLong()
-                    if (id.isNullOrBlank() || url.isNullOrBlank() || expiry == null) {
-                        onResult(Result.failure(IllegalStateException("The sharing service returned an incomplete session.")))
-                    } else onResult(Result.success(ShareSession(id, url, expiry)))
+                    val expiry = LocationShareSessionPolicy.parseExpiryMillis(data?.get("expiresAtMillis"))
+                    val validSession = !id.isNullOrBlank() && !url.isNullOrBlank() && expiry != null &&
+                        LocationShareSessionPolicy.isValid(
+                            id, url, expiry, System.currentTimeMillis(), expiresInMinutes
+                        )
+                    if (!validSession) {
+                        onResult(Result.failure(IllegalStateException("The sharing service returned an invalid or incomplete session.")))
+                    } else {
+                        onResult(Result.success(ShareSession(id!!, url!!, expiry!!)))
+                    }
                 }
                 .addOnFailureListener { onResult(Result.failure(it)) }
         }
