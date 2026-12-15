@@ -14,6 +14,10 @@ function isValidSessionId(value) {
     /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
+function isValidSessionDurationMinutes(value) {
+  return Number.isInteger(value) && value >= 5 && value <= 1440;
+}
+
 function isValidLocationPoint(point, now = Date.now()) {
   if (!point || typeof point !== "object" || Array.isArray(point)) return false;
   const { latitude, longitude, capturedAtMillis } = point;
@@ -43,4 +47,4 @@ function isLocationStale(capturedAtMillis, now = Date.now()) {
   return ageMs < -ALLOWED_FUTURE_CLOCK_SKEW_MS || ageMs > LIVE_LOCATION_MAX_AGE_MS;
 }
 
-module.exports = { isValidShareToken, isValidSessionId, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters };
+module.exports = { isValidShareToken, isValidSessionId, isValidSessionDurationMinutes, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters };
