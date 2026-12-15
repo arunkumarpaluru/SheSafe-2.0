@@ -64,6 +64,23 @@ Core SOS must remain independent of Firebase, internet, AI, maps, and optional l
 
 **Acceptance:** policy review completed before distribution; production secrets and signing material handled outside source; all applicable workstream acceptance evidence attached to the release; no emergency-ready or delivery-guarantee claim.
 
+## Next implementation and verification batch
+
+The following ten scoped items are the next engineering queue. A checked-in policy test is not evidence of device, carrier, cloud or release acceptance.
+
+1. **Smart SOS race coverage:** exercise acknowledgement and delayed-worker state changes in both orderings; verify the worker revalidates immediately before notification.
+2. **Notification lifecycle:** verify opt-out, acknowledgement and event deletion cancel queued work and any already-posted reminder; confirm behavior across supported Android API levels.
+3. **SMS callback ordering:** test stale attempt callbacks, duplicate callbacks, invalid part indexes, mixed multipart outcomes and callbacks arriving after retry claim.
+4. **Event-history integrity:** test concurrent event/recipient updates, unreadable JSON, preference initialization failure and failed commits; preserve existing data on every read/modify/write failure.
+5. **Privacy deletion failure reporting:** verify each store's deletion result is surfaced accurately, queued work cannot recreate deleted data, and partial deletion is not reported as complete.
+6. **Location stop/callback race:** verify a callback queued before Stop cannot append a point after the session is deactivated or data is cleared.
+7. **Location permission revocation:** verify active collection stops safely after fine/coarse permission revocation and the UI does not imply that collection continues.
+8. **Permission recovery instrumentation:** exercise first denial, repeated denial, Settings recovery and partial SMS/call permission grants without blocking whichever SOS action remains permitted.
+9. **Accessibility lifecycle QA:** complete TalkBack-only, large-font, display-scale, process-death, lock-screen and notification-denial runs; attach device/API evidence.
+10. **Release evidence ledger:** attach CI run IDs, device/OEM/API/SIM test records, Firebase deployment approvals, privacy review and Play policy decisions before closing the corresponding release gates.
+
+Items 1–5 and policy-level portions of 6–8 can be covered in repository tests. Items 6–10 also require instrumented or owner-operated validation. Do not mark a workstream accepted from source changes alone.
+
 ## Out of scope for core SOS
 
 Generative-AI conversations, continuous/background location tracking, offline maps, wearable integrations, and voice wake-word detection are optional separate products/integrations. They are not prerequisites for the local SMS/call SOS path and must never become dependencies for activation. Do not add a generative-AI provider or collect microphone/location data without a selected provider, explicit consent, threat model, retention policy, cost controls and offline fallback.
