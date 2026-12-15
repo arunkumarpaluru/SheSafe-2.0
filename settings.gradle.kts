@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "SheSafe2"
-include(":app", ":wear")
+include(":app")
