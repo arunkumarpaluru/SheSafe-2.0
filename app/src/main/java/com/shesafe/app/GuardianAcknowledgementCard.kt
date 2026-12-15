@@ -38,13 +38,13 @@ fun GuardianAcknowledgementCard(eventId: String) {
     var status by remember(eventId) { mutableStateOf<String?>(null) }
     var saved by remember(eventId) { mutableStateOf<String?>(null) }
 
-    fun findEvent(): JSONObject? {
-        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { return null }
+    fun findEvent(): JSONObject? = synchronized(EmergencyEventHistoryStorage.lock) {
+        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { return@synchronized null }
         for (index in 0 until history.length()) {
             val event = history.optJSONObject(index) ?: continue
-            if (event.optString("eventId") == eventId) return event
+            if (event.optString("eventId") == eventId) return@synchronized event
         }
-        return null
+        null
     }
 
     fun refreshSavedAcknowledgement() {
