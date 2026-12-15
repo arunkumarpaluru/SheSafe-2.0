@@ -779,7 +779,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     var result by remember { mutableStateOf(SafetyResultStore.lastResult) }
     val appContext = androidx.compose.ui.platform.LocalContext.current
     var confirm by remember { mutableStateOf(false) }
-    var countdownSeconds by remember { mutableIntStateOf(runCatching { SecureStorage.preferences(appContext).getInt("sos_countdown_seconds", 0) }.getOrDefault(0)) }
+    var countdownSeconds by remember { mutableIntStateOf(runCatching { SosCountdownPolicy.normalize(SecureStorage.preferences(appContext).getInt("sos_countdown_seconds", 0)) }.getOrDefault(0)) }
     var lowBatteryAlertsEnabled by remember { mutableStateOf(runCatching { SecureStorage.preferences(appContext).getBoolean("low_battery_alerts_enabled", false) }.getOrDefault(false)) }
     var historyRetentionLimit by remember { mutableIntStateOf(runCatching { HistoryRetentionPolicy.normalize(SecureStorage.preferences(appContext).getInt("history_retention_limit", 100)) }.getOrDefault(100)) }
     var countdownInput by remember { mutableStateOf(countdownSeconds.toString()) }
@@ -1090,7 +1090,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         Button(
                             onClick = {
                                 val seconds = countdownInput.toIntOrNull()
-                                if (seconds != null && seconds in 0..30) {
+                                if (seconds != null && SosCountdownPolicy.isValid(seconds)) {
                                     val saved = runCatching { SecureStorage.preferences(appContext).edit().putInt("sos_countdown_seconds", seconds).commit() }.getOrDefault(false)
                                     if (saved) {
                                         countdownSeconds = seconds
@@ -1156,7 +1156,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
         text = { Text("This attempts carrier SMS to every saved contact and calls your primary contact. Use test numbers only until fully tested.") },
         confirmButton = { TextButton(onClick = {
             confirm = false
-            if (countdownSeconds <= 0) {
+            if (SosCountdownPolicy.sendsImmediately(countdownSeconds)) {
                 onHelp(contacts)
                 result = SafetyResultStore.lastResult
                 SafetyHistoryStore.refresh(appContext)
