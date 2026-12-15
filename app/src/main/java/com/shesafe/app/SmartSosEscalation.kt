@@ -72,6 +72,10 @@ object SmartSosEscalation {
         enabled: Boolean
     ): Boolean = eventExists && !hasAcknowledgement && contactCount > 1 && enabled
 
+    /** Returns the first nonblank backup contact, never the primary contact. */
+    internal fun nextRecipient(contacts: List<String>): String? =
+        contacts.drop(1).firstOrNull { it.isNotBlank() }?.trim()?.takeIf { it.isNotEmpty() }
+
     internal fun workName(eventId: String) = WORK_PREFIX + eventId
 
     /** Cancel a pending escalation only after an in-app user-reviewed response is recorded. */
@@ -143,7 +147,9 @@ class SmartSosEscalationWorker(context: Context, params: WorkerParameters) : Wor
             GuardianSmsAcknowledgementPolicy.isUserReviewedAcknowledgement(acknowledgementSource)
         if (!SmartSosEscalation.shouldOfferEscalation(true, hasUserReviewedAcknowledgement, contacts.length(), true)) return Result.success()
         // Escalate to the second saved recipient. A human reviews and sends the SMS.
-        val phone = contacts.optString(1).takeIf { it.isNotBlank() } ?: return Result.success()
+        val phone = SmartSosEscalation.nextRecipient(
+            (0 until contacts.length()).map { contacts.optString(it) }
+        ) ?: return Result.success()
         val message = "SheSafe SOS follow-up: I have not recorded a user-reviewed guardian response to emergency event $eventId. Please contact me and check whether help is needed."
 
         // Re-read the opt-in and event immediately before posting. The user may
@@ -173,7 +179,9 @@ class SmartSosEscalationWorker(context: Context, params: WorkerParameters) : Wor
                 enabled = prefs.getBoolean(SmartSosEscalation.KEY_ENABLED, false)
             )
         ) return Result.success()
-        val latestPhone = latestContacts.optString(1).takeIf { it.isNotBlank() } ?: return Result.success()
+        val latestPhone = SmartSosEscalation.nextRecipient(
+            (0 until latestContacts.length()).map { latestContacts.optString(it) }
+        ) ?: return Result.success()
 
         SmartSosEscalation.showEscalationNotification(applicationContext, eventId, latestPhone, message)
         return Result.success()
