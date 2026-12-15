@@ -13,7 +13,9 @@ internal object VolumeDownGesturePolicy {
         pressCount: Int,
         volumeUpHeld: Boolean
     ): State {
-        if (volumeUpHeld || nowMillis <= 0L || pressCount < 0 || firstPressAt < 0L) {
+        if (volumeUpHeld || nowMillis <= 0L || firstPressAt < 0L ||
+            (firstPressAt == 0L && pressCount != 0) ||
+            (firstPressAt > 0L && pressCount !in 1 until REQUIRED_PRESSES)) {
             return State(0L, 0, false)
         }
         val reset = firstPressAt == 0L || nowMillis < firstPressAt ||
