@@ -12,6 +12,11 @@ class CachedLocationPolicyTest {
         assertEquals("Last known device location", assess())
     }
 
+    @Test fun staleAgeBoundaryIsInclusiveOnlyAfterTwoMinutes() {
+        assertEquals("Last known device location", assess(timestamp = 1_000_000L, now = 1_120_000L))
+        assertEquals("LAST KNOWN LOCATION — MAY BE OUTDATED", assess(timestamp = 1_000_000L, now = 1_120_001L))
+    }
+
     @Test fun staleFixIsExplicitlyMarkedOutdated() {
         assertEquals("LAST KNOWN LOCATION — MAY BE OUTDATED", assess(timestamp = 1L, now = 121_002L))
     }
