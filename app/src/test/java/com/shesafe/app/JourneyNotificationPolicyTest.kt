@@ -56,4 +56,8 @@ class JourneyNotificationPolicyTest {
         assertFalse(JourneyNotificationPolicy.notificationsAvailable(true, false, 1))
     }
 
+    @Test fun scheduleFailureNeverClaimsNotificationsAreAvailable() {
+        assertEquals("Could not save or schedule the reminder. Please try again.", JourneyNotificationPolicy.startMessage(false, true))
+    }
+
 }
