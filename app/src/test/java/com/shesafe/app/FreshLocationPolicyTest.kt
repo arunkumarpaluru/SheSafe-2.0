@@ -67,4 +67,28 @@ class FreshLocationPolicyTest {
     @Test fun rejectsNegativeCurrentTime() {
         assertNull(assess(timestamp = 1L, now = -1L))
     }
+
+    @Test fun handlesTimestampsNearLongMaximumWithoutOverflow() {
+        assertEquals(
+            "FRESH DEVICE LOCATION",
+            assess(timestamp = Long.MAX_VALUE, now = Long.MAX_VALUE)
+        )
+        assertEquals(
+            "FRESH DEVICE LOCATION",
+            assess(timestamp = Long.MAX_VALUE - 1_000L, now = Long.MAX_VALUE)
+        )
+        assertNull(
+            assess(timestamp = Long.MAX_VALUE - 31_000L, now = Long.MAX_VALUE)
+        )
+    }
+
+    @Test fun futureSkewComparisonDoesNotOverflowAtLargeCurrentTime() {
+        assertEquals(
+            "FRESH DEVICE LOCATION",
+            assess(timestamp = Long.MAX_VALUE, now = Long.MAX_VALUE - 30_000L)
+        )
+        assertNull(
+            assess(timestamp = Long.MAX_VALUE, now = Long.MAX_VALUE - 30_001L)
+        )
+    }
 }
