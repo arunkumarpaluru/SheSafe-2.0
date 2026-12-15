@@ -38,7 +38,7 @@ import java.util.Date
 private class WipingAudioDataSource(private val data: ByteArray) : MediaDataSource() {
     override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
         if (position >= data.size) return -1
-        if (position < 0 || offset < 0 || size < 0 || offset + size > buffer.size) return -1
+        if (position < 0 || offset < 0 || size < 0 || offset > buffer.size - size) return -1
         val count = minOf(size, data.size - position.toInt())
         System.arraycopy(data, position.toInt(), buffer, offset, count)
         return count
@@ -171,6 +171,13 @@ fun EvidenceCaptureCard() {
             newRecorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             newRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
             newRecorder.setOutputFile(file.absolutePath)
+            newRecorder.setMaxFileSize((EvidenceVaultPolicy.MAX_AUDIO_BYTES - 1024 * 1024).toLong())
+            newRecorder.setOnInfoListener { _, what, _ ->
+                if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED) {
+                    stopAudioCapture(save = true)
+                    status = "Audio reached the local size limit and was saved if valid."
+                }
+            }
             newRecorder.prepare()
             newRecorder.start()
             temporaryAudio = file
