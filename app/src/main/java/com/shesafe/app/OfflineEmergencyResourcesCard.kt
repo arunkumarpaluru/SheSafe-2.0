@@ -86,15 +86,20 @@ fun OfflineEmergencyResourcesCard() {
                 onClick = {
                     val lat = latitude.toDoubleOrNull()
                     val lon = longitude.toDoubleOrNull()
+                    val cleanName = OfflineEmergencyResourcePolicy.sanitizeText(name, 80)
+                    val cleanCategory = OfflineEmergencyResourcePolicy.sanitizeText(category, 40)
+                    val cleanAddress = OfflineEmergencyResourcePolicy.sanitizeText(address, 200)
+                    val cleanPhone = OfflineEmergencyResourcePolicy.sanitizeText(phone, 24)
                     when {
-                        name.isBlank() || category.isBlank() || address.isBlank() -> status = "Enter a service name, category and address."
-                        phone.isNotBlank() && phone.any { !(it.isDigit() || it in "+- ()") } -> status = "Check the phone number format."
-                        (latitude.isNotBlank() || longitude.isNotBlank()) && (lat == null || lon == null || lat !in -90.0..90.0 || lon !in -180.0..180.0) -> status = "Enter valid latitude and longitude together, or leave both blank."
-                        resources.size >= 100 -> status = "The offline list is full (100 entries). Delete an entry before adding another."
+                        cleanName.isBlank() || cleanCategory.isBlank() || cleanAddress.isBlank() -> status = "Enter a service name, category and address."
+                        cleanPhone.isNotBlank() && !OfflineEmergencyResourcePolicy.isValidPhone(cleanPhone) -> status = "Enter a phone number with 7–15 digits."
+                        (latitude.isNotBlank() || longitude.isNotBlank()) && (lat == null || lon == null) -> status = "Enter valid latitude and longitude together, or leave both blank."
+                        !OfflineEmergencyResourcePolicy.hasValidCoordinates(lat, lon) -> status = "Coordinates must be within valid latitude and longitude ranges."
+                        !OfflineEmergencyResourcePolicy.canAddEntry(resources.size) -> status = "The offline list is full (100 entries). Delete an entry before adding another."
                         else -> {
                             val item = CachedEmergencyResource(
-                                java.util.UUID.randomUUID().toString(), name.trim(), category.trim(),
-                                address.trim(), phone.trim(), lat, lon, System.currentTimeMillis()
+                                java.util.UUID.randomUUID().toString(), cleanName, cleanCategory,
+                                cleanAddress, cleanPhone, lat, lon, System.currentTimeMillis()
                             )
                             persist(resources + item)
                             name = ""; address = ""; phone = ""; latitude = ""; longitude = ""
@@ -138,13 +143,19 @@ private fun loadCachedResources(raw: String?): List<CachedEmergencyResource> {
         val array = JSONArray(raw ?: "[]")
         (0 until array.length()).mapNotNull { index ->
             val item = array.optJSONObject(index) ?: return@mapNotNull null
-            val lat = if (item.isNull("latitude")) null else item.optDouble("latitude").takeIf { it.isFinite() && it in -90.0..90.0 }
-            val lon = if (item.isNull("longitude")) null else item.optDouble("longitude").takeIf { it.isFinite() && it in -180.0..180.0 }
-            CachedEmergencyResource(
-                item.optString("id"), item.optString("name"), item.optString("category"),
-                item.optString("address"), item.optString("phone"), lat, lon,
-                item.optLong("verifiedAt")
-            )
-        }
+            val lat = if (item.isNull("latitude")) null else item.optDouble("latitude", Double.NaN)
+            val lon = if (item.isNull("longitude")) null else item.optDouble("longitude", Double.NaN)
+            val id = OfflineEmergencyResourcePolicy.sanitizeText(item.optString("id"), 64)
+            val name = OfflineEmergencyResourcePolicy.sanitizeText(item.optString("name"), 80)
+            val category = OfflineEmergencyResourcePolicy.sanitizeText(item.optString("category"), 40)
+            val address = OfflineEmergencyResourcePolicy.sanitizeText(item.optString("address"), 200)
+            val phone = OfflineEmergencyResourcePolicy.sanitizeText(item.optString("phone"), 24)
+            val verifiedAt = item.optLong("verifiedAt", 0L)
+            if (id.isBlank() || name.isBlank() || category.isBlank() || address.isBlank()) return@mapNotNull null
+            if (phone.isNotBlank() && !OfflineEmergencyResourcePolicy.isValidPhone(phone)) return@mapNotNull null
+            if (!OfflineEmergencyResourcePolicy.hasValidCoordinates(lat, lon)) return@mapNotNull null
+            if (!OfflineEmergencyResourcePolicy.isValidVerificationTime(verifiedAt)) return@mapNotNull null
+            CachedEmergencyResource(id, name, category, address, phone, lat, lon, verifiedAt)
+        }.take(OfflineEmergencyResourcePolicy.MAX_ENTRIES)
     } catch (_: Exception) { emptyList() }
 }
