@@ -13,14 +13,15 @@ This checklist is for manual verification on supported Android phones. It is a t
 
 ## SOS permission and recovery
 
-- [ ] Trigger HELP with both SMS and call permissions denied. Verify Android prompts for only the missing critical permissions; no SMS or call is attempted without its permission.
-- [ ] Deny SMS but grant call. Verify the call path is available only for the primary contact and no SMS is attempted.
+- [ ] With SMS and call permissions denied, trigger HELP. Verify the app does not open a runtime-permission dialog, does not attempt the denied action, and clearly reports the skipped action.
+- [ ] Deny SMS but grant call. Verify the call path is attempted only for the primary contact and no SMS is attempted.
 - [ ] Grant SMS but deny call. Verify SMS is attempted for saved contacts and no call is placed.
 - [ ] Grant both permissions. Verify the expected SMS and primary-contact call paths are initiated.
-- [ ] Deny a permission, open Profile & settings > Permission center, grant it, return to the app, and verify the permission state refreshes.
-- [ ] Test Android's permanent-denial / “Don't ask again” behavior. Verify the user can reach the app's system settings and that the app does not imply permission was granted.
-- [ ] While the runtime permission dialog is open, trigger SOS again after the duplicate-request cooldown. Verify no second permission request replaces the pending action.
-- [ ] Change the saved contacts while the permission dialog is open (where the UI allows it). Verify the latest saved contact list is used when the pending SOS resumes.
+- [ ] Open Profile & settings > Permission center, grant each required permission through Android settings/runtime controls, return to the app, and verify the permission state refreshes.
+- [ ] Revoke a previously granted permission in Android system settings. Return to SheSafe and verify the readiness panel reports the current denied state.
+- [ ] Verify SOS activation never waits for a permission prompt or location fix; an unavailable optional location must not block permitted SMS/call actions.
+- [ ] Verify a repeated HELP action during the duplicate-request cooldown does not initiate duplicate SMS/call attempts.
+- [ ] Change the saved contacts, then trigger HELP. Verify the latest saved contact list and exactly one primary contact are used.
 
 ## Countdown and lifecycle
 
@@ -30,6 +31,14 @@ This checklist is for manual verification on supported Android phones. It is a t
 - [ ] During an active countdown, lock the screen. Verify the countdown is cancelled and no alert is sent.
 - [ ] Return to SheSafe after foreground cancellation. Verify no stale countdown resumes and a new manual SOS can be started.
 - [ ] Verify immediate (zero-second) manual SOS and hardware-trigger paths retain their intended behavior.
+
+## Unified Emergency SOS workflow
+
+- [ ] Open the Emergency SOS destination and verify the HELP confirmation, readiness check, emergency drill, trusted contacts, guardian settings, location session, offline resources, and emergency history are reachable.
+- [ ] Run the emergency drill. Verify it is explicitly labelled as a local simulation and sends no SMS, places no call, starts no location session, and creates no real guardian alert.
+- [ ] Review readiness with zero contacts, one contact, and a valid primary contact. Verify the displayed setup state changes accurately.
+- [ ] Start live location sharing only through its explicit control. Verify the active state is visible and stopping the session ends sharing.
+- [ ] Verify opening the SOS hub or running the drill does not silently start live location sharing.
 
 ## SMS, call, and location
 
