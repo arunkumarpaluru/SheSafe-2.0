@@ -155,6 +155,8 @@ object EvidenceVault {
 
     @Synchronized
     fun loadPhoto(context: Context, file: File): Bitmap? {
+        // Keep media types isolated: audio ciphertext must never enter the image decoder.
+        if (!file.name.startsWith("evidence_") || file.name.startsWith("evidence_audio_")) return null
         val plain = decryptFile(context, file) ?: return null
         return try {
             BitmapFactory.decodeByteArray(plain, 0, plain.size)
