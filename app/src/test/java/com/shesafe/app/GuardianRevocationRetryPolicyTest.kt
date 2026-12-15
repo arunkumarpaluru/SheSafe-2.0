@@ -7,7 +7,7 @@ import org.junit.Test
 class GuardianRevocationRetryPolicyTest {
     @Test
     fun permanentServerErrorsDoNotRetry() {
-        listOf("PERMISSION_DENIED", "INVALID_ARGUMENT", "NOT_FOUND", "FAILED_PRECONDITION")
+        listOf("PERMISSION_DENIED", "INVALID_ARGUMENT", "NOT_FOUND", "FAILED_PRECONDITION", "UNAUTHENTICATED")
             .forEach { code -> assertFalse("$code must not retry", GuardianRevocationRetryPolicy.shouldRetry(code)) }
     }
 
@@ -22,6 +22,6 @@ class GuardianRevocationRetryPolicyTest {
         assertFalse(
             GuardianRevocationRetryPolicy.shouldRetry("UNAVAILABLE", GuardianRevocationRetryPolicy.MAX_RETRIES)
         )
-        assertFalse(GuardianRevocationRetryPolicy.shouldRetry(null, GuardianRevocationRetryPolicy.MAX_ATTEMPTS + 1))
+        assertFalse(GuardianRevocationRetryPolicy.shouldRetry(null, GuardianRevocationRetryPolicy.MAX_RETRIES + 1))
     }
 }
