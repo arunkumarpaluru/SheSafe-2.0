@@ -2,7 +2,7 @@ const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https")
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const crypto = require("node:crypto");
-const { isValidShareToken, isValidSessionId, isValidSessionDurationMinutes, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters } = require("./security");
+const { isValidShareToken, isValidSessionId, isValidSessionDurationMinutes, isExpiredTimestamp, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters } = require("./security");
 
 initializeApp();
 const db = getFirestore();
@@ -53,7 +53,7 @@ exports.updateSharedLocation = onCall({ region: REGION, enforceAppCheck: false }
     if (!snap.exists) throw new HttpsError("not-found", "Sharing session not found.");
     const session = snap.data();
     if (session.ownerUid !== request.auth.uid) throw new HttpsError("permission-denied", "Not the session owner.");
-    if (!session.active || session.expiresAt.toMillis() <= Date.now()) throw new HttpsError("failed-precondition", "Sharing session expired or stopped.");
+    if (!session.active || isExpiredTimestamp(session.expiresAt)) throw new HttpsError("failed-precondition", "Sharing session expired or stopped.");
     tx.update(ref, {
       lastLocation: {
         latitude, longitude,
@@ -112,11 +112,11 @@ exports.getSharedLocation = onRequest({ region: REGION, cors: false, maxInstance
     if (!tokenSnap.exists) return res.status(404).json({ error: "Share link is invalid or expired." });
     const share = tokenSnap.data();
     if (!isValidSessionId(share.sessionId)) return res.status(404).json({ error: "Location session not found." });
-    if (!share.active || share.expiresAt.toMillis() <= Date.now()) return res.status(410).json({ error: "Sharing has stopped or expired." });
+    if (!share.active || isExpiredTimestamp(share.expiresAt)) return res.status(410).json({ error: "Sharing has stopped or expired." });
     const sessionSnap = await db.collection("locationSessions").doc(share.sessionId).get();
     if (!sessionSnap.exists) return res.status(404).json({ error: "Location session not found." });
     const session = sessionSnap.data();
-    if (!session.active || session.expiresAt.toMillis() <= Date.now()) return res.status(410).json({ error: "Sharing has stopped or expired." });
+    if (!session.active || isExpiredTimestamp(session.expiresAt)) return res.status(410).json({ error: "Sharing has stopped or expired." });
     const point = session.lastLocation;
     if (!point) return res.status(200).json({ status: "waiting", updatedAt: null, location: null });
     return res.status(200).json({
