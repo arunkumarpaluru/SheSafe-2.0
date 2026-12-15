@@ -28,7 +28,7 @@ class GuardianAcknowledgementPolicyTest {
         assertFalse(
             GuardianAcknowledgementPolicy.isValidReply(
                 "+919876543210",
-                "I'm safe\\u0000",
+                "I'm safe\u0000",
                 listOf("+919876543210")
             )
         )
