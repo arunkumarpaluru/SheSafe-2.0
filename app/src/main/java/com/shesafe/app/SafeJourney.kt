@@ -94,7 +94,7 @@ object SafeJourneyStore {
                 .setInputData(Data.Builder().putString("destination", cleanDestination).putLong("journey_eta", storedEta).build())
                 .setInitialDelay(remainingDelay, TimeUnit.MILLISECONDS)
                 .build()
-            WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, androidx.work.ExistingWorkPolicy.REPLACE, request)
+            WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, ExistingWorkPolicy.KEEP, request)
             true
         } catch (_: Exception) { false }
     }
