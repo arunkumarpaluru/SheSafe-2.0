@@ -26,6 +26,7 @@ object MedicalProfilePolicy {
                     character.code !in 0x2066..0x206F
             }
             .joinToString("")
+            .replace(Regex("[ \t]*\n[ \t]*"), "\n")
             .trim()
             .take(limit)
 
