@@ -13,6 +13,19 @@ class EvidenceRetentionPolicyTest {
     }
 
     @Test
+    fun ordersEqualCaptureTimestampsDeterministicallyByFileName() {
+        val items = listOf(
+            EvidenceVault.EvidenceItem(File("evidence_c.enc"), 10L),
+            EvidenceVault.EvidenceItem(File("evidence_a.enc"), 10L),
+            EvidenceVault.EvidenceItem(File("evidence_b.enc"), 10L)
+        )
+        assertEquals(
+            listOf("evidence_b.enc", "evidence_c.enc"),
+            EvidenceRetentionPolicy.filesToDelete(items, 1).map { it.file.name }
+        )
+    }
+
+    @Test
     fun rejectsNonPositiveRetentionLimit() {
         val items = listOf(EvidenceVault.EvidenceItem(File("evidence.enc"), 1L))
         listOf(0, -1).forEach { limit ->
