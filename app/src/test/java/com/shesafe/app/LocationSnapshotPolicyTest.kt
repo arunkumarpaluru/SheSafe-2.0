@@ -87,4 +87,8 @@ class LocationSnapshotPolicyTest {
         assertFalse(LocationSnapshotPolicy.isShareable(-1L, now))
     }
 
+    @Test fun acceptsSnapshotAtExactMaximumAgeBoundary() {
+        assertTrue(LocationSnapshotPolicy.isShareable(now - LocationSnapshotPolicy.MAX_AGE_MILLIS, now))
+    }
+
 }
