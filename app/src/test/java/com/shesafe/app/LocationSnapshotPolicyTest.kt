@@ -24,6 +24,18 @@ class LocationSnapshotPolicyTest {
         assertFalse(LocationSnapshotPolicy.isShareable(now + 30_001L, now))
     }
 
+    @Test fun rejectsExtremeFutureAndPastTimestampValues() {
+        assertFalse(LocationSnapshotPolicy.isShareable(Long.MAX_VALUE, 1L))
+        assertFalse(LocationSnapshotPolicy.isShareable(1L, Long.MAX_VALUE))
+        assertFalse(LocationSnapshotPolicy.isShareable(Long.MIN_VALUE, now))
+        assertFalse(LocationSnapshotPolicy.isShareable(now, Long.MIN_VALUE))
+    }
+
+    @Test fun acceptsExactMaximumFutureSkewAndRejectsOneMillisecondBeyond() {
+        assertTrue(LocationSnapshotPolicy.isShareable(now + LocationSnapshotPolicy.MAX_FUTURE_SKEW_MILLIS, now))
+        assertFalse(LocationSnapshotPolicy.isShareable(now + LocationSnapshotPolicy.MAX_FUTURE_SKEW_MILLIS + 1L, now))
+    }
+
     @Test fun rejectsMissingOrInvalidTimestamps() {
         assertFalse(LocationSnapshotPolicy.isShareable(0L, now))
         assertFalse(LocationSnapshotPolicy.isShareable(-1L, now))
