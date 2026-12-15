@@ -12,7 +12,6 @@ import java.util.concurrent.TimeUnit
 /** Strict session-ID gate and durable scheduling for remote share revocation. */
 internal object GuardianShareRevocationScheduler {
     private const val PENDING_KEY = "guardian_revocation_pending_sessions"
-    private const val MAX_PENDING = 100
 
     fun isValidSessionId(value: String): Boolean =
         Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$")
@@ -25,8 +24,8 @@ internal object GuardianShareRevocationScheduler {
         val prefs = try { SecureStorage.preferences(appContext) } catch (_: Exception) { return false }
         val pending = readPending(prefs.getString(PENDING_KEY, "[]"))
         if (sessionId !in pending) {
-            if (pending.size >= MAX_PENDING) return false
-            if (!prefs.edit().putString(PENDING_KEY, JSONArray((pending + sessionId).distinct()).toString()).commit()) return false
+            val updated = GuardianRevocationQueuePolicy.add(pending, sessionId) ?: return false
+            if (!prefs.edit().putString(PENDING_KEY, JSONArray(updated).toString()).commit()) return false
         }
         return runCatching {
             val request = OneTimeWorkRequestBuilder<GuardianShareRevocationWorker>()
@@ -56,16 +55,16 @@ internal object GuardianShareRevocationScheduler {
     fun markCompleted(context: Context, sessionId: String): Boolean {
         if (!isValidSessionId(sessionId)) return false
         val prefs = try { SecureStorage.preferences(context.applicationContext) } catch (_: Exception) { return false }
-        val remaining = readPending(prefs.getString(PENDING_KEY, "[]")).filterNot { it == sessionId }
+        val remaining = GuardianRevocationQueuePolicy.remove(readPending(prefs.getString(PENDING_KEY, "[]")), sessionId)
         return prefs.edit().putString(PENDING_KEY, JSONArray(remaining).toString()).commit()
     }
 
     private fun readPending(raw: String?): List<String> {
         return try {
             val array = JSONArray(raw ?: "[]")
-            (0 until array.length()).mapNotNull { index ->
-                array.optString(index).takeIf { isValidSessionId(it) }
-            }.distinct().take(MAX_PENDING)
+            GuardianRevocationQueuePolicy.normalize(
+                (0 until array.length()).map { index -> array.optString(index) }
+            )
         } catch (_: Exception) { emptyList() }
     }
 }
