@@ -10,6 +10,7 @@ class SmsIdentityPolicyTest {
         val first = SmsIdentityPolicy.recipientToken("+919876543210")
         assertEquals(64, first.length)
         assertTrue(first.matches(Regex("^[0-9a-f]{64}$")))
+        assertEquals("f3a47ce5ce3d4ca8ad15225a245b2759022f79489f5c62719b8c9490f7aab90e", first)
         assertEquals(first, SmsIdentityPolicy.recipientToken("+919876543210"))
     }
 
