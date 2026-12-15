@@ -1,0 +1,65 @@
+package com.shesafe.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class OfflineEmergencyResourcePolicyTest {
+    @Test fun removesControlAndBidirectionalFormattingCharacters() {
+        assertEquals(
+            "City Hospital Main Road",
+            OfflineEmergencyResourcePolicy.sanitizeText("City\u0000 Hospital\u202E Main Road", 80)
+        )
+    }
+
+    @Test fun trimsCollapsesWhitespaceAndAppliesFieldLimit() {
+        assertEquals("Emergency clinic", OfflineEmergencyResourcePolicy.sanitizeText("  Emergency   clinic  ", 80))
+        assertEquals("Emer", OfflineEmergencyResourcePolicy.sanitizeText("Emergency clinic", 4))
+    }
+
+    @Test fun acceptsPhoneNumbersWithSevenToFifteenDigits() {
+        assertTrue(OfflineEmergencyResourcePolicy.isValidPhone("+91 98765 43210"))
+        assertTrue(OfflineEmergencyResourcePolicy.isValidPhone("123-4567"))
+        assertFalse(OfflineEmergencyResourcePolicy.isValidPhone("123456"))
+        assertFalse(OfflineEmergencyResourcePolicy.isValidPhone("1234567890123456"))
+    }
+
+    @Test fun rejectsMalformedPhoneNumbers() {
+        assertFalse(OfflineEmergencyResourcePolicy.isValidPhone("++919876543210"))
+        assertFalse(OfflineEmergencyResourcePolicy.isValidPhone("91+9876543210"))
+        assertFalse(OfflineEmergencyResourcePolicy.isValidPhone("call 9876543210"))
+        assertFalse(OfflineEmergencyResourcePolicy.isValidPhone("   "))
+    }
+
+    @Test fun acceptsAbsentOrPairedInRangeCoordinates() {
+        assertTrue(OfflineEmergencyResourcePolicy.hasValidCoordinates(null, null))
+        assertTrue(OfflineEmergencyResourcePolicy.hasValidCoordinates(0.0, 0.0))
+        assertTrue(OfflineEmergencyResourcePolicy.hasValidCoordinates(-90.0, 180.0))
+    }
+
+    @Test fun rejectsPartialNonFiniteAndOutOfRangeCoordinates() {
+        assertFalse(OfflineEmergencyResourcePolicy.hasValidCoordinates(10.0, null))
+        assertFalse(OfflineEmergencyResourcePolicy.hasValidCoordinates(null, 10.0))
+        assertFalse(OfflineEmergencyResourcePolicy.hasValidCoordinates(Double.NaN, 0.0))
+        assertFalse(OfflineEmergencyResourcePolicy.hasValidCoordinates(90.1, 0.0))
+        assertFalse(OfflineEmergencyResourcePolicy.hasValidCoordinates(0.0, 180.1))
+    }
+
+    @Test fun verificationTimeMustBePositiveAndNotFarInFuture() {
+        val now = 1_800_000_000_000L
+        assertTrue(OfflineEmergencyResourcePolicy.isValidVerificationTime(now, now))
+        assertTrue(OfflineEmergencyResourcePolicy.isValidVerificationTime(now + 1, now))
+        assertFalse(OfflineEmergencyResourcePolicy.isValidVerificationTime(0, now))
+        assertFalse(OfflineEmergencyResourcePolicy.isValidVerificationTime(-1, now))
+        assertFalse(OfflineEmergencyResourcePolicy.isValidVerificationTime(now + 300_001, now))
+        assertFalse(OfflineEmergencyResourcePolicy.isValidVerificationTime(now, 0))
+    }
+
+    @Test fun entryLimitRejectsNegativeAndFullLists() {
+        assertTrue(OfflineEmergencyResourcePolicy.canAddEntry(0))
+        assertTrue(OfflineEmergencyResourcePolicy.canAddEntry(99))
+        assertFalse(OfflineEmergencyResourcePolicy.canAddEntry(100))
+        assertFalse(OfflineEmergencyResourcePolicy.canAddEntry(-1))
+    }
+}
