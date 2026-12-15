@@ -84,6 +84,19 @@ object SmartSosEscalation {
     internal fun nextRecipient(contacts: List<String>): String? =
         contacts.drop(1).firstOrNull { it.isNotBlank() }?.trim()?.takeIf { it.isNotEmpty() }
 
+    /** Do not schedule or display a reminder unless a usable backup recipient exists. */
+    internal fun shouldOfferForContacts(
+        eventExists: Boolean,
+        hasAcknowledgement: Boolean,
+        contacts: List<String>,
+        enabled: Boolean
+    ): Boolean = shouldOfferEscalation(
+        eventExists,
+        hasAcknowledgement,
+        if (nextRecipient(contacts) == null) 1 else 2,
+        enabled
+    )
+
     internal fun workName(eventId: String) = WORK_PREFIX + eventId
 
     /** Cancel a pending escalation only after an in-app user-reviewed response is recorded. */
@@ -153,11 +166,10 @@ class SmartSosEscalationWorker(context: Context, params: WorkerParameters) : Wor
         val acknowledgementSource = current.optJSONObject("guardianAcknowledgement")?.optString("source")
         val hasUserReviewedAcknowledgement =
             GuardianSmsAcknowledgementPolicy.isUserReviewedAcknowledgement(acknowledgementSource)
-        if (!SmartSosEscalation.shouldOfferEscalation(true, hasUserReviewedAcknowledgement, contacts.length(), true)) return Result.success()
-        // Escalate to the second saved recipient. A human reviews and sends the SMS.
-        val phone = SmartSosEscalation.nextRecipient(
-            (0 until contacts.length()).map { contacts.optString(it) }
-        ) ?: return Result.success()
+        val contactNumbers = (0 until contacts.length()).map { contacts.optString(it) }
+        if (!SmartSosEscalation.shouldOfferForContacts(true, hasUserReviewedAcknowledgement, contactNumbers, true)) return Result.success()
+        // Escalate to the next nonblank backup recipient. A human reviews and sends the SMS.
+        val phone = SmartSosEscalation.nextRecipient(contactNumbers) ?: return Result.success()
         val message = "SheSafe SOS follow-up: I have not recorded a user-reviewed guardian response to emergency event $eventId. Please contact me and check whether help is needed."
 
         // Re-read the opt-in and event immediately before posting. The user may
@@ -180,16 +192,15 @@ class SmartSosEscalationWorker(context: Context, params: WorkerParameters) : Wor
         val latest = latestEvent ?: return Result.success()
         val latestContacts = latest.optJSONArray("contacts") ?: JSONArray()
         val latestAcknowledgement = latest.optJSONObject("guardianAcknowledgement")?.optString("source")
-        if (!SmartSosEscalation.shouldOfferEscalation(
+        val latestContactNumbers = (0 until latestContacts.length()).map { latestContacts.optString(it) }
+        if (!SmartSosEscalation.shouldOfferForContacts(
                 eventExists = true,
                 hasAcknowledgement = GuardianSmsAcknowledgementPolicy.isUserReviewedAcknowledgement(latestAcknowledgement),
-                contactCount = latestContacts.length(),
+                contacts = latestContactNumbers,
                 enabled = prefs.getBoolean(SmartSosEscalation.KEY_ENABLED, false)
             )
         ) return Result.success()
-        val latestPhone = SmartSosEscalation.nextRecipient(
-            (0 until latestContacts.length()).map { latestContacts.optString(it) }
-        ) ?: return Result.success()
+        val latestPhone = SmartSosEscalation.nextRecipient(latestContactNumbers) ?: return Result.success()
 
         SmartSosEscalation.showEscalationNotification(applicationContext, eventId, latestPhone, message)
         return Result.success()
