@@ -32,7 +32,7 @@ class LocationShareSessionPolicyTest {
 
     @Test fun rejectsInvalidClockAndFarFutureExpiry() {
         assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share", now + 60_000L, 0L, 60))
-        assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share", now + 60_000L, now, 5))
+        assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share", now + 600_001L, now, 5))
     }
 
     @Test fun acceptsConfiguredMaximumWithSmallServerClockSkew() {
