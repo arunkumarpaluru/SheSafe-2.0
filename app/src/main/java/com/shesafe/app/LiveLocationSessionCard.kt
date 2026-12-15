@@ -282,7 +282,11 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
             OutlinedButton(
                 onClick = {
                     val remoteId = prefs.getString("remote_location_session_id", null)
-                    if (!remoteId.isNullOrBlank()) FirebaseLocationSharing.stopSession(remoteId)
+                    if (!remoteId.isNullOrBlank() &&
+                        !GuardianShareRevocationScheduler.enqueue(context, remoteId)) {
+                        // Best-effort fallback if WorkManager cannot persist the revocation.
+                        FirebaseLocationSharing.stopSession(remoteId)
+                    }
                     LocationSharingService.stop(context)
                     prefs.edit().remove("remote_location_session_id").remove("remote_location_share_url")
                         .putBoolean("remote_location_sharing_active", false)
