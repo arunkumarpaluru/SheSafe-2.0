@@ -15,16 +15,15 @@ object PrivacyControls {
 
     fun clearAllPersonalData(context: Context): Boolean {
         val appContext = context.applicationContext
+        // Stop collection before accessing encrypted preferences: even if the
+        // keystore is unavailable, a privacy-clear request must not leave GPS running.
+        val locationDeleted = try { LocationSessionStorage.clear(appContext) } catch (_: Exception) { false }
+        try { appContext.stopService(Intent(appContext, LocationSharingService::class.java)) } catch (_: Exception) { }
         val prefs = try { SecureStorage.preferences(appContext) } catch (_: Exception) { return false }
         // Cancel queued notifications while event IDs are still available to
         // enumerate their notification IDs before deleting the event history.
         runCatching { SmartSosEscalation.cancelAll(appContext) }
         runCatching { WorkManager.getInstance(appContext).cancelAllWorkByTag(SmsRetryWorker.WORK_TAG) }
-
-        // Serialize against GPS callbacks before removing the opt-in marker and points.
-        val locationDeleted = try { LocationSessionStorage.clear(appContext) } catch (_: Exception) { false }
-        // Stop collection even if a later encrypted-store commit fails.
-        try { appContext.stopService(Intent(appContext, LocationSharingService::class.java)) } catch (_: Exception) { }
         val encryptedDeleted = try {
             synchronized(EmergencyEventHistoryStorage.lock) {
                 prefs.edit()
