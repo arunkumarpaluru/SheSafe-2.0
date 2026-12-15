@@ -143,14 +143,18 @@ private fun loadCachedResources(raw: String?): List<CachedEmergencyResource> {
         val array = JSONArray(raw ?: "[]")
         (0 until array.length()).mapNotNull { index ->
             val item = array.optJSONObject(index) ?: return@mapNotNull null
-            val lat = if (item.isNull("latitude")) null else item.optDouble("latitude", Double.NaN)
-            val lon = if (item.isNull("longitude")) null else item.optDouble("longitude", Double.NaN)
+            val lat = if (item.isNull("latitude")) null else
+                OfflineEmergencyResourcePolicy.parseFiniteCoordinate(item.opt("latitude")) ?: return@mapNotNull null
+            val lon = if (item.isNull("longitude")) null else
+                OfflineEmergencyResourcePolicy.parseFiniteCoordinate(item.opt("longitude")) ?: return@mapNotNull null
             val id = OfflineEmergencyResourcePolicy.sanitizeText(item.optString("id"), 64)
             val name = OfflineEmergencyResourcePolicy.sanitizeText(item.optString("name"), 80)
             val category = OfflineEmergencyResourcePolicy.sanitizeText(item.optString("category"), 40)
             val address = OfflineEmergencyResourcePolicy.sanitizeText(item.optString("address"), 200)
             val phone = OfflineEmergencyResourcePolicy.sanitizeText(item.optString("phone"), 24)
-            val savedAt = item.optLong("savedAt", item.optLong("verifiedAt", 0L))
+            val savedAtValue = if (item.has("savedAt")) item.opt("savedAt") else item.opt("verifiedAt")
+            val savedAt = OfflineEmergencyResourcePolicy.parseSafeIntegerTimestamp(savedAtValue)
+                ?: return@mapNotNull null
             if (id.isBlank() || name.isBlank() || category.isBlank() || address.isBlank()) return@mapNotNull null
             if (phone.isNotBlank() && !OfflineEmergencyResourcePolicy.isValidPhone(phone)) return@mapNotNull null
             if (!OfflineEmergencyResourcePolicy.hasValidCoordinates(lat, lon)) return@mapNotNull null
