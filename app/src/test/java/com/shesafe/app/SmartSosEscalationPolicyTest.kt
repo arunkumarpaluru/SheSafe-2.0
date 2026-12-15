@@ -81,4 +81,8 @@ class SmartSosEscalationPolicyTest {
         assertFalse(SmartSosEscalation.shouldContinueWorker(true, true, true, listOf("primary", "backup"), "backup"))
     }
 
+    @Test fun notificationGateRejectsRecipientNoLongerValid() {
+        assertFalse(SmartSosEscalation.shouldKeepNotification(true, true, false, false))
+    }
+
 }
