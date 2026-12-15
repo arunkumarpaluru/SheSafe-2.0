@@ -52,10 +52,14 @@ object SmartSosEscalation {
     private const val KEY_PENDING_NOTIFICATIONS = "smart_sos_escalation_notification_event_ids"
     private val UUID_PATTERN = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$")
 
+    internal fun isValidEventId(eventId: String): Boolean = UUID_PATTERN.matches(eventId)
+
+    internal fun shouldEnqueue(eventId: String, enabled: Boolean): Boolean =
+        isValidEventId(eventId) && enabled
+
     fun enqueue(context: Context, eventId: String): Boolean {
-        if (!UUID_PATTERN.matches(eventId)) return false
         val prefs = SecureStorage.preferences(context)
-        if (!prefs.getBoolean(KEY_ENABLED, false)) return false
+        if (!shouldEnqueue(eventId, prefs.getBoolean(KEY_ENABLED, false))) return false
         val request = OneTimeWorkRequestBuilder<SmartSosEscalationWorker>()
             .addTag(WORK_TAG)
             .setInputData(workDataOf(KEY_EVENT_ID to eventId))
@@ -111,7 +115,7 @@ object SmartSosEscalation {
     /** Cancel a pending escalation only after an in-app user-reviewed response is recorded. */
     @Synchronized
     fun cancelForAcknowledgement(context: Context, eventId: String) {
-        if (!UUID_PATTERN.matches(eventId)) return
+        if (!isValidEventId(eventId)) return
         runCatching { WorkManager.getInstance(context).cancelUniqueWork(workName(eventId)) }
         NotificationManagerCompat.from(context).cancel(eventId.hashCode())
         removeTrackedNotification(context, eventId)
@@ -301,7 +305,7 @@ fun SmartSosEscalationSettingsCard() {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Smart SOS escalation", style = MaterialTheme.typography.titleMedium)
-            Text("When enabled, SheSafe waits five minutes after an SOS. If no guardian response is recorded and at least two contacts were saved for that event, it offers a prepared SMS to the second contact. You must review and tap Send. It does not automatically send messages.", style = MaterialTheme.typography.bodySmall)
+            Text("When enabled, SheSafe waits five minutes after an SOS. If no guardian response is recorded and at least two contacts were saved for that event, it offers a prepared SMS to the next available backup contact. You must review and tap Send. It does not automatically send messages.", style = MaterialTheme.typography.bodySmall)
             Text("A recorded SMS reply is not authenticated proof of identity or safety. Escalation requires background work and notifications to be allowed.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(if (enabled) "Enabled" else "Off")

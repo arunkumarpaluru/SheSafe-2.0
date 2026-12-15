@@ -16,6 +16,16 @@ class SmartSosEscalationPolicyTest {
         assertNull(SmartSosEscalation.nextRecipient(emptyList()))
     }
 
+    @Test fun schedulingRequiresEnabledOptInAndValidEventUuid() {
+        assertTrue(SmartSosEscalation.isValidEventId("123e4567-e89b-42d3-a456-426614174000"))
+        assertFalse(SmartSosEscalation.isValidEventId(""))
+        assertFalse(SmartSosEscalation.isValidEventId("not-a-uuid"))
+        assertFalse(SmartSosEscalation.isValidEventId("123e4567-e89b-02d3-a456-426614174000"))
+        assertTrue(SmartSosEscalation.shouldEnqueue("123e4567-e89b-42d3-a456-426614174000", true))
+        assertFalse(SmartSosEscalation.shouldEnqueue("123e4567-e89b-42d3-a456-426614174000", false))
+        assertFalse(SmartSosEscalation.shouldEnqueue("not-a-uuid", true))
+    }
+
     @Test fun notificationGateRejectsDisabledMissingAcknowledgedOrChangedRecipient() {
         assertTrue(SmartSosEscalation.shouldKeepNotification(true, true, false, true))
         assertFalse(SmartSosEscalation.shouldKeepNotification(false, true, false, true))
