@@ -101,10 +101,12 @@ fun OfflineVoiceSosCard(contacts: List<EmergencyContact>, onHelp: (List<Emergenc
                 val normalized = heard.firstOrNull()?.lowercase(Locale.ROOT).orEmpty()
                     .replace(Regex("[^\\p{L}\\p{N} ]"), " ")
                     .replace(Regex("\\s+"), " ").trim()
+                // Require the SheSafe wake phrase in English to reduce accidental activations.
+                // Localized emergency phrases remain available when Hindi or Telugu is selected.
                 val phrases = when (language) {
                     "hi-IN" -> listOf("मदद", "बचाओ", "आपातकाल")
                     "te-IN" -> listOf("సహాయం", "కాపాడండి", "అత్యవసరం")
-                    else -> listOf("help me", "emergency", "send sos", "i need help")
+                    else -> listOf("shesafe help me", "shesafe sos", "shesafe emergency")
                 }
                 val matched = phrases.any { normalized.contains(it) }
                 message = if (matched) {
@@ -149,7 +151,7 @@ fun OfflineVoiceSosCard(contacts: List<EmergencyContact>, onHelp: (List<Emergenc
                     OutlinedButton(onClick = { language = tag }, enabled = !listening) { Text(label) }
                 }
             }
-            Text("Commands: “Help me”, “Emergency”, “Send SOS” (English); language-specific phrases for Hindi and Telugu.", style = MaterialTheme.typography.bodySmall)
+            Text("English trigger: “SheSafe, Help Me” or “SheSafe SOS”. Hindi and Telugu emergency phrases are also supported when their language is selected.", style = MaterialTheme.typography.bodySmall)
             Text(
                 if (offlineAvailable) "On-device recognizer detected." else "On-device recognizer unavailable on this device or Android version.",
                 color = if (offlineAvailable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
