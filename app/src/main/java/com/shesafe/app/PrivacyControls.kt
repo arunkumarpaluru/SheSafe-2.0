@@ -2,12 +2,7 @@ package com.shesafe.app
 
 import android.app.NotificationManager
 import android.content.Context
-import androidx.work.BackoffPolicy
-import androidx.work.Data
-import androidx.work.ExistingWorkPolicy
-import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
-import java.util.concurrent.TimeUnit
 
 /**
  * Explicit local-data deletion controls. Encrypted and dedicated legacy stores are
@@ -24,20 +19,8 @@ object PrivacyControls {
         // revocation worker before clearing the only local session identifier;
         // otherwise an offline device could leave a live share link accessible.
         val remoteSessionId = prefs.getString("remote_location_session_id", null)
-        if (!remoteSessionId.isNullOrBlank()) {
-            val queued = runCatching {
-                val request = OneTimeWorkRequestBuilder<GuardianShareRevocationWorker>()
-                    .setInputData(Data.Builder().putString(GuardianShareRevocationWorker.KEY_SESSION_ID, remoteSessionId).build())
-                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
-                    .build()
-                WorkManager.getInstance(appContext).enqueueUniqueWork(
-                    GuardianShareRevocationWorker.workName(remoteSessionId),
-                    ExistingWorkPolicy.KEEP,
-                    request
-                )
-            }.isSuccess
-            if (!queued) return false
-        }
+        if (!remoteSessionId.isNullOrBlank() &&
+            !GuardianShareRevocationScheduler.enqueue(appContext, remoteSessionId)) return false
 
         val encryptedDeleted = try {
             prefs.edit()
