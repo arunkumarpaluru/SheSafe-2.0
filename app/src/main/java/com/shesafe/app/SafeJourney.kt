@@ -350,6 +350,9 @@ class GuardianShareRevocationWorker(context: Context, params: WorkerParameters) 
                     .call(mapOf("sessionId" to sessionId)),
                 20, TimeUnit.SECONDS
             )
+            if (!GuardianShareRevocationScheduler.markCompleted(applicationContext, sessionId)) {
+                return if (GuardianRevocationRetryPolicy.shouldRetry(null, runAttemptCount)) Result.retry() else Result.failure()
+            }
             Result.success()
         } catch (error: Exception) {
             val code = (error as? com.google.firebase.functions.FirebaseFunctionsException)?.code?.name
