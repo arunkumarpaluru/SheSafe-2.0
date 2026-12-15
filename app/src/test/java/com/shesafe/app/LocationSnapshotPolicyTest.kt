@@ -71,4 +71,8 @@ class LocationSnapshotPolicyTest {
             )
         )
     }
+    @Test fun rejectsSnapshotOneMillisecondBeyondMaximumAge() {
+        assertTrue(LocationSnapshotPolicy.isShareable(now - LocationSnapshotPolicy.MAX_AGE_MILLIS, now))
+        assertFalse(LocationSnapshotPolicy.isShareable(now - LocationSnapshotPolicy.MAX_AGE_MILLIS - 1L, now))
+    }
 }

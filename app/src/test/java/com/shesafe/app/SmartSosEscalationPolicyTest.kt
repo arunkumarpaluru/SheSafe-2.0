@@ -55,4 +55,8 @@ class SmartSosEscalationPolicyTest {
         assertFalse(SmartSosEscalation.shouldOfferEscalation(true, false, 1, true))
         assertFalse(SmartSosEscalation.shouldOfferEscalation(true, false, 2, false))
     }
+    @Test fun backupRecipientSelectionTrimsAndRejectsWhitespaceOnlyValues() {
+        assertEquals("backup", SmartSosEscalation.nextRecipient(listOf("primary", "  ", " backup  ")))
+        assertNull(SmartSosEscalation.nextRecipient(listOf("primary", " ", "\\t")))
+    }
 }

@@ -13,7 +13,7 @@ object SmsRetryPolicy {
     /** Retry work is keyed to the canonical UUID created for an SOS event. */
     fun isValidEventId(value: String?): Boolean {
         if (value.isNullOrBlank()) return false
-        return runCatching { UUID.fromString(value).toString() == value.lowercase() }.getOrDefault(false)
+        return runCatching { UUID.fromString(value).toString() == value }.getOrDefault(false)
     }
 
     fun isValidRetryInput(eventId: String?, phone: String?): Boolean =
