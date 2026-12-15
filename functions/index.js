@@ -111,6 +111,7 @@ exports.getSharedLocation = onRequest({ region: REGION, cors: false, maxInstance
     const tokenSnap = await db.collection("locationShareTokens").doc(hashToken(token)).get();
     if (!tokenSnap.exists) return res.status(404).json({ error: "Share link is invalid or expired." });
     const share = tokenSnap.data();
+    if (!isValidSessionId(share.sessionId)) return res.status(404).json({ error: "Location session not found." });
     if (!share.active || share.expiresAt.toMillis() <= Date.now()) return res.status(410).json({ error: "Sharing has stopped or expired." });
     const sessionSnap = await db.collection("locationSessions").doc(share.sessionId).get();
     if (!sessionSnap.exists) return res.status(404).json({ error: "Location session not found." });
