@@ -52,6 +52,26 @@ object LocationSessionStorage {
     fun deactivate(context: Context): Boolean =
         SecureStorage.preferences(context).edit().putBoolean("location_session_active", false).commit()
 
+    /**
+     * Updates retention and trims history in one serialized commit. If stored
+     * history is corrupt, preserve it rather than replacing it with an empty list.
+     */
+    @Synchronized
+    fun updateRetention(context: Context, requestedRetention: Int): Boolean {
+        val retention = requestedRetention.coerceIn(10, MAX_POINTS)
+        val prefs = SecureStorage.preferences(context)
+        val points = try {
+            JSONArray(prefs.getString("location_session_points", "[]") ?: "[]")
+        } catch (_: Exception) {
+            return false
+        }
+        while (points.length() > retention) points.remove(0)
+        return prefs.edit()
+            .putInt("location_session_retention", retention)
+            .putString("location_session_points", points.toString())
+            .commit()
+    }
+
     /** Stops future callback writes before deleting retained coordinates. */
     @Synchronized
     fun clear(context: Context): Boolean =
