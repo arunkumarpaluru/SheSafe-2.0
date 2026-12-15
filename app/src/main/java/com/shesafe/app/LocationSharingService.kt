@@ -62,6 +62,9 @@ class LocationSharingService : Service(), LocationListener {
             return START_NOT_STICKY
         }
         startForeground(NOTIFICATION_ID, buildNotification())
+        // Android may deliver repeated START intents. Keep an active session idempotent:
+        // do not register the same listener again or reset its persisted active state.
+        if (active) return START_NOT_STICKY
         runCatching {
             val manager = locationManager ?: error("Location service is unavailable")
             val hasFine = ContextCompat.checkSelfPermission(
