@@ -1202,7 +1202,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                     }
                                 }
                             }
-                            Text("Permissions are requested individually, when you choose them. SOS requests SMS and calling permissions only when you confirm an SOS.", color = muted, style = MaterialTheme.typography.bodySmall)
+                            Text("Permissions are requested individually when you choose them. Grant SMS and calling permissions here before an emergency; SOS never pauses to open a permission prompt.", color = muted, style = MaterialTheme.typography.bodySmall)
                             OutlinedButton(onClick = onRequestBackgroundLocation, modifier = Modifier.fillMaxWidth()) { Text("Set up background location") }
                         }
                     }
