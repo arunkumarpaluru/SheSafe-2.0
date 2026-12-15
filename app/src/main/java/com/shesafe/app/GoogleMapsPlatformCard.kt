@@ -26,7 +26,20 @@ fun GoogleMapsPlatformCard() {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED)
     }
-    var status by remember { mutableStateOf("Embedded map requires MAPS_API_KEY in local.properties. Route planning opens Google Maps.") }
+    val mapsKeyConfigured = remember {
+        runCatching {
+            context.packageManager.getApplicationInfo(
+                context.packageName,
+                android.content.pm.PackageManager.GET_META_DATA
+            ).metaData?.getString("com.google.android.geo.API_KEY")?.isNotBlank() == true
+        }.getOrDefault(false)
+    }
+    var status by remember {
+        mutableStateOf(
+            if (mapsKeyConfigured) "Map is configured. Route planning opens Google Maps."
+            else "Embedded map is unavailable until MAPS_API_KEY is configured. Route planning links remain available."
+        )
+    }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         hasLocation = it.values.any { granted -> granted }
         status = if (hasLocation) "Location permission granted." else "Location permission denied; route links remain available."
@@ -36,8 +49,23 @@ fun GoogleMapsPlatformCard() {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text("Google Maps & Safe Journey", style = MaterialTheme.typography.titleLarge)
             Text("Optional map display and user-initiated route planning. SOS and local journey reminders work without Maps.", style = MaterialTheme.typography.bodySmall)
-            GoogleMap(Modifier.fillMaxWidth().height(230.dp), cameraPositionState = camera,
-                properties = MapProperties(isMyLocationEnabled = hasLocation))
+            if (mapsKeyConfigured) {
+                GoogleMap(
+                    Modifier.fillMaxWidth().height(230.dp),
+                    cameraPositionState = camera,
+                    properties = MapProperties(isMyLocationEnabled = hasLocation)
+                )
+            } else {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().height(120.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Text("Embedded map not configured", style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
             OutlinedTextField(destination, { destination = it.take(180) }, modifier = Modifier.fillMaxWidth(), label = { Text("Destination") }, singleLine = true)
             Button(enabled = destination.isNotBlank(), onClick = {
                 val url = "https://www.google.com/maps/dir/?api=1&destination=" + Uri.encode(destination.trim())
