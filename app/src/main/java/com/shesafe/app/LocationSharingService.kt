@@ -121,8 +121,12 @@ class LocationSharingService : Service(), LocationListener {
             ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     override fun onLocationChanged(location: Location) {
-        if (!active || !location.latitude.isFinite() || !location.longitude.isFinite()) return
-        if (location.latitude !in -90.0..90.0 || location.longitude !in -180.0..180.0) return
+        if (!active) return
+        val now = System.currentTimeMillis()
+        if (FreshLocationPolicy.assessment(
+                location.latitude, location.longitude, location.time, now,
+                location.hasAccuracy(), if (location.hasAccuracy()) location.accuracy else Float.NaN
+            ) == null) return
         val prefs = runCatching { SecureStorage.preferences(this) }.getOrNull() ?: return
         val points = try { JSONArray(prefs.getString("location_session_points", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
         points.put(
@@ -143,7 +147,6 @@ class LocationSharingService : Service(), LocationListener {
         // Throttle remote updates to at most one per 30 seconds. A remote
         // session exists only after the user has explicitly shared its link.
         val remoteId = prefs.getString("remote_location_session_id", null)
-        val now = System.currentTimeMillis()
         val elapsedNow = android.os.SystemClock.elapsedRealtime()
         if (LocationUploadThrottlePolicy.shouldUpload(
                 prefs.getBoolean("remote_location_sharing_active", false),
