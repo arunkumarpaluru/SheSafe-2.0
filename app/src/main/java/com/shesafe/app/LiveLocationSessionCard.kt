@@ -45,7 +45,17 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
     var pointCount by remember { mutableIntStateOf(runCatching { org.json.JSONArray(prefs.getString("location_session_points", "[]")).length() }.getOrDefault(0)) }
     var status by remember { mutableStateOf<String?>(null) }
     var selectedPhone by remember { mutableStateOf(contacts.firstOrNull { it.primary }?.phone ?: contacts.firstOrNull()?.phone.orEmpty()) }
+    val selectedContact = contacts.firstOrNull { it.phone == selectedPhone }
     var retention by remember { mutableIntStateOf(prefs.getInt("location_session_retention", 500).coerceIn(10, 500)) }
+
+    // A contact can be removed or have its number changed while this screen is
+    // open. Never leave a stale recipient selected for location disclosure.
+    LaunchedEffect(contacts) {
+        if (contacts.none { it.phone == selectedPhone }) {
+            selectedPhone = contacts.firstOrNull { it.primary }?.phone
+                ?: contacts.firstOrNull()?.phone.orEmpty()
+        }
+    }
 
     fun refresh() {
         active = prefs.getBoolean("location_session_active", false)
@@ -176,13 +186,18 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                             } else {
                                 val mapUrl = "https://maps.google.com/?q=$lat,$lon"
                                 val body = "My SheSafe location snapshot (captured " + DateFormat.getDateTimeInstance().format(Date(captured)) + "): " + mapUrl + "\nThis is a point-in-time location, not continuous tracking."
-                                val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(selectedPhone))).putExtra("sms_body", body)
+                                val recipient = contacts.firstOrNull { it.phone == selectedPhone }
+                                if (recipient == null) {
+                                    status = "The selected contact is no longer saved. Choose a current trusted contact before sharing."
+                                    return@Button
+                                }
+                                val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(recipient.phone))).putExtra("sms_body", body)
                                 runCatching { context.startActivity(intent); status = "SMS composer opened. Review the recipient and location, then press Send." }
                                     .onFailure { status = "Could not open an SMS composer: " + (it.message ?: "unknown error") }
                             }
                         }
                     },
-                    enabled = selectedPhone.isNotBlank() && pointCount > 0,
+                    enabled = selectedContact != null && pointCount > 0,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Review location SMS") }
             } else Text("Add an emergency contact to enable reviewed location sharing.", style = MaterialTheme.typography.bodySmall)
