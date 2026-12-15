@@ -187,4 +187,8 @@ class SmsRetryPolicyTest {
         assertEquals(true, SmsRetryPolicy.isValidRetryInput("123e4567-e89b-12d3-a456-426614174000", "+91 (98765) 43210"))
     }
 
+    @Test fun callbackAcceptsLastIndexOfMaximumPartCount() {
+        assertEquals(true, SmsRetryPolicy.isValidCallback(254, 255, 0))
+    }
+
 }
