@@ -7,6 +7,7 @@ object VoiceCompanionPolicy {
     private fun normalize(input: String): String =
         input.lowercase(Locale.ROOT)
             .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ")
+            .replace(Regex("\\bdon t\\b"), "dont")
             .replace(Regex("\\s+"), " ")
             .trim()
 
