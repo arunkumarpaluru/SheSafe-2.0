@@ -10,6 +10,14 @@ class GuardianAcknowledgementPolicyTest {
         assertFalse(GuardianAcknowledgementPolicy.isEventRecipient("+91 98765-43211", listOf("+919876543210")))
     }
 
+    @Test fun rejectsMalformedPhoneNumbersInsteadOfNormalizingThem() {
+        val recipients = listOf("+919876543210")
+        assertFalse(GuardianAcknowledgementPolicy.isEventRecipient("++91 98765 43210", recipients))
+        assertFalse(GuardianAcknowledgementPolicy.isEventRecipient("91+9876543210", recipients))
+        assertFalse(GuardianAcknowledgementPolicy.isEventRecipient("call +91 98765 43210", recipients))
+        assertFalse(GuardianAcknowledgementPolicy.isEventRecipient("123", recipients))
+    }
+
     @Test fun rejectsBlankPhoneAndBlankReply() {
         val recipients = listOf("+919876543210")
         assertFalse(GuardianAcknowledgementPolicy.isValidReply("", "I'm safe", recipients))
