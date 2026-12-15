@@ -129,12 +129,16 @@ object SafeJourneyStore {
 }
 
 private fun notificationsAllowed(context: Context, channelId: String): Boolean {
-    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
-    if (Build.VERSION.SDK_INT >= 33 &&
-        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
-    return Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
-        manager.getNotificationChannel(channelId)?.importance != NotificationManager.IMPORTANCE_NONE
+    return try {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val appEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        val permissionGranted = Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val channelImportance = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.getNotificationChannel(channelId)?.importance
+        } else null
+        JourneyNotificationPolicy.notificationsAvailable(appEnabled, permissionGranted, channelImportance)
+    } catch (_: Exception) { false }
 }
 
 private fun ensureJourneyChannel(context: Context, channelId: String) {
