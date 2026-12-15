@@ -730,21 +730,25 @@ class SmsStatusReceiver : BroadcastReceiver() {
 }
 
 private fun updateSmsRecipient(context: Context, eventId: String, phone: String, field: String, value: String) {
-    val prefs = runCatching { SecureStorage.preferences(context) }.getOrNull() ?: return
-    // Keep carrier-status fallback writes from erasing unreadable event history.
-    val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { return }
-    for (i in 0 until history.length()) {
-        val event = history.optJSONObject(i) ?: continue
-        if (event.optString("eventId") != eventId) continue
-        val recipients = event.optJSONArray("recipients") ?: JSONArray()
-        for (j in 0 until recipients.length()) {
-            val recipient = recipients.optJSONObject(j) ?: continue
-            if (recipient.optString("phone") == phone) { recipient.put(field, value); break }
+    synchronized(EmergencyEventHistoryStorage.lock) {
+    
+        val prefs = runCatching { SecureStorage.preferences(context) }.getOrNull() ?: return
+        // Keep carrier-status fallback writes from erasing unreadable event history.
+        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { return }
+        for (i in 0 until history.length()) {
+            val event = history.optJSONObject(i) ?: continue
+            if (event.optString("eventId") != eventId) continue
+            val recipients = event.optJSONArray("recipients") ?: JSONArray()
+            for (j in 0 until recipients.length()) {
+                val recipient = recipients.optJSONObject(j) ?: continue
+                if (recipient.optString("phone") == phone) { recipient.put(field, value); break }
+            }
+            event.put("recipients", recipients)
+            break
         }
-        event.put("recipients", recipients)
-        break
+        prefs.edit().putString("event_history", history.toString()).commit()
+    
     }
-    prefs.edit().putString("event_history", history.toString()).commit()
 }
 
 private object SafetyHistoryStore {
