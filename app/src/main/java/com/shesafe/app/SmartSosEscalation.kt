@@ -74,7 +74,7 @@ object SmartSosEscalation {
 
     internal fun workName(eventId: String) = WORK_PREFIX + eventId
 
-    /** Cancel a pending escalation and remove its notification after a response is recorded. */
+    /** Cancel a pending escalation only after an in-app user-reviewed response is recorded. */
     fun cancelForAcknowledgement(context: Context, eventId: String) {
         if (!UUID_PATTERN.matches(eventId)) return
         runCatching { WorkManager.getInstance(context).cancelUniqueWork(workName(eventId)) }
@@ -114,7 +114,7 @@ object SmartSosEscalation {
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
             .setContentTitle("SheSafe: no guardian response recorded")
             .setContentText("Review an escalation message to your next saved contact.")
-            .setStyle(NotificationCompat.BigTextStyle().bigText("No acknowledgement is recorded for this SOS event. Review the prepared message before sending. SMS is not sent automatically."))
+            .setStyle(NotificationCompat.BigTextStyle().bigText("No user-reviewed acknowledgement is recorded for this SOS event. A matched SMS alone does not verify identity or safety. Review the prepared message before sending. SMS is not sent automatically."))
             .setContentIntent(pending)
             .addAction(android.R.drawable.ic_dialog_email, "Review SMS", pending)
             .setAutoCancel(true)
@@ -138,11 +138,13 @@ class SmartSosEscalationWorker(context: Context, params: WorkerParameters) : Wor
         }
         val current = event ?: return Result.success()
         val contacts = current.optJSONArray("contacts") ?: JSONArray()
-        val acknowledgement = current.optJSONObject("guardianAcknowledgement")
-        if (!SmartSosEscalation.shouldOfferEscalation(true, acknowledgement != null, contacts.length(), true)) return Result.success()
+        val acknowledgementSource = current.optJSONObject("guardianAcknowledgement")?.optString("source")
+        val hasUserReviewedAcknowledgement =
+            GuardianSmsAcknowledgementPolicy.isUserReviewedAcknowledgement(acknowledgementSource)
+        if (!SmartSosEscalation.shouldOfferEscalation(true, hasUserReviewedAcknowledgement, contacts.length(), true)) return Result.success()
         // Escalate to the second saved recipient. A human reviews and sends the SMS.
         val phone = contacts.optString(1).takeIf { it.isNotBlank() } ?: return Result.success()
-        val message = "SheSafe SOS follow-up: I have not recorded a guardian response to emergency event $eventId. Please contact me and check whether help is needed."
+        val message = "SheSafe SOS follow-up: I have not recorded a user-reviewed guardian response to emergency event $eventId. Please contact me and check whether help is needed."
         SmartSosEscalation.showEscalationNotification(applicationContext, eventId, phone, message)
         return Result.success()
     }

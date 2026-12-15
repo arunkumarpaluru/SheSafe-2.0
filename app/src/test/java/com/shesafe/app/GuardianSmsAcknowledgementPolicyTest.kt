@@ -2,7 +2,6 @@ package com.shesafe.app
 
 import org.junit.Assert.*
 import org.junit.Test
-import java.util.UUID
 
 class GuardianSmsAcknowledgementPolicyTest {
     private val eventId = "123e4567-e89b-12d3-a456-426614174000"
@@ -27,5 +26,12 @@ class GuardianSmsAcknowledgementPolicyTest {
         assertTrue(GuardianSmsAcknowledgementPolicy.isSavedRecipient("+91 98765-43210", listOf("+919876543210")))
         assertFalse(GuardianSmsAcknowledgementPolicy.isSavedRecipient("+91 98765-43211", listOf("+919876543210")))
         assertFalse(GuardianSmsAcknowledgementPolicy.isSavedRecipient("", listOf("+919876543210")))
+    }
+
+    @Test fun onlyInAppUserReviewedResponseSuppressesEscalation() {
+        assertTrue(GuardianSmsAcknowledgementPolicy.isUserReviewedAcknowledgement("user_entered"))
+        assertFalse(GuardianSmsAcknowledgementPolicy.isUserReviewedAcknowledgement("incoming_sms"))
+        assertFalse(GuardianSmsAcknowledgementPolicy.isUserReviewedAcknowledgement(null))
+        assertFalse(GuardianSmsAcknowledgementPolicy.isUserReviewedAcknowledgement("unknown"))
     }
 }

@@ -20,4 +20,11 @@ object GuardianSmsAcknowledgementPolicy {
 
     /** Incoming SMS must never replace a manually entered or previously received acknowledgement. */
     fun shouldRecordIncoming(existingSource: String?): Boolean = existingSource.isNullOrBlank()
+
+    /**
+     * A matched SMS is only an unverified signal and must not suppress the
+     * follow-up prompt. Only a response explicitly reviewed and recorded in
+     * the app by the user can defer this reminder.
+     */
+    fun isUserReviewedAcknowledgement(source: String?): Boolean = source == "user_entered"
 }

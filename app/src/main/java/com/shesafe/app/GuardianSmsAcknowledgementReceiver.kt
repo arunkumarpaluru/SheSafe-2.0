@@ -10,7 +10,7 @@ import org.json.JSONObject
 /**
  * Accepts only an explicit SAFE <SOS event UUID> reply from a saved recipient.
  * The sender number is a routing signal, not cryptographic identity verification.
- * Message bodies are not retained.
+ * Message bodies are not retained. An incoming match never cancels SOS follow-up.
  */
 class GuardianSmsAcknowledgementReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -48,12 +48,9 @@ class GuardianSmsAcknowledgementReceiver : BroadcastReceiver() {
                 break
             }
         }
-        if (changed && prefs.edit().putString("event_history", history.toString()).commit()) {
-            messages.forEach { sms ->
-                val eventId = GuardianSmsAcknowledgementPolicy.parseEventId(sms.messageBody ?: "") ?: return@forEach
-                SmartSosEscalation.cancelForAcknowledgement(context, eventId)
-            }
-        }
+        // Deliberately do not cancel Smart SOS escalation here. An SMS sender
+        // number match is not authenticated and cannot establish that help arrived.
+        if (changed) prefs.edit().putString("event_history", history.toString()).commit()
     }
 
     companion object {
