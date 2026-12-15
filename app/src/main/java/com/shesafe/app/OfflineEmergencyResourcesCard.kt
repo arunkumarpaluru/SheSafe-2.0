@@ -34,7 +34,7 @@ private data class CachedEmergencyResource(
     val phone: String,
     val latitude: Double?,
     val longitude: Double?,
-    val verifiedAt: Long
+    val savedAt: Long
 )
 
 @Composable
@@ -62,7 +62,7 @@ fun OfflineEmergencyResourcesCard() {
                     .put("phone", item.phone)
                     .put("latitude", item.latitude ?: JSONObject.NULL)
                     .put("longitude", item.longitude ?: JSONObject.NULL)
-                    .put("verifiedAt", item.verifiedAt)
+                    .put("savedAt", item.savedAt)
             )
         }
         if (prefs.edit().putString("offline_emergency_resources", array.toString()).commit()) {
@@ -113,7 +113,7 @@ fun OfflineEmergencyResourcesCard() {
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(item.name + " • " + item.category, style = MaterialTheme.typography.titleSmall)
                     Text(item.address, style = MaterialTheme.typography.bodySmall)
-                    Text("Saved on this device: " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.verifiedAt)), style = MaterialTheme.typography.labelSmall)
+                    Text("Saved on this device: " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.savedAt)), style = MaterialTheme.typography.labelSmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (item.phone.isNotBlank()) OutlinedButton(onClick = {
                             runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(item.phone)))) }
@@ -142,12 +142,26 @@ private fun loadCachedResources(raw: String?): List<CachedEmergencyResource> {
         val array = JSONArray(raw ?: "[]")
         (0 until array.length()).mapNotNull { index ->
             val item = array.optJSONObject(index) ?: return@mapNotNull null
-            val lat = if (item.isNull("latitude")) null else item.optDouble("latitude").takeIf { it.isFinite() && it in -90.0..90.0 }
-            val lon = if (item.isNull("longitude")) null else item.optDouble("longitude").takeIf { it.isFinite() && it in -180.0..180.0 }
+            val rawLat = if (item.isNull("latitude")) null else item.optDouble("latitude").takeIf { it.isFinite() && it in -90.0..90.0 }
+            val rawLon = if (item.isNull("longitude")) null else item.optDouble("longitude").takeIf { it.isFinite() && it in -180.0..180.0 }
+            // Coordinates are useful only as a valid pair; discard incomplete legacy records.
+            val hasCoordinatePair = rawLat != null && rawLon != null
+            val id = item.optString("id").trim()
+            val name = item.optString("name").trim()
+            val category = item.optString("category").trim()
+            val address = item.optString("address").trim()
+            val phone = item.optString("phone").trim()
+            if (id.isBlank() || name.isBlank() || category.isBlank() || address.isBlank()) {
+                return@mapNotNull null
+            }
+            if (phone.any { !(it.isDigit() || it in "+- ()") }) return@mapNotNull null
             CachedEmergencyResource(
-                item.optString("id"), item.optString("name"), item.optString("category"),
-                item.optString("address"), item.optString("phone"), lat, lon,
-                item.optLong("verifiedAt")
+                id, name, category, address, phone,
+                if (hasCoordinatePair) rawLat else null,
+                if (hasCoordinatePair) rawLon else null,
+                // Read the old key for backward compatibility; this is a save timestamp,
+                // never evidence that the service or its details were independently verified.
+                item.optLong("savedAt", item.optLong("verifiedAt", 0L)).coerceAtLeast(0L)
             )
         }
     } catch (_: Exception) { emptyList() }
