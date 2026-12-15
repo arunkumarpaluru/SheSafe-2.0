@@ -12,11 +12,12 @@ permissions:
 
 concurrency:
   group: shesafe-ci-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   android-build:
     name: Android and Wear OS build, tests and APKs
+    timeout-minutes: 40
     runs-on: ubuntu-24.04
     env:
       # Optional Android-restricted Maps key; empty keeps the map fallback active.
@@ -69,6 +70,7 @@ jobs:
 
   android-instrumentation:
     name: Android instrumentation tests (API 35)
+    timeout-minutes: 30
     # Keep the emulator job on the runner image with the most mature KVM support.
     runs-on: ubuntu-22.04
     env:
@@ -104,6 +106,7 @@ jobs:
 
   firebase-security:
     name: Firebase Functions and Firestore security tests
+    timeout-minutes: 25
     runs-on: ubuntu-24.04
     steps:
       - name: Check out source

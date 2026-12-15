@@ -7,6 +7,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileOutputStream
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -53,28 +54,11 @@ object EvidenceVault {
         return try {
             val output = ByteArrayOutputStream()
             if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 88, output)) return false
-            val plain = output.toByteArray()
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
-            val encrypted = try { cipher.doFinal(plain) } finally { plain.fill(0) }
-            val evidenceDirectory = directory(context)
-            if (!evidenceDirectory.isDirectory) return false
-            val file = File(evidenceDirectory, "evidence_${java.util.UUID.randomUUID()}.enc")
-            val temporary = File(evidenceDirectory, file.name + ".tmp")
-            temporary.outputStream().use { stream ->
-                stream.write(cipher.iv.size)
-                stream.write(cipher.iv)
-                stream.write(encrypted)
-                stream.flush()
-            }
-            if (!temporary.renameTo(file)) {
-                temporary.delete()
-                false
-            } else true
-        } catch (_: Exception) { false }
+            encryptAndWrite(context, output.toByteArray(), "evidence_")
+        } catch (_: Exception) {
+            false
+        }
     }
-
-
 
     /**
      * Removes interrupted plaintext audio recordings and incomplete encrypted writes.
@@ -98,26 +82,41 @@ object EvidenceVault {
     @Synchronized
     fun saveAudio(context: Context, audioBytes: ByteArray): Boolean {
         if (audioBytes.isEmpty()) return false
+        return encryptAndWrite(context, audioBytes.copyOf(), "evidence_audio_")
+    }
+
+    /**
+     * Writes authenticated ciphertext through a same-directory temporary file.
+     * Plaintext and ciphertext working buffers are cleared on every exit path.
+     */
+    private fun encryptAndWrite(context: Context, plain: ByteArray, prefix: String): Boolean {
+        var encrypted: ByteArray? = null
+        var temporary: File? = null
         return try {
-            val plain = audioBytes.copyOf()
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
-            val encrypted = try { cipher.doFinal(plain) } finally { plain.fill(0) }
+            val ciphertext = cipher.doFinal(plain)
+            encrypted = ciphertext
             val evidenceDirectory = directory(context)
             if (!evidenceDirectory.isDirectory) return false
-            val file = File(evidenceDirectory, "evidence_audio_${java.util.UUID.randomUUID()}.enc")
-            val temporary = File(evidenceDirectory, file.name + ".tmp")
-            temporary.outputStream().use { stream ->
+            val destination = File(evidenceDirectory, prefix + java.util.UUID.randomUUID() + ".enc")
+            val tempFile = File(evidenceDirectory, destination.name + ".tmp")
+            temporary = tempFile
+            FileOutputStream(tempFile).use { stream ->
                 stream.write(cipher.iv.size)
                 stream.write(cipher.iv)
-                stream.write(encrypted)
-                stream.flush()
+                stream.write(ciphertext)
+                stream.fd.sync()
             }
-            if (!temporary.renameTo(file)) {
-                temporary.delete()
-                false
-            } else true
-        } catch (_: Exception) { false }
+            if (!tempFile.renameTo(destination)) return false
+            true
+        } catch (_: Exception) {
+            false
+        } finally {
+            plain.fill(0)
+            encrypted?.fill(0)
+            temporary?.let { if (it.exists()) it.delete() }
+        }
     }
 
     @Synchronized
