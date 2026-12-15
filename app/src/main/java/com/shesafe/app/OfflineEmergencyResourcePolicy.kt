@@ -30,7 +30,7 @@ object OfflineEmergencyResourcePolicy {
             return "Service name, category or address exceeds its allowed length."
         }
         if (listOf(cleanName, cleanCategory, cleanAddress).any { value ->
-                value.any { Character.isISOControl(it) || it in '\\u202A'..'\\u202E' || it in '\\u2066'..'\\u2069' }
+                value.any { Character.isISOControl(it) || it.code in 0x202A..0x202E || it.code in 0x2066..0x2069 }
             }
         ) {
             return "Remove unsupported control characters from the service details."
