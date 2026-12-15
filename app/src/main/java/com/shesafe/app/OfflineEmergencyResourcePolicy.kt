@@ -1,0 +1,41 @@
+package com.shesafe.app
+
+/** Input and legacy-record validation for user-maintained offline emergency contacts. */
+internal object OfflineEmergencyResourcePolicy {
+    const val MAX_ENTRIES = 100
+    private const val MAX_FUTURE_VERIFICATION_SKEW_MS = 5 * 60 * 1000L
+
+    fun sanitizeText(value: String, limit: Int): String = value
+        .filter { character ->
+            !character.isISOControl() &&
+                character.code !in 0x202A..0x202E &&
+                character.code !in 0x2066..0x2069 &&
+                character.code != 0xFEFF
+        }
+        .replace(Regex("\\s+"), " ")
+        .trim()
+        .take(limit)
+
+    fun isValidPhone(value: String): Boolean {
+        if (value.isBlank() || value.any { !(it.isDigit() || it in "+- ()") }) return false
+        val trimmed = value.trim()
+        if (trimmed.count { it == '+' } > 1 || ('+' in trimmed && !trimmed.startsWith("+"))) return false
+        val digits = trimmed.count { it.isDigit() }
+        return digits in 7..15
+    }
+
+    fun hasValidCoordinates(latitude: Double?, longitude: Double?): Boolean {
+        if (latitude == null && longitude == null) return true
+        if (latitude == null || longitude == null) return false
+        return latitude.isFinite() && longitude.isFinite() &&
+            latitude in -90.0..90.0 && longitude in -180.0..180.0
+    }
+
+    fun isValidVerificationTime(verifiedAt: Long, now: Long = System.currentTimeMillis()): Boolean {
+        if (verifiedAt <= 0L || now <= 0L) return false
+        if (now > Long.MAX_VALUE - MAX_FUTURE_VERIFICATION_SKEW_MS) return verifiedAt <= now
+        return verifiedAt <= now + MAX_FUTURE_VERIFICATION_SKEW_MS
+    }
+
+    fun canAddEntry(currentCount: Int): Boolean = currentCount in 0 until MAX_ENTRIES
+}
