@@ -36,6 +36,14 @@ class FreshLocationPolicyTest {
         assertNull(assess(lat = Double.NaN))
     }
 
+    @Test fun rejectsFutureTimestampAtLongMaximumWithoutOverflow() {
+        assertNull(assess(timestamp = Long.MAX_VALUE, now = 1_000_000L))
+    }
+
+    @Test fun acceptsMaximumTimestampWhenClockMatchesIt() {
+        assertEquals("FRESH DEVICE LOCATION", assess(timestamp = Long.MAX_VALUE, now = Long.MAX_VALUE))
+    }
+
     @Test fun rejectsMissingAndFarFutureTimestamps() {
         assertNull(assess(timestamp = 0L))
         assertNull(assess(timestamp = 1_040_001L, now = 1_000_000L))
