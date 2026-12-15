@@ -7,7 +7,10 @@ object LocationSnapshotPolicy {
 
     fun isShareable(capturedAtMillis: Long, nowMillis: Long): Boolean {
         if (capturedAtMillis <= 0L || nowMillis <= 0L) return false
-        val age = nowMillis - capturedAtMillis
-        return age <= MAX_AGE_MILLIS && age >= -MAX_FUTURE_SKEW_MILLIS
+        return if (capturedAtMillis > nowMillis) {
+            capturedAtMillis - nowMillis <= MAX_FUTURE_SKEW_MILLIS
+        } else {
+            nowMillis - capturedAtMillis <= MAX_AGE_MILLIS
+        }
     }
 }

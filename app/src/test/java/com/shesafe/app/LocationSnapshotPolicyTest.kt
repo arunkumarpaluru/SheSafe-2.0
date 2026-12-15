@@ -41,4 +41,34 @@ class LocationSnapshotPolicyTest {
         assertFalse(LocationSnapshotPolicy.isShareable(-1L, now))
         assertFalse(LocationSnapshotPolicy.isShareable(now, 0L))
     }
+
+    @Test fun handlesFutureSkewNearLongMaximumWithoutOverflow() {
+        assertTrue(
+            LocationSnapshotPolicy.isShareable(
+                Long.MAX_VALUE,
+                Long.MAX_VALUE - LocationSnapshotPolicy.MAX_FUTURE_SKEW_MILLIS
+            )
+        )
+        assertFalse(
+            LocationSnapshotPolicy.isShareable(
+                Long.MAX_VALUE,
+                Long.MAX_VALUE - LocationSnapshotPolicy.MAX_FUTURE_SKEW_MILLIS - 1L
+            )
+        )
+    }
+
+    @Test fun handlesSnapshotAgeNearLongMaximumWithoutOverflow() {
+        assertTrue(
+            LocationSnapshotPolicy.isShareable(
+                Long.MAX_VALUE - LocationSnapshotPolicy.MAX_AGE_MILLIS,
+                Long.MAX_VALUE
+            )
+        )
+        assertFalse(
+            LocationSnapshotPolicy.isShareable(
+                Long.MAX_VALUE - LocationSnapshotPolicy.MAX_AGE_MILLIS - 1L,
+                Long.MAX_VALUE
+            )
+        )
+    }
 }
