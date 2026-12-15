@@ -165,4 +165,9 @@ class EmergencyPermissionPolicyTest {
         assertEquals(false, EmergencyPermissionPolicy.shouldOfferAppSettingsRecovery(true, true, false))
     }
 
+    @Test fun settingsRecoveryRequiresPermissionToHaveBeenRequested() {
+        assertEquals(false, EmergencyPermissionPolicy.shouldOfferAppSettingsRecovery(false, false, false))
+        assertEquals(true, EmergencyPermissionPolicy.shouldOfferAppSettingsRecovery(false, true, false))
+    }
+
 }
