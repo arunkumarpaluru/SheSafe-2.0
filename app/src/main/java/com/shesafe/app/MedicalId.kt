@@ -33,9 +33,11 @@ object MedicalIdStore {
         val raw = SecureStorage.preferences(context).getString(PROFILE_KEY, "{}") ?: "{}"
         return try {
             val o = JSONObject(raw)
-            MedicalProfile(
-                o.optString("bloodGroup"), o.optString("allergies"),
-                o.optString("conditions"), o.optString("medications"), o.optString("emergencyNote")
+            MedicalProfilePolicy.sanitize(
+                MedicalProfile(
+                    o.optString("bloodGroup"), o.optString("allergies"),
+                    o.optString("conditions"), o.optString("medications"), o.optString("emergencyNote")
+                )
             )
         } catch (_: Exception) { MedicalProfile() }
     }
