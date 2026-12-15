@@ -142,13 +142,20 @@ object FirebaseAccountRepository {
      * Task used by the network-constrained outbox worker. Local SOS never waits
      * for this task; WorkManager retries transient failures when connectivity returns.
      */
-    fun sendGuardianAlertsForEventTask(eventId: String): Task<Void> {
-        if (currentUserId() == null || !isEmailVerified()) return Tasks.forResult(null)
+    fun sendGuardianAlertsForEventTask(eventId: String, expectedOwnerUid: String): Task<Void> {
+        // WorkManager can outlive an authentication session. Never let a queued
+        // event be delivered using a different account that later signs in.
+        if (currentUserId() != expectedOwnerUid || !isEmailVerified()) return Tasks.forResult(null)
         return loadGuardianLinks().continueWithTask { linksTask ->
             if (!linksTask.isSuccessful) {
                 return@continueWithTask Tasks.forException(
                     linksTask.exception ?: IllegalStateException("Could not load guardian links.")
                 )
+            }
+            // Re-check identity after asynchronous Firestore reads as the account
+            // may have changed while the queries were in flight.
+            if (currentUserId() != expectedOwnerUid || !isEmailVerified()) {
+                return@continueWithTask Tasks.forResult(null)
             }
             val alertTasks = linksTask.result
                 .filter { it.role == "You invited this guardian" }
