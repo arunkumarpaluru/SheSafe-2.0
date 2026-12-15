@@ -37,7 +37,15 @@ class LocationShareUpdatePolicyTest {
         assertFalse(LocationShareUpdatePolicy.isValid(id, 0.0, 0.0, null, now, 0L))
     }
 
+
+    @Test fun matchesBackendLocationFreshnessWindow() {
+        assertTrue(LocationShareUpdatePolicy.isValid(id, 0.0, 0.0, null, now - 120_000L, now))
+        assertFalse(LocationShareUpdatePolicy.isValid(id, 0.0, 0.0, null, now - 120_001L, now))
+        assertTrue(LocationShareUpdatePolicy.isValid(id, 0.0, 0.0, null, now + 60_000L, now))
+        assertFalse(LocationShareUpdatePolicy.isValid(id, 0.0, 0.0, null, now + 60_001L, now))
+    }
+
     @Test fun acceptsOnlySmallFutureClockSkew() {
-        assertTrue(LocationShareUpdatePolicy.isValid(id, 0.0, 0.0, null, now + 300_000L, now))
+        assertTrue(LocationShareUpdatePolicy.isValid(id, 0.0, 0.0, null, now + 60_000L, now))
     }
 }
