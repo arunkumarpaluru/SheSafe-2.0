@@ -178,8 +178,10 @@ class JourneyCheckInWorker(context: Context, params: WorkerParameters) : Worker(
         ensureJourneyChannel(applicationContext, channelId)
         if (!notificationsAllowed(applicationContext, channelId)) return Result.success()
 
-        val destination = inputData.getString("destination")
-            ?: prefs.getString("journey_destination", "your destination").orEmpty()
+        val destination = JourneyInputPolicy.sanitizeDestination(
+            inputData.getString("destination")
+                ?: prefs.getString("journey_destination", "your destination").orEmpty()
+        )
         val openAppIntent = android.app.PendingIntent.getActivity(
             applicationContext,
             4202,
@@ -232,7 +234,9 @@ class JourneyEscalationWorker(context: Context, params: WorkerParameters) : Work
         ensureJourneyChannel(applicationContext, channelId)
         if (!notificationsAllowed(applicationContext, channelId)) return Result.success()
 
-        val destination = prefs.getString("journey_destination", "your destination").orEmpty()
+        val destination = JourneyInputPolicy.sanitizeDestination(
+            prefs.getString("journey_destination", "your destination").orEmpty()
+        )
         val contacts = try {
             JSONArray(prefs.getString("contacts", "[]") ?: "[]")
         } catch (_: Exception) {
