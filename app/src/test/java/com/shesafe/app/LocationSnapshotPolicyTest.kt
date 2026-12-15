@@ -83,4 +83,8 @@ class LocationSnapshotPolicyTest {
         assertFalse(LocationSnapshotPolicy.isShareable(now + 30_001L, now))
     }
 
+    @Test fun rejectsNegativeCaptureTime() {
+        assertFalse(LocationSnapshotPolicy.isShareable(-1L, now))
+    }
+
 }
