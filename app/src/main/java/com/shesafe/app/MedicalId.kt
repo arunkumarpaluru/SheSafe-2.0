@@ -13,7 +13,7 @@ data class MedicalProfile(
 
 object MedicalProfilePolicy {
     private fun clean(value: String, limit: Int): String =
-        value.filter { !it.isISOControl() || it == '\\n' || it == '\\t' }.trim().take(limit)
+        value.filter { !it.isISOControl() || it == '\n' || it == '\t' }.trim().take(limit)
 
     fun sanitize(profile: MedicalProfile): MedicalProfile = MedicalProfile(
         bloodGroup = clean(profile.bloodGroup, 24),
