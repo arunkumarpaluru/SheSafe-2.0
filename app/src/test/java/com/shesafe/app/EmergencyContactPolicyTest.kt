@@ -94,4 +94,8 @@ class EmergencyContactPolicyTest {
             )
         }
     }
+    @Test fun acceptsPhoneAtSevenDigitMinimum() {
+        assertNull(EmergencyContactPolicy.validate("Alex", "1234567", emptyList()).error)
+    }
+
 }
