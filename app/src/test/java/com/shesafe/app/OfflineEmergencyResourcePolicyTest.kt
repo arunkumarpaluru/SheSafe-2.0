@@ -97,4 +97,34 @@ class OfflineEmergencyResourcePolicyTest {
             "Enter 7–15 phone digits with optional +, spaces, hyphens or parentheses.",
             validate(phone = "+1 " + "2".repeat(22))
         )
+    
+    @Test fun rejectsPhoneNumbersWithoutSevenToFifteenDigits() {
+        val expected = "Enter 7–15 phone digits with optional +, spaces, hyphens or parentheses."
+        assertEquals(expected, validate(phone = "+++++"))
+        assertEquals(expected, validate(phone = "123456"))
+        assertEquals(expected, validate(phone = "1".repeat(16)))
+        assertNull(validate(phone = ""))
     }
+
+    @Test fun rejectsControlCharactersAndBidiOverridesInServiceDetails() {
+        val expected = "Remove unsupported control characters from the service details."
+        assertEquals(expected, validate(name = "City\u0000Hospital"))
+        assertEquals(expected, validate(category = "Hosp\u202Eital"))
+        assertEquals(expected, validate(address = "Main\u2066Road\u2069"))
+    }
+
+    @Test fun enforcesFieldLengthBoundaries() {
+        val expected = "Service name, category or address exceeds its allowed length."
+        assertNull(validate(name = "N".repeat(OfflineEmergencyResourcePolicy.MAX_NAME_LENGTH)))
+        assertEquals(expected, validate(name = "N".repeat(OfflineEmergencyResourcePolicy.MAX_NAME_LENGTH + 1)))
+        assertEquals(expected, validate(category = "C".repeat(OfflineEmergencyResourcePolicy.MAX_CATEGORY_LENGTH + 1)))
+        assertEquals(expected, validate(address = "A".repeat(OfflineEmergencyResourcePolicy.MAX_ADDRESS_LENGTH + 1)))
+    }
+
+    @Test fun rejectsOverlongPhoneField() {
+        assertEquals(
+            "Enter 7–15 phone digits with optional +, spaces, hyphens or parentheses.",
+            validate(phone = "+1 " + "2".repeat(22))
+        )
+    }
+}
