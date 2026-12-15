@@ -16,11 +16,9 @@ import java.util.concurrent.TimeUnit
 /** Retries only SMS segments explicitly reported failed by Android's SMS_SENT callback. */
 class SmsRetryWorker(appContext: android.content.Context, params: WorkerParameters) : Worker(appContext, params) {
     override fun doWork(): Result {
-        val eventId = inputData.getString(KEY_EVENT_ID)
-        val phone = inputData.getString(KEY_PHONE)
+        val eventId = inputData.getString(KEY_EVENT_ID) ?: return Result.failure()
+        val phone = inputData.getString(KEY_PHONE) ?: return Result.failure()
         if (!SmsRetryPolicy.isValidRetryInput(eventId, phone)) return Result.failure()
-        eventId ?: return Result.failure()
-        phone ?: return Result.failure()
         if (ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
             updateStatus(eventId, phone, "Failed: SMS permission unavailable; open SheSafe to retry")
             return Result.failure()
