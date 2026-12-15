@@ -195,6 +195,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
         const val WORK_TAG = "shesafe-sms-retry"
         const val MAX_RETRIES = 2
         const val MAX_CALLBACK_WAIT_ATTEMPTS = 3
+        const val MAX_STORAGE_ATTEMPTS = 3
         fun enqueue(context: android.content.Context, eventId: String, phone: String, attempt: Int) {
             val request = OneTimeWorkRequestBuilder<SmsRetryWorker>()
                 .addTag(WORK_TAG)
