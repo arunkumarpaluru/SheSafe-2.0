@@ -18,6 +18,11 @@ internal object JourneyInputPolicy {
 
     fun isValidDurationMinutes(minutes: Int): Boolean = minutes in 1..1440
 
+    fun remainingDelayMillis(nowMillis: Long, etaMillis: Long): Long? {
+        if (nowMillis <= 0L || etaMillis <= 0L) return null
+        return (etaMillis - nowMillis).coerceAtLeast(0L)
+    }
+
     fun etaAfter(nowMillis: Long, minutes: Int): Long? {
         if (nowMillis <= 0L || !isValidDurationMinutes(minutes)) return null
         val delayMillis = minutes.toLong() * 60_000L
