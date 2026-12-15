@@ -23,4 +23,8 @@ class HistoryRetentionPolicyTest {
         assertFalse(HistoryRetentionPolicy.shouldRemoveOldest(50, 50))
         assertTrue(HistoryRetentionPolicy.shouldRemoveOldest(51, 50))
     }
+    @Test fun negativeRetentionLimitUsesSafeDefault() {
+        assertEquals(HistoryRetentionPolicy.DEFAULT_LIMIT, HistoryRetentionPolicy.normalize(-100))
+    }
+
 }
