@@ -8,7 +8,8 @@ data class ContactValidationResult(
 
 object EmergencyContactPolicy {
     fun validate(name: String, phone: String, existingPhones: List<String>): ContactValidationResult {
-        val normalizedName = name.trim().replace(Regex("\\s+"), " ")
+        val normalizedName = name.replace(Regex("[\\p{Cc}\\p{Cf}]"), " ")
+            .trim().replace(Regex("\\s+"), " ")
         val rawPhone = phone.trim()
         val digits = rawPhone.filter { it in '0'..'9' }
         val validFormat = rawPhone.matches(Regex("^\\+?[0-9 ()-]{7,24}$"))
