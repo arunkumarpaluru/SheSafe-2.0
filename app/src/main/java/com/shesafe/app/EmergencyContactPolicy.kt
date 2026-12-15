@@ -9,6 +9,8 @@ data class ContactValidationResult(
 )
 
 object EmergencyContactPolicy {
+    const val MAX_STORED_CANDIDATES = 100
+
     fun validate(name: String, phone: String, existingPhones: List<String>): ContactValidationResult {
         val normalizedName = name.replace(Regex("[\\p{Cc}\\p{Cf}]"), " ")
             .trim().replace(Regex("\\s+"), " ")
