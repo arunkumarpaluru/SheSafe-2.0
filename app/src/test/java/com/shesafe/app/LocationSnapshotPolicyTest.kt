@@ -91,4 +91,8 @@ class LocationSnapshotPolicyTest {
         assertTrue(LocationSnapshotPolicy.isShareable(now - LocationSnapshotPolicy.MAX_AGE_MILLIS, now))
     }
 
+    @Test fun rejectsFutureTimestampWhenCurrentClockIsInvalid() {
+        assertFalse(LocationSnapshotPolicy.isShareable(now + 1L, 0L))
+    }
+
 }
