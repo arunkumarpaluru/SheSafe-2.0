@@ -60,6 +60,9 @@ test("expired links stop polling and hide the refresh control", async () => {
   assert.equal(elements.refresh.hidden, true);
   assert.equal(elements.refresh.disabled, false);
   assert.equal(calls.intervals.length, 1);
+  calls.intervals[0].callback();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls.fetch.length, 1);
 });
 
 test("valid location response creates a safe external map link", async () => {
