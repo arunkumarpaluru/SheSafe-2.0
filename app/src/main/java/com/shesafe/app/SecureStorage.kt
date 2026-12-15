@@ -36,6 +36,7 @@ object SecureStorage {
         val legacy = context.getSharedPreferences(LEGACY_FILE, Context.MODE_PRIVATE)
         if (legacy.all.isEmpty()) return
         val editor = encrypted.edit()
+        var migrationSupported = true
         legacy.all.forEach { (key, value) ->
             if (!encrypted.contains(key)) {
                 when (value) {
@@ -44,10 +45,16 @@ object SecureStorage {
                     is Int -> editor.putInt(key, value)
                     is Long -> editor.putLong(key, value)
                     is Float -> editor.putFloat(key, value)
-                    else -> Unit
+                    is Set<*> -> {
+                        val strings = value.filterIsInstance<String>()
+                        if (strings.size == value.size) editor.putStringSet(key, strings.toSet())
+                        else migrationSupported = false
+                    }
+                    else -> migrationSupported = false
                 }
             }
         }
-        if (editor.commit()) legacy.edit().clear().commit()
+        // Never clear the legacy file if any value could not be copied safely.
+        if (migrationSupported && editor.commit()) legacy.edit().clear().commit()
     }
 }
