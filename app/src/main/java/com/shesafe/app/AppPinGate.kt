@@ -22,6 +22,16 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import android.util.Base64
 
+private fun persistLockoutState(
+    prefs: android.content.SharedPreferences,
+    state: EmergencyPinLockoutPolicy.State
+): Boolean = runCatching {
+    prefs.edit()
+        .putInt("pin_failed_attempts", state.failures)
+        .putLong("pin_locked_until", state.lockedUntilMillis)
+        .commit()
+}.getOrDefault(false)
+
 @Composable
 fun AppPinGate(
     onDuressTriggered: () -> Unit,
@@ -90,22 +100,36 @@ fun AppPinGate(
                                     try {
                                         when {
                                             verify("emergency", candidate) -> {
-                                                attempts = 0; lockedUntil = 0L
-                                                prefs.edit().putInt("pin_failed_attempts", 0).putLong("pin_locked_until", 0L).commit()
-                                                unlocked = true; pin = ""; error = null
+                                                if (persistLockoutState(prefs, EmergencyPinLockoutPolicy.recordSuccess())) {
+                                                    attempts = 0; lockedUntil = 0L
+                                                    unlocked = true; pin = ""; error = null
+                                                } else {
+                                                    pin = ""
+                                                    error = "Secure storage could not save the unlock state. SheSafe remains locked."
+                                                }
                                             }
                                             verify("duress", candidate) -> {
-                                                attempts = 0; lockedUntil = 0L
-                                                prefs.edit().putInt("pin_failed_attempts", 0).putLong("pin_locked_until", 0L).commit()
-                                                unlocked = true; pin = ""; error = null
-                                                onDuressTriggered()
+                                                if (persistLockoutState(prefs, EmergencyPinLockoutPolicy.recordSuccess())) {
+                                                    attempts = 0; lockedUntil = 0L
+                                                    unlocked = true; pin = ""; error = null
+                                                    onDuressTriggered()
+                                                } else {
+                                                    pin = ""
+                                                    error = "Secure storage could not save the unlock state. SheSafe remains locked."
+                                                }
                                             }
                                             else -> {
                                                 val next = EmergencyPinLockoutPolicy.recordFailure(state, now)
-                                                attempts = next.failures; lockedUntil = next.lockedUntilMillis
-                                                prefs.edit().putInt("pin_failed_attempts", attempts).putLong("pin_locked_until", lockedUntil).commit()
                                                 pin = ""
-                                                error = if (lockedUntil > now) "Too many attempts. Wait before trying again." else "PIN not accepted. Try again."
+                                                if (persistLockoutState(prefs, next)) {
+                                                    attempts = next.failures; lockedUntil = next.lockedUntilMillis
+                                                    error = if (lockedUntil > now) "Too many attempts. Wait before trying again." else "PIN not accepted. Try again."
+                                                } else {
+                                                    // Never allow another attempt when its failure cannot be persisted.
+                                                    attempts = EmergencyPinLockoutPolicy.FAILURE_THRESHOLD
+                                                    lockedUntil = Long.MAX_VALUE
+                                                    error = "Secure storage could not record this attempt. SheSafe remains locked."
+                                                }
                                             }
                                         }
                                     } finally { candidate.fill(0.toChar()) }
