@@ -47,6 +47,9 @@ test("validates coordinate ranges and rejects stale/future timestamps", () => {
   assert.equal(isValidLocationPoint({ latitude: null, longitude: 0, capturedAtMillis: now }, now), false);
   assert.equal(isValidLocationPoint({ latitude: 0, longitude: "0", capturedAtMillis: now }, now), false);
   assert.equal(isValidLocationPoint({ latitude: 0, longitude: 0, capturedAtMillis: String(now) }, now), false);
+  assert.equal(isValidLocationPoint({
+    latitude: 0, longitude: 0, capturedAtMillis: Number.MAX_SAFE_INTEGER
+  }, Number.MIN_SAFE_INTEGER), false);
 });
 
 test("rejects missing and non-object location payloads without throwing", () => {
@@ -99,4 +102,5 @@ test("does not label old or materially future-dated fixes as live", () => {
   assert.equal(isLocationStale(now + 0.5, now), true);
   assert.equal(isLocationStale(now, Number.NaN), true);
   assert.equal(isLocationStale(now, Number.POSITIVE_INFINITY), true);
+  assert.equal(isLocationStale(Number.MAX_SAFE_INTEGER, Number.MIN_SAFE_INTEGER), true);
 });
