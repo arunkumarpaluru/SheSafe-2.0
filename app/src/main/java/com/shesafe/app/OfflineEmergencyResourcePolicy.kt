@@ -3,9 +3,11 @@ package com.shesafe.app
 /** Input and legacy-record validation for user-maintained offline emergency contacts. */
 internal object OfflineEmergencyResourcePolicy {
     const val MAX_ENTRIES = 100
-    private const val MAX_FUTURE_VERIFICATION_SKEW_MS = 5 * 60 * 1000L
+    private const val MAX_FUTURE_TIMESTAMP_SKEW_MS = 5 * 60 * 1000L
 
-    fun sanitizeText(value: String, limit: Int): String = value
+    fun sanitizeText(value: String, limit: Int): String {
+        if (limit <= 0) return ""
+        return value
         .filter { character ->
             !character.isISOControl() &&
                 character.code !in 0x202A..0x202E &&
@@ -15,6 +17,7 @@ internal object OfflineEmergencyResourcePolicy {
         .replace(Regex("\\s+"), " ")
         .trim()
         .take(limit)
+    }
 
     fun isValidPhone(value: String): Boolean {
         if (value.isBlank() || value.any { !(it in '0'..'9' || it in "+- ()") }) return false
