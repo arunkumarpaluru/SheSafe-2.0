@@ -244,6 +244,9 @@ class LocationSharingService : Service(), LocationListener {
                 .remove("remote_location_last_upload")
                 .commit()
         }
+        activeRemoteSessionId = null
+        activeRemoteSessionPurpose = null
+        activeRemoteShareUrl = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
