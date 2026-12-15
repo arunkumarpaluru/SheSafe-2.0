@@ -632,78 +632,80 @@ private const val ACTION_SMS_DELIVERED = "com.shesafe.app.SMS_DELIVERED"
 
 class SmsStatusReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val eventId = intent.getStringExtra("event_id") ?: return
-        val phone = intent.getStringExtra("phone") ?: return
-        val isDelivery = intent.action == ACTION_SMS_DELIVERED
-        if (!isDelivery && intent.action != ACTION_SMS_SENT) return
-        val partIndex = intent.getIntExtra("part_index", -1)
-        val partCount = intent.getIntExtra("part_count", 0)
-        val callbackAttempt = intent.getIntExtra("retry_attempt", -1)
-        if (!SmsRetryPolicy.isValidCallback(partIndex, partCount, callbackAttempt)) return
-        val partKey = if (isDelivery) "deliveryParts" else "sentParts"
-        val success = resultCode == android.app.Activity.RESULT_OK
-        val prefs = runCatching { SecureStorage.preferences(context) }.getOrNull() ?: return
-        // A malformed history must never be replaced with an empty array by a
-        // late carrier callback; preserve the stored bytes and stop this update.
-        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { return }
-        var shouldRetry = false
-        var retryNumber = callbackAttempt
-        for (i in 0 until history.length()) {
-            val event = history.optJSONObject(i) ?: continue
-            if (event.optString("eventId") != eventId) continue
-            val recipients = event.optJSONArray("recipients") ?: JSONArray()
-            for (j in 0 until recipients.length()) {
-                val recipient = recipients.optJSONObject(j) ?: continue
-                if (recipient.optString("phone") != phone) continue
-                val currentAttempt = recipient.optInt("retryCount", 0)
-                val expectedPartCount = recipient.optInt("partCount", 0).takeIf { it > 0 }
-                    ?: try {
-                        @Suppress("DEPRECATION")
-                        SmsManager.getDefault().divideMessage(event.optString("message")).size
-                    } catch (_: Exception) { 0 }
-                if (!SmsRetryPolicy.isValidCallback(
-                        partIndex, partCount, callbackAttempt, currentAttempt, expectedPartCount
-                    )) break
-                val partStatuses = recipient.optJSONArray(partKey) ?: JSONArray()
-                val attemptKey = if (isDelivery) "deliveryPartAttempts" else "sentPartAttempts"
-                val partAttempts = recipient.optJSONArray(attemptKey) ?: JSONArray()
-                while (partStatuses.length() < partCount) partStatuses.put("Pending")
-                while (partAttempts.length() < partCount) partAttempts.put(-1)
-                val previousStatus = partStatuses.optString(partIndex, "Pending")
-                val previousAttempt = partAttempts.optInt(partIndex, -1)
-                if (!SmsRetryPolicy.shouldApplyCallback(previousStatus, previousAttempt, callbackAttempt)) break
-                partStatuses.put(partIndex, if (success) "OK" else "FAILED")
-                partAttempts.put(partIndex, callbackAttempt)
-                recipient.put(partKey, partStatuses)
-                recipient.put(attemptKey, partAttempts)
-                val values = (0 until partCount).map { partStatuses.optString(it, "Pending") }
-                val aggregate = SmsStatusPolicy.aggregate(values, isDelivery)
-                recipient.put(if (isDelivery) "deliveryStatus" else "sentStatus", aggregate)
-                if (SmsRetryPolicy.shouldRetryAfterCallback(
-                        isDelivery = isDelivery,
-                        success = success,
-                        retryCount = currentAttempt,
-                        maxRetries = SmsRetryWorker.MAX_RETRIES
-                    )) {
-                    shouldRetry = true
-                    retryNumber = currentAttempt
+        synchronized(EmergencyEventHistoryStorage.lock) {
+            val eventId = intent.getStringExtra("event_id") ?: return
+            val phone = intent.getStringExtra("phone") ?: return
+            val isDelivery = intent.action == ACTION_SMS_DELIVERED
+            if (!isDelivery && intent.action != ACTION_SMS_SENT) return
+            val partIndex = intent.getIntExtra("part_index", -1)
+            val partCount = intent.getIntExtra("part_count", 0)
+            val callbackAttempt = intent.getIntExtra("retry_attempt", -1)
+            if (!SmsRetryPolicy.isValidCallback(partIndex, partCount, callbackAttempt)) return
+            val partKey = if (isDelivery) "deliveryParts" else "sentParts"
+            val success = resultCode == android.app.Activity.RESULT_OK
+            val prefs = runCatching { SecureStorage.preferences(context) }.getOrNull() ?: return
+            // A malformed history must never be replaced with an empty array by a
+            // late carrier callback; preserve the stored bytes and stop this update.
+            val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { return }
+            var shouldRetry = false
+            var retryNumber = callbackAttempt
+            for (i in 0 until history.length()) {
+                val event = history.optJSONObject(i) ?: continue
+                if (event.optString("eventId") != eventId) continue
+                val recipients = event.optJSONArray("recipients") ?: JSONArray()
+                for (j in 0 until recipients.length()) {
+                    val recipient = recipients.optJSONObject(j) ?: continue
+                    if (recipient.optString("phone") != phone) continue
+                    val currentAttempt = recipient.optInt("retryCount", 0)
+                    val expectedPartCount = recipient.optInt("partCount", 0).takeIf { it > 0 }
+                        ?: try {
+                            @Suppress("DEPRECATION")
+                            SmsManager.getDefault().divideMessage(event.optString("message")).size
+                        } catch (_: Exception) { 0 }
+                    if (!SmsRetryPolicy.isValidCallback(
+                            partIndex, partCount, callbackAttempt, currentAttempt, expectedPartCount
+                        )) break
+                    val partStatuses = recipient.optJSONArray(partKey) ?: JSONArray()
+                    val attemptKey = if (isDelivery) "deliveryPartAttempts" else "sentPartAttempts"
+                    val partAttempts = recipient.optJSONArray(attemptKey) ?: JSONArray()
+                    while (partStatuses.length() < partCount) partStatuses.put("Pending")
+                    while (partAttempts.length() < partCount) partAttempts.put(-1)
+                    val previousStatus = partStatuses.optString(partIndex, "Pending")
+                    val previousAttempt = partAttempts.optInt(partIndex, -1)
+                    if (!SmsRetryPolicy.shouldApplyCallback(previousStatus, previousAttempt, callbackAttempt)) break
+                    partStatuses.put(partIndex, if (success) "OK" else "FAILED")
+                    partAttempts.put(partIndex, callbackAttempt)
+                    recipient.put(partKey, partStatuses)
+                    recipient.put(attemptKey, partAttempts)
+                    val values = (0 until partCount).map { partStatuses.optString(it, "Pending") }
+                    val aggregate = SmsStatusPolicy.aggregate(values, isDelivery)
+                    recipient.put(if (isDelivery) "deliveryStatus" else "sentStatus", aggregate)
+                    if (SmsRetryPolicy.shouldRetryAfterCallback(
+                            isDelivery = isDelivery,
+                            success = success,
+                            retryCount = currentAttempt,
+                            maxRetries = SmsRetryWorker.MAX_RETRIES
+                        )) {
+                        shouldRetry = true
+                        retryNumber = currentAttempt
+                    }
+                    break
                 }
+                event.put("recipients", recipients)
                 break
             }
-            event.put("recipients", recipients)
-            break
-        }
-        // A retry must never be scheduled from callback state that failed to
-        // persist; otherwise the worker can observe stale Pending parts and
-        // make a duplicate-send decision from incomplete information.
-        if (!prefs.edit().putString("event_history", history.toString()).commit()) return
-        if (shouldRetry) {
-            try { SmsRetryWorker.enqueue(context, eventId, phone, retryNumber) }
-            catch (_: Exception) {
-                updateSmsRecipient(context, eventId, phone, "sentStatus", "Failed: retry scheduler unavailable")
+            // A retry must never be scheduled from callback state that failed to
+            // persist; otherwise the worker can observe stale Pending parts and
+            // make a duplicate-send decision from incomplete information.
+            if (!prefs.edit().putString("event_history", history.toString()).commit()) return
+            if (shouldRetry) {
+                try { SmsRetryWorker.enqueue(context, eventId, phone, retryNumber) }
+                catch (_: Exception) {
+                    updateSmsRecipient(context, eventId, phone, "sentStatus", "Failed: retry scheduler unavailable")
+                }
             }
+            SafetyHistoryStore.refresh(context)
         }
-        SafetyHistoryStore.refresh(context)
     }
 }
 

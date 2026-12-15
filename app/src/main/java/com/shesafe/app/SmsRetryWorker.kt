@@ -167,7 +167,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
         it.put("sentParts", statuses)
     }
     private fun mutateRecipient(eventId: String, phone: String, change: (org.json.JSONObject) -> Unit): Boolean =
-        runCatching {
+        synchronized(EmergencyEventHistoryStorage.lock) { runCatching {
             val prefs = SecureStorage.preferences(applicationContext)
             val history = JSONArray(prefs.getString("event_history", "[]") ?: "[]")
             var updated = false
@@ -187,7 +187,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
                 break
             }
             updated && prefs.edit().putString("event_history", history.toString()).commit()
-        }.getOrDefault(false)
+        }.getOrDefault(false) }
 
     companion object {
         const val KEY_EVENT_ID = "event_id"

@@ -24,7 +24,7 @@ class GuardianSmsAcknowledgementReceiver : BroadcastReceiver() {
 
         val messages = runCatching { Telephony.Sms.Intents.getMessagesFromIntent(intent).toList() }.getOrDefault(emptyList())
         if (messages.isEmpty()) return
-        synchronized(GuardianAcknowledgementStorage.lock) {
+        synchronized(EmergencyEventHistoryStorage.lock) {
         val history = runCatching { JSONArray(prefs.getString("event_history", "[]") ?: "[]") }.getOrNull() ?: return
         var changed = false
         // Android exposes multipart SMS as ordered PDU segments. Reassemble by

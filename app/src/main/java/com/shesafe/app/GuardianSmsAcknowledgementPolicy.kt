@@ -2,7 +2,7 @@ package com.shesafe.app
 
 import java.util.UUID
 
-internal object GuardianAcknowledgementStorage {
+internal object EmergencyEventHistoryStorage {
     val lock = Any()
 }
 
