@@ -189,4 +189,26 @@ class LocationSessionStorageInstrumentedTest {
         prefs.edit().remove("location_session_retention").commit()
     }
 
+    @Test
+    fun appendNeverExceedsAbsoluteMaximumRetention() {
+        val prefs = SecureStorage.preferences(context)
+        LocationSessionStorage.clear(context)
+        prefs.edit().putBoolean("location_session_active", true)
+            .putInt("location_session_retention", Int.MAX_VALUE).commit()
+
+        repeat(LocationSessionStorage.MAX_POINTS + 3) { index ->
+            val point = location().apply {
+                latitude = 5.0 + index
+                time = System.currentTimeMillis() - index
+            }
+            assertTrue(LocationSessionStorage.appendIfActive(context, point))
+        }
+
+        val points = JSONArray(prefs.getString("location_session_points", "[]"))
+        assertEquals(LocationSessionStorage.MAX_POINTS, points.length())
+        assertEquals(8.0, points.getJSONObject(0).getDouble("latitude"), 0.0)
+        LocationSessionStorage.clear(context)
+        prefs.edit().remove("location_session_retention").commit()
+    }
+
 }
