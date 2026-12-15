@@ -95,22 +95,30 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                     FirebaseLocationSharing.createSession(context, "MANUAL") { result ->
                         creatingShare = false
                         result.onSuccess { session ->
-                            prefs.edit()
+                            val stored = prefs.edit()
                                 .putString("remote_location_session_id", session.sessionId)
                                 .putString("remote_location_share_url", session.shareUrl)
                                 .putString("remote_location_purpose", "MANUAL")
                                 .putBoolean("remote_location_sharing_active", true)
                                 .commit()
+                            if (!stored) {
+                                val queued = GuardianShareRevocationScheduler.enqueue(context, session.sessionId)
+                                if (!queued) FirebaseLocationSharing.stopSession(session.sessionId)
+                                status = "Could not save the session securely; remote revocation was requested and the link expires automatically."
+                                return@onSuccess
+                            }
                             shareUrl = session.shareUrl
                             remoteActive = true
                             runCatching { LocationSharingService.start(context, session.sessionId, "MANUAL"); active = true }
                                 .onSuccess { status = "Live sharing started. Send the guardian link using the SMS composer below." }
                                 .onFailure {
-                                    FirebaseLocationSharing.stopSession(session.sessionId)
+                                    val queued = GuardianShareRevocationScheduler.enqueue(context, session.sessionId)
+                                    if (!queued) FirebaseLocationSharing.stopSession(session.sessionId)
                                     prefs.edit().remove("remote_location_session_id").remove("remote_location_share_url")
                                         .remove("remote_location_purpose").putBoolean("remote_location_sharing_active", false).commit()
                                     remoteActive = false
-                                    status = "Could not start location service; remote link revoked."
+                                    shareUrl = null
+                                    status = "Could not start location service; remote revocation was requested."
                                 }
                         }.onFailure { status = "Could not create remote share: " + (it.message ?: "Firebase unavailable") }
                     }
