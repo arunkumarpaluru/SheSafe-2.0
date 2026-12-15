@@ -201,4 +201,8 @@ class SmsRetryPolicyTest {
         assertEquals(false, SmsRetryPolicy.isValidRetryInput("123e4567-e89b-12d3-a456-426614174000", "98765,43210"))
     }
 
+    @Test fun callbackRejectsExpectedPartCountAboveMaximum() {
+        assertEquals(false, SmsRetryPolicy.isValidCallback(0, 1, 0, 0, 256))
+    }
+
 }
