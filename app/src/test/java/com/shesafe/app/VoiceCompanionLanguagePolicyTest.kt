@@ -19,6 +19,11 @@ class VoiceCompanionLanguagePolicyTest {
         assertEquals("te-IN", VoiceCompanionLanguagePolicy.resolveSelection("te-IN"))
     }
 
+    @Test fun rejectsCaseMismatchedAndWhitespacePaddedLocaleTags() {
+        assertFalse(VoiceCompanionLanguagePolicy.isValidLanguageTag("TE-in"))
+        assertFalse(VoiceCompanionLanguagePolicy.isValidLanguageTag(" te-IN "))
+    }
+
     @Test fun rejectsLocaleTagsOutsideThePublishedLanguageList() {
         assertFalse(VoiceCompanionLanguagePolicy.isValidLanguageTag("xx-XX"))
         assertFalse(VoiceCompanionLanguagePolicy.isValidLanguageTag(""))
