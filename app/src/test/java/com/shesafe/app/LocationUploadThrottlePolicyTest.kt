@@ -6,7 +6,11 @@ import org.junit.Test
 
 class LocationUploadThrottlePolicyTest {
     @Test fun firstActiveSessionUpdateIsAllowed() {
-        assertTrue(LocationUploadThrottlePolicy.shouldUpload(true, "session", false, 1_000L, 0L))
+        assertTrue(LocationUploadThrottlePolicy.shouldUpload(true, "session", false, 1_000L, null))
+    }
+
+    @Test fun zeroElapsedTimeIsNotMistakenForMissingPreviousUpload() {
+        assertFalse(LocationUploadThrottlePolicy.shouldUpload(true, "session", false, 0L, 0L))
     }
 
     @Test fun throttlesUpdatesInsideThirtySecondWindow() {
