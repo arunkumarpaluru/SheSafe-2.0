@@ -4,6 +4,8 @@ package com.shesafe.app
 internal object GuardianRevocationQueuePolicy {
     const val MAX_PENDING = 100
 
+    fun isValidQueueSize(size: Int): Boolean = size in 0..MAX_PENDING
+
     fun isValidSessionId(value: String): Boolean =
         Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$")
             .matches(value)
