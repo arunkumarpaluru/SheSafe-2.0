@@ -742,36 +742,26 @@ private fun ConnectivityAssistCard(onDismiss: () -> Unit) {
 
 @Composable
 private fun SheSafeTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
-    val colors = if (dark) {
-        darkColorScheme(
-            primary = Color(0xFFFF80AB),
-            onPrimary = Color(0xFF3E1025),
-            primaryContainer = Color(0xFF51243A),
-            onPrimaryContainer = Color(0xFFFFD8E5),
-            secondary = Color(0xFFD0BCFF),
-            background = Color(0xFF15111A),
-            surface = Color(0xFF211B25),
-            surfaceVariant = Color(0xFF342B38),
-            onSurface = Color(0xFFF4EAF2),
-            onSurfaceVariant = Color(0xFFD0C1CF),
-            outline = Color(0xFF958595)
-        )
-    } else {
-        lightColorScheme(
-            primary = ShePink,
-            onPrimary = Color.White,
-            primaryContainer = Color(0xFFFFE0EB),
-            onPrimaryContainer = Color(0xFF351326),
-            secondary = SheViolet,
-            background = Color(0xFFFFF7FB),
-            surface = Color.White,
-            surfaceVariant = Color(0xFFF7EAF1),
-            onSurface = Color(0xFF351326),
-            onSurfaceVariant = Color(0xFF684B5A),
-            outline = Color(0xFF9A7B8A)
-        )
-    }
+    // SheSafe visual system: fixed midnight-navy surfaces with violet and neon-pink accents.
+    val colors = darkColorScheme(
+        primary = Color(0xFFFF4F86),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFF49205F),
+        onPrimaryContainer = Color(0xFFFFD8EA),
+        secondary = Color(0xFFBE63F4),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFF392052),
+        onSecondaryContainer = Color(0xFFF5D9FF),
+        tertiary = Color(0xFF63D8C2),
+        background = Color(0xFF100D20),
+        surface = Color(0xFF211A38),
+        surfaceVariant = Color(0xFF302448),
+        onSurface = Color(0xFFF9F1FF),
+        onSurfaceVariant = Color(0xFFD1C3E5),
+        outline = Color(0xFF715D8D),
+        error = Color(0xFFFF5964),
+        errorContainer = Color(0xFF5C1E35)
+    )
     MaterialTheme(
         colorScheme = colors,
         shapes = Shapes(
@@ -815,8 +805,15 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     Scaffold(
         containerColor = pageBg,
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
-                listOf("Home", "Journey", "SOS", "History", "Profile").forEachIndexed { index, label ->
+            NavigationBar(containerColor = Color(0xFF17122B), tonalElevation = 0.dp) {
+                listOf("Home", "Journey", "Tools", "History", "Profile").forEachIndexed { index, label ->
+                    val destination = when (index) {
+                        0 -> 0
+                        1 -> 1
+                        2 -> 7
+                        3 -> 3
+                        else -> 4
+                    }
                     val icon = when (index) {
                         0 -> Icons.Filled.Home
                         1 -> Icons.Filled.Explore
@@ -826,7 +823,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     }
                     NavigationBarItem(
                         selected = selectedTab == index,
-                        onClick = { selectedTab = index },
+                        onClick = { selectedTab = destination },
                         icon = {
                             Icon(
                                 imageVector = icon,
