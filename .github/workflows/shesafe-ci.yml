@@ -1,4 +1,4 @@
-name: Android build
+name: SheSafe CI
 
 on:
   push:
@@ -10,8 +10,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: shesafe-ci-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  debug-apk:
+  android-build:
+    name: Android unit tests, lint and APKs
     runs-on: ubuntu-24.04
     steps:
       - name: Check out source
@@ -20,11 +25,11 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: "8.9"
       - name: Run Android unit tests
         run: gradle --no-daemon testDebugUnitTest
       - name: Run Android lint
@@ -48,7 +53,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  instrumentation-tests:
+  android-instrumentation:
     name: Android instrumentation tests (API 35)
     runs-on: ubuntu-24.04
     concurrency:
@@ -61,11 +66,11 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: "8.9"
       - name: Run instrumentation tests on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -76,3 +81,31 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: gradle --no-daemon connectedDebugAndroidTest
+
+  firebase-security:
+    name: Firebase Functions and Firestore security tests
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Set up Java 17 for Firestore emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Functions dependencies
+        working-directory: functions
+        run: npm install --no-audit --no-fund
+      - name: Lint Functions
+        working-directory: functions
+        run: npm run lint
+      - name: Build and unit test Functions policies
+        working-directory: functions
+        run: npm test
+      - name: Test Firestore rules in emulator
+        working-directory: functions
+        run: npm run test:rules
