@@ -37,6 +37,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -809,7 +811,13 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
         containerColor = pageBg,
         bottomBar = {
             NavigationBar(containerColor = Color.White, tonalElevation = 10.dp) {
-                listOf("Home", "Journey", "SOS", "History", "Profile").forEachIndexed { index, label ->
+                listOf(
+                    stringResource(R.string.nav_home),
+                    stringResource(R.string.nav_journey),
+                    stringResource(R.string.nav_sos),
+                    stringResource(R.string.nav_history),
+                    stringResource(R.string.nav_profile)
+                ).forEachIndexed { index, label ->
                     val icon = when (index) {
                         0 -> "⌂"
                         1 -> "⌖"
@@ -822,8 +830,9 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         icon = {
                             Text(
                                 icon,
-                                
-                                fontSize = if (index == 2) 22.sp else 20.sp,                                fontWeight = FontWeight.Bold
+                                modifier = Modifier.clearAndSetSemantics { },
+                                fontSize = if (index == 2) 22.sp else 20.sp,
+                                fontWeight = FontWeight.Bold
                             )                        },
                         label = { Text(label, style = MaterialTheme.typography.labelSmall) },                        colors = NavigationBarItemDefaults.colors(selectedIconColor = pink, selectedTextColor = pink, indicatorColor = Color(0xFFFFE0EB))
                     )                }
