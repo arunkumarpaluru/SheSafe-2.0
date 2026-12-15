@@ -28,6 +28,13 @@ class SmsStatusPolicyTest {
         assertEquals("Delivery report unavailable for one or more parts", SmsStatusPolicy.aggregate(listOf("FAILED"), true))
     }
 
+    @Test fun mixedPendingAndFailedDeliveryReportsRemainPending() {
+        assertEquals(
+            "Delivery report pending: 0 of 2 parts confirmed",
+            SmsStatusPolicy.aggregate(listOf("Pending", "FAILED"), true)
+        )
+    }
+
     @Test fun emptyOrUnknownPartStateIsUnavailable() {
         assertEquals("Status unavailable", SmsStatusPolicy.aggregate(emptyList(), false))
         assertEquals("Status unavailable", SmsStatusPolicy.aggregate(listOf("OK", "UNKNOWN"), true))
