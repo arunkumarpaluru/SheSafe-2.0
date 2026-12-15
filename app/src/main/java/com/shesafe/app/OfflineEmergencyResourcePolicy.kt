@@ -19,6 +19,18 @@ internal object OfflineEmergencyResourcePolicy {
             .take(limit)
     }
 
+
+    fun parseFiniteCoordinate(value: Any?): Double? =
+        (value as? Number)?.toDouble()?.takeIf { it.isFinite() }
+
+    fun parseSafeIntegerTimestamp(value: Any?): Long? = when (value) {
+        is Byte, is Short, is Int, is Long -> (value as Number).toLong()
+        is Number -> value.toString()
+            .takeIf { it.matches(Regex("^-?(0|[1-9][0-9]*)$")) }
+            ?.toLongOrNull()
+        else -> null
+    }
+
     fun isValidPhone(value: String): Boolean {
         if (value.isBlank() || value.any { !(it in '0'..'9' || it in "+- ()") }) return false
         val trimmed = value.trim()
