@@ -156,12 +156,12 @@ class LocationSharingService : Service(), LocationListener {
                 if (location.hasAccuracy()) location.accuracy else null,
                 location.time
             ) { result ->
-                remoteUploadInFlight = false
                 val currentPrefs = runCatching { SecureStorage.preferences(this) }.getOrNull()
-                // Ignore late callbacks from a revoked/replaced session.
-                if (!active || currentPrefs == null ||
-                    currentPrefs.getString("remote_location_session_id", null) != sessionId ||
-                    !currentPrefs.getBoolean("remote_location_sharing_active", false)) return@updateLocation
+                // Ignore late callbacks before changing the in-flight state for a newer session.
+                if (currentPrefs == null ||
+                    currentPrefs.getString("remote_location_session_id", null) != sessionId) return@updateLocation
+                remoteUploadInFlight = false
+                if (!active || !currentPrefs.getBoolean("remote_location_sharing_active", false)) return@updateLocation
                 if (result.isFailure) {
                     runCatching {
                         SecureStorage.preferences(this).edit()
