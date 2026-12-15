@@ -26,6 +26,13 @@ class GuardianRevocationQueuePolicyTest {
         assertNull(GuardianRevocationQueuePolicy.add(emptyList(), "not-a-session"))
     }
 
+    @Test fun persistedQueueSizeMustRemainWithinCapacity() {
+        assertEquals(true, GuardianRevocationQueuePolicy.isValidQueueSize(0))
+        assertEquals(true, GuardianRevocationQueuePolicy.isValidQueueSize(100))
+        assertEquals(false, GuardianRevocationQueuePolicy.isValidQueueSize(-1))
+        assertEquals(false, GuardianRevocationQueuePolicy.isValidQueueSize(101))
+    }
+
     @Test fun queueIsBoundedToOneHundredSessions() {
         val full = (1..100).map(::id)
         assertEquals(100, GuardianRevocationQueuePolicy.normalize(full).size)
