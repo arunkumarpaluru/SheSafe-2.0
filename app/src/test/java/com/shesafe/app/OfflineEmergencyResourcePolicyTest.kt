@@ -1,0 +1,53 @@
+package com.shesafe.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class OfflineEmergencyResourcePolicyTest {
+    private fun validate(
+        name: String = "City Hospital",
+        category: String = "Hospital",
+        address: String = "Main Road",
+        phone: String = "+919876543210",
+        latitude: String = "",
+        longitude: String = "",
+        count: Int = 0
+    ) = OfflineEmergencyResourcePolicy.validationError(
+        name, category, address, phone, latitude, longitude, count
+    )
+
+    @Test fun acceptsValidResourceWithoutCoordinates() {
+        assertNull(validate())
+    }
+
+    @Test fun acceptsValidResourceWithCoordinatePair() {
+        assertNull(validate(latitude = "15.8281", longitude = "78.0373"))
+    }
+
+    @Test fun requiresNameCategoryAndAddress() {
+        assertEquals("Enter a service name, category and address.", validate(name = " "))
+        assertEquals("Enter a service name, category and address.", validate(category = ""))
+        assertEquals("Enter a service name, category and address.", validate(address = ""))
+    }
+
+    @Test fun rejectsUnsupportedPhoneCharacters() {
+        assertEquals("Check the phone number format.", validate(phone = "+91ABC123"))
+    }
+
+    @Test fun coordinatesMustBeProvidedAsAValidPair() {
+        val expected = "Enter valid latitude and longitude together, or leave both blank."
+        assertEquals(expected, validate(latitude = "15.8"))
+        assertEquals(expected, validate(latitude = "91", longitude = "78"))
+        assertEquals(expected, validate(latitude = "15", longitude = "-181"))
+        assertEquals(expected, validate(latitude = "NaN", longitude = "78"))
+        assertEquals(expected, validate(latitude = "15", longitude = "Infinity"))
+    }
+
+    @Test fun enforcesMaximumResourceCount() {
+        val expected = "The offline list is full (100 entries). Delete an entry before adding another."
+        assertEquals(expected, validate(count = 100))
+        assertEquals(expected, validate(count = 101))
+        assertNull(validate(count = 99))
+    }
+}

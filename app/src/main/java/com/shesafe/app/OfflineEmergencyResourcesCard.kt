@@ -90,19 +90,24 @@ fun OfflineEmergencyResourcesCard() {
                 onClick = {
                     val lat = latitude.toDoubleOrNull()
                     val lon = longitude.toDoubleOrNull()
-                    when {
-                        name.isBlank() || category.isBlank() || address.isBlank() -> status = "Enter a service name, category and address."
-                        phone.isNotBlank() && phone.any { !(it.isDigit() || it in "+- ()") } -> status = "Check the phone number format."
-                        (latitude.isNotBlank() || longitude.isNotBlank()) && (lat == null || lon == null || lat !in -90.0..90.0 || lon !in -180.0..180.0) -> status = "Enter valid latitude and longitude together, or leave both blank."
-                        resources.size >= 100 -> status = "The offline list is full (100 entries). Delete an entry before adding another."
-                        else -> {
-                            val item = CachedEmergencyResource(
-                                java.util.UUID.randomUUID().toString(), name.trim(), category.trim(),
-                                address.trim(), phone.trim(), lat, lon, System.currentTimeMillis()
-                            )
-                            persist(resources + item)
-                            name = ""; address = ""; phone = ""; latitude = ""; longitude = ""
-                        }
+                    val validationError = OfflineEmergencyResourcePolicy.validationError(
+                        name = name,
+                        category = category,
+                        address = address,
+                        phone = phone,
+                        latitude = latitude,
+                        longitude = longitude,
+                        existingCount = resources.size
+                    )
+                    if (validationError != null) {
+                        status = validationError
+                    } else {
+                        val item = CachedEmergencyResource(
+                            java.util.UUID.randomUUID().toString(), name.trim(), category.trim(),
+                            address.trim(), phone.trim(), lat, lon, System.currentTimeMillis()
+                        )
+                        persist(resources + item)
+                        name = ""; address = ""; phone = ""; latitude = ""; longitude = ""
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
