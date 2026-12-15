@@ -42,11 +42,11 @@ object FirebaseLocationSharing {
                     val id = data?.get("sessionId") as? String
                     val url = data?.get("shareUrl") as? String
                     val expiry = LocationShareSessionPolicy.parseExpiryMillis(data?.get("expiresAtMillis"))
-                    val expectedHost = FirebaseApp.getInstance().options.projectId?.let { "$it.web.app" }
+                    val expectedHost = FirebaseApp.getInstance().options.projectId?.let { "$it.web.app" }.orEmpty()
                     val validSession = !id.isNullOrBlank() && !url.isNullOrBlank() &&
-                        expiry != null && !expectedHost.isNullOrBlank() &&
+                        expiry != null && expectedHost.isNotBlank() &&
                         LocationShareSessionPolicy.isValid(
-                            id, url, expiry, System.currentTimeMillis(), expiresInMinutes, expectedHost
+                            id!!, url!!, expiry!!, System.currentTimeMillis(), expiresInMinutes, expectedHost
                         )
                     if (!validSession) {
                         onResult(Result.failure(IllegalStateException("The sharing service returned an invalid or incomplete session.")))
