@@ -723,8 +723,7 @@ private fun ConnectivityAssistCard(onDismiss: () -> Unit) {
             Text("SOS connectivity assistance", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text("For better location sharing, turn on Location and an internet connection if available. Android requires you to confirm these system changes; SheSafe cannot switch them on silently. SOS SMS/call is not held up by this prompt.", style = MaterialTheme.typography.bodySmall)
             Button(onClick = {
-                val intent = if (android.os.Build.VERSION.SDK_INT >= 29) Intent(android.provider.Settings.Panel.ACTION_LOCATION)
-                    else Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                val intent = Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)
                 runCatching { context.startActivity(intent) }
             }, modifier = Modifier.fillMaxWidth()) { Text("Turn on Location / GPS") }
             OutlinedButton(onClick = {
