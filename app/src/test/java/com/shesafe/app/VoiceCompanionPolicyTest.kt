@@ -24,6 +24,9 @@ class VoiceCompanionPolicyTest {
 
     @Test fun phraseBoundaryNegationIsRecognizedAsUrgent() {
         assertTrue(VoiceCompanionPolicy.responseFor("This is not safe").contains("SOS button"))
+        assertTrue(VoiceCompanionPolicy.responseFor("I don't feel safe").contains("SOS button"))
+        assertTrue(VoiceCompanionPolicy.responseFor("I dont feel safe").contains("SOS button"))
+        assertTrue(VoiceCompanionPolicy.responseFor("I do not feel safe").contains("SOS button"))
     }
 
     @Test fun unknownTopicPromptsUserToChooseGuidance() {
