@@ -13,12 +13,12 @@ internal object VolumeDownGesturePolicy {
         pressCount: Int,
         volumeUpHeld: Boolean
     ): State {
-        if (volumeUpHeld || nowMillis <= 0L || firstPressAt < 0L ||
-            (firstPressAt == 0L && pressCount != 0) ||
-            (firstPressAt > 0L && pressCount !in 1 until REQUIRED_PRESSES)) {
+        if (volumeUpHeld || nowMillis <= 0L || firstPressAt < 0L) {
             return State(0L, 0, false)
         }
-        val reset = firstPressAt == 0L || nowMillis < firstPressAt ||
+        val corruptCounter = (firstPressAt == 0L && pressCount != 0) ||
+            (firstPressAt > 0L && pressCount !in 1 until REQUIRED_PRESSES)
+        val reset = corruptCounter || firstPressAt == 0L || nowMillis < firstPressAt ||
             nowMillis - firstPressAt > WINDOW_MS
         val start = if (reset) nowMillis else firstPressAt
         val count = if (reset) 1 else pressCount + 1
