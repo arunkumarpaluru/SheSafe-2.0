@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -14,8 +16,16 @@ android {
     namespace = "com.shesafe.app"
     compileSdk = 35
     defaultConfig {
-        val localProps = java.util.Properties().apply { val f = rootProject.file("local.properties"); if (f.exists()) f.inputStream().use { load(it) } }
-        manifestPlaceholders["MAPS_API_KEY"] = providers.gradleProperty("MAPS_API_KEY").orElse(localProps.getProperty("MAPS_API_KEY") ?: "").get()
+        val localPropsFile = rootProject.file("local.properties")
+        val localProps = Properties().apply {
+            if (localPropsFile.exists()) {
+                localPropsFile.inputStream().use { stream -> this.load(stream) }
+            }
+        }
+        manifestPlaceholders["MAPS_API_KEY"] =
+            providers.gradleProperty("MAPS_API_KEY")
+                .orElse(localProps.getProperty("MAPS_API_KEY") ?: "")
+                .get()
         applicationId = "com.shesafe.app"
         minSdk = 30
         targetSdk = 35
