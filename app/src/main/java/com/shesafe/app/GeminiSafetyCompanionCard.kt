@@ -26,7 +26,7 @@ fun GeminiSafetyCompanionCard() {
                 FirebaseFunctions.getInstance("asia-south1").getHttpsCallable("generateSafetyGuidance")
                     .call(mapOf("message" to prompt.trim()))
                     .addOnSuccessListener { result ->
-                        answer = ((result.data as? Map<*, *>)?.get("text") as? String) ?: "No guidance returned."
+                        answer = ((result.getData() as? Map<*, *>)?.get("text") as? String) ?: "No guidance returned."
                         status = "Guidance received. Verify important information independently."
                         loading = false
                     }
