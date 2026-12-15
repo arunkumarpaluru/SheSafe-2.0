@@ -101,6 +101,7 @@ object SmartSosEscalation {
     internal fun workName(eventId: String) = WORK_PREFIX + eventId
 
     /** Cancel a pending escalation only after an in-app user-reviewed response is recorded. */
+    @Synchronized
     fun cancelForAcknowledgement(context: Context, eventId: String) {
         if (!UUID_PATTERN.matches(eventId)) return
         runCatching { WorkManager.getInstance(context).cancelUniqueWork(workName(eventId)) }
@@ -109,6 +110,7 @@ object SmartSosEscalation {
     }
 
     /** Turning the opt-in off cancels every queued escalation and its visible notification. */
+    @Synchronized
     fun cancelAll(context: Context) {
         val prefs = SecureStorage.preferences(context)
         val tracked = runCatching {
@@ -133,6 +135,7 @@ object SmartSosEscalation {
         prefs.edit().putStringSet(KEY_PENDING_NOTIFICATIONS, updated).commit()
     }
 
+    @Synchronized
     internal fun showEscalationNotification(context: Context, eventId: String, phone: String, message: String) {
         val prefs = SecureStorage.preferences(context)
         if (!prefs.getBoolean(KEY_ENABLED, false)) return
