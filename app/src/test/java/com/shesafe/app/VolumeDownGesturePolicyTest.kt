@@ -18,6 +18,21 @@ class VolumeDownGesturePolicyTest {
         assertEquals(0L, state.firstPressAt)
     }
 
+
+    @Test fun fifthPressAtExactWindowBoundaryTriggers() {
+        var state = VolumeDownGesturePolicy.State(0L, 0, false)
+        for (time in listOf(1_000L, 1_500L, 2_000L, 3_000L)) {
+            state = VolumeDownGesturePolicy.recordPress(time, state.firstPressAt, state.pressCount, false)
+        }
+        state = VolumeDownGesturePolicy.recordPress(
+            1_000L + VolumeDownGesturePolicy.WINDOW_MS,
+            state.firstPressAt,
+            state.pressCount,
+            false
+        )
+        assertTrue(state.shouldTrigger)
+    }
+
     @Test fun pressAfterWindowStartsANewSequence() {
         val state = VolumeDownGesturePolicy.recordPress(5_001L, 1_000L, 4, false)
         assertEquals(5_001L, state.firstPressAt)
