@@ -45,9 +45,8 @@ object SafeJourneyStore {
         SecureStorage.preferences(context).getBoolean(GUARDIAN_PROMPT_KEY, false)
 
     fun start(context: Context, destination: String, minutes: Int, guardianPromptEnabled: Boolean = false): Boolean {
-        if (!JourneyInputPolicy.isValidDurationMinutes(minutes)) return false
         val cleanDestination = JourneyInputPolicy.sanitizeDestination(destination)
-        val due = System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(minutes.toLong())
+        val due = JourneyInputPolicy.etaAfter(System.currentTimeMillis(), minutes) ?: return false
         val prefs = SecureStorage.preferences(context)
         val persisted = prefs.edit()
             .putBoolean(ACTIVE_KEY, true)
