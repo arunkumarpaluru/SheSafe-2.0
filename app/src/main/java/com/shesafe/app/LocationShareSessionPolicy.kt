@@ -9,6 +9,11 @@ internal object LocationShareSessionPolicy {
     fun isExpired(expiresAtMillis: Long, nowMillis: Long): Boolean =
         expiresAtMillis <= 0L || nowMillis <= 0L || expiresAtMillis <= nowMillis
 
+    fun hasUsableLocalMetadata(sessionId: String?, expiresAtMillis: Long, nowMillis: Long): Boolean =
+        sessionId != null &&
+            sessionId.matches(Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$")) &&
+            !isExpired(expiresAtMillis, nowMillis)
+
     fun parseExpiryMillis(value: Any?): Long? = when (value) {
         is Double -> value.takeIf {
             it.isFinite() && it >= 0.0 && it < Long.MAX_VALUE.toDouble() && it % 1.0 == 0.0
