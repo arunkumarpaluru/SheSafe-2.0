@@ -18,6 +18,11 @@ class LocationUploadThrottlePolicyTest {
         assertTrue(LocationUploadThrottlePolicy.shouldUpload(true, "550e8400-e29b-41d4-a716-446655440000", false, 30_001L, 1L))
     }
 
+    @Test fun permitsUpdateAtExactThirtySecondBoundary() {
+        assertTrue(LocationUploadThrottlePolicy.shouldUpload(true, "550e8400-e29b-41d4-a716-446655440000", false, 30_001L, 1L))
+        assertFalse(LocationUploadThrottlePolicy.shouldUpload(true, "550e8400-e29b-41d4-a716-446655440000", false, 30_000L, 1L))
+    }
+
     @Test fun inactiveOrMissingSessionNeverUploads() {
         assertFalse(LocationUploadThrottlePolicy.shouldUpload(false, "550e8400-e29b-41d4-a716-446655440000", false, 60_000L, 0L))
         assertFalse(LocationUploadThrottlePolicy.shouldUpload(true, null, false, 60_000L, 0L))
