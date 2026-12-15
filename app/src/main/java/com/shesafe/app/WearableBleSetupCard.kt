@@ -199,6 +199,21 @@ fun WearableBleSetupCard() {
         }
     }
 
+    // Bound discovery so a forgotten scan cannot keep the BLE radio active indefinitely.
+    LaunchedEffect(scanning) {
+        if (scanning) {
+            kotlinx.coroutines.delay(12_000)
+            if (scanning) {
+                stopScan()
+                status = if (nearby.isEmpty()) {
+                    "Scan finished. No BLE devices were discovered; try again near the wearable."
+                } else {
+                    "Scan finished. Select a wearable you recognize from the results."
+                }
+            }
+        }
+    }
+
     DisposableEffect(Unit) {
         onDispose {
             stopScan()
