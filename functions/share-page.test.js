@@ -87,6 +87,18 @@ test("valid location response creates a safe external map link", async () => {
   assert.equal(elements.refresh.hidden, false);
 });
 
+
+test("transient server errors keep refresh available for retry", async () => {
+  const { elements, calls } = await runSharePage({
+    response: { ok: false, status: 500, json: async () => ({ error: "Temporary service error." }) }
+  });
+  assert.equal(elements.refresh.hidden, false);
+  assert.equal(elements.status.textContent, "Temporary service error.");
+  calls.intervals[0].callback();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls.fetch.length, 2);
+});
+
 test("incomplete links never call the location endpoint", async () => {
   const { elements, calls } = await runSharePage({
     hash: "",
