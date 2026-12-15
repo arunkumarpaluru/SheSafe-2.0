@@ -33,6 +33,10 @@ class LocationShareSessionPolicyTest {
         assertTrue(LocationShareSessionPolicy.isValid(id, shareUrl, now + 3_600_000L, now, 60, "shesafe.example"))
     }
 
+    @Test fun hostComparisonIsCaseInsensitive() {
+        assertTrue(LocationShareSessionPolicy.isValid(id, "https://SHESAFE.EXAMPLE/share.html#$token", now + 60_000L, now, 60, "shesafe.example"))
+    }
+
     @Test fun rejectsMalformedSessionIdsAndNonHttpsUrls() {
         assertFalse(LocationShareSessionPolicy.isValid("bad", shareUrl, now + 60_000L, now, 60, "shesafe.example"))
         assertFalse(LocationShareSessionPolicy.isValid(id, "http://shesafe.example/share.html#$token", now + 60_000L, now, 60, "shesafe.example"))
