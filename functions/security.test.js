@@ -25,6 +25,24 @@ test("validates coordinate ranges and rejects stale/future timestamps", () => {
   assert.equal(isValidLocationPoint({ latitude: 0, longitude: 0, capturedAtMillis: String(now) }, now), false);
 });
 
+test("rejects unsafe, fractional, and extreme timestamps without integer overflow", () => {
+  const now = 1_800_000_000_000;
+  for (const capturedAtMillis of [
+    Number.MIN_SAFE_INTEGER,
+    Number.MAX_SAFE_INTEGER,
+    Number.MIN_VALUE,
+    Number.MAX_VALUE,
+    Number.POSITIVE_INFINITY,
+    Number.NaN,
+    now + 0.5
+  ]) {
+    assert.equal(
+      isValidLocationPoint({ latitude: 0, longitude: 0, capturedAtMillis }, now),
+      false
+    );
+  }
+});
+
 test("normalizes optional location accuracy without trusting unbounded input", () => {
   assert.equal(normalizeAccuracyMeters(0), 0);
   assert.equal(normalizeAccuracyMeters(12.5), 12.5);
