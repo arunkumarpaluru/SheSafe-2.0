@@ -333,7 +333,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                             val lat = latest.optDouble("latitude", Double.NaN)
                             val lon = latest.optDouble("longitude", Double.NaN)
                             val captured = latest.optLong("capturedAt", 0L)
-                            if (FreshLocationPolicy.assessment(lat, lon, captured, System.currentTimeMillis()) == null) {
+                            if (FreshLocationPolicy.assessment(lat, lon, captured, System.currentTimeMillis(), false, Float.NaN) == null) {
                                 status = "The latest saved location is stale or invalid. Start a fresh location session before sharing it."
                             } else {
                                 val mapUrl = "https://maps.google.com/?q=$lat,$lon"
