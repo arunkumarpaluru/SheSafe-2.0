@@ -92,6 +92,26 @@ class EmergencyPinSecurityTest {
         assertEquals(expired, EmergencyPinLockoutPolicy.normalize(expired))
     }
 
+    @Test fun lockoutDurationDoublesAndCapsAtFifteenMinutes() {
+        var state = EmergencyPinLockoutPolicy.State(0, 0L)
+        val expectedDurations = listOf(30_000L, 60_000L, 120_000L, 240_000L, 480_000L, 900_000L, 900_000L)
+        expectedDurations.forEachIndexed { index, duration ->
+            state = EmergencyPinLockoutPolicy.recordFailure(
+                EmergencyPinLockoutPolicy.State(EmergencyPinLockoutPolicy.FAILURE_THRESHOLD - 1 + index, 0L),
+                10_000L
+            )
+            assertEquals(duration + 10_000L, state.lockedUntilMillis)
+        }
+        assertEquals(EmergencyPinLockoutPolicy.MAX_LOCKOUT_MS, expectedDurations.last())
+    }
+
+    @Test fun remainingLockoutSecondsRoundsUpForPartialSecond() {
+        val state = EmergencyPinLockoutPolicy.State(5, 2_001L)
+        assertEquals(2L, EmergencyPinLockoutPolicy.remainingLockoutSeconds(state, 1_000L))
+        assertEquals(1L, EmergencyPinLockoutPolicy.remainingLockoutSeconds(state, 2_000L))
+        assertEquals(0L, EmergencyPinLockoutPolicy.remainingLockoutSeconds(state, 2_001L))
+    }
+
     @Test fun lockoutExpiresAndSuccessfulEntryResetsFailures() {
         val state = EmergencyPinLockoutPolicy.State(7, 90_000L)
         assertEquals(10_000L, EmergencyPinLockoutPolicy.remainingLockoutMillis(state, 80_000L))
