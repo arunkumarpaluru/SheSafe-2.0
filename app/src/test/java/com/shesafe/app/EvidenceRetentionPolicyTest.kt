@@ -54,4 +54,9 @@ class EvidenceRetentionPolicyTest {
         assertEquals(emptyList<EvidenceVault.EvidenceItem>(), EvidenceRetentionPolicy.filesToDelete(items, 3))
     }
 
+    @Test fun oldestEvidenceIsFirstDeletionCandidate() {
+        val items = listOf(EvidenceVault.EvidenceItem(File("new.enc"), 20L), EvidenceVault.EvidenceItem(File("old.enc"), 10L))
+        assertEquals(listOf("old.enc"), EvidenceRetentionPolicy.filesToDelete(items, 1).map { it.file.name })
+    }
+
 }
