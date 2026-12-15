@@ -24,6 +24,11 @@ class JourneyReminderStatusPolicyTest {
         assertEquals(JourneyReminderStatusPolicy.Status.DUE, JourneyReminderStatusPolicy.assess(true, 0L, 1000L))
     }
 
+    @Test fun invalidCurrentClockDoesNotShowReminderAsScheduled() {
+        assertEquals(JourneyReminderStatusPolicy.Status.DUE, JourneyReminderStatusPolicy.assess(true, 5000L, 0L))
+        assertEquals(JourneyReminderStatusPolicy.Status.DUE, JourneyReminderStatusPolicy.assess(true, 5000L, -1L))
+    }
+
     @Test fun negativeEtaIsDue() {
         assertEquals(JourneyReminderStatusPolicy.Status.DUE, JourneyReminderStatusPolicy.assess(true, -1L, 1000L))
     }
