@@ -17,6 +17,17 @@ class LocationShareSessionPolicyTest {
         assertFalse(LocationShareSessionPolicy.isValid(id, shareUrl, Long.MAX_VALUE - 1L, nearMax, 5, "shesafe.example"))
     }
 
+
+    @Test fun persistedSessionMetadataRequiresUuidAndFutureExpiry() {
+        assertTrue(LocationShareSessionPolicy.hasUsableLocalMetadata(id, now + 1L, now))
+        assertFalse(LocationShareSessionPolicy.hasUsableLocalMetadata(null, now + 1L, now))
+        assertFalse(LocationShareSessionPolicy.hasUsableLocalMetadata("", now + 1L, now))
+        assertFalse(LocationShareSessionPolicy.hasUsableLocalMetadata("bad-id", now + 1L, now))
+        assertFalse(LocationShareSessionPolicy.hasUsableLocalMetadata(id, 0L, now))
+        assertFalse(LocationShareSessionPolicy.hasUsableLocalMetadata(id, now, now))
+        assertFalse(LocationShareSessionPolicy.hasUsableLocalMetadata(id, now + 1L, 0L))
+    }
+
     @Test fun expiryCheckFailsClosedForMissingClockAndBoundary() {
         assertFalse(LocationShareSessionPolicy.isExpired(now + 1L, now))
         assertTrue(LocationShareSessionPolicy.isExpired(now, now))
