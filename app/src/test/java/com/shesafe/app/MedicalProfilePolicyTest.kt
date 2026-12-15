@@ -26,8 +26,8 @@ class MedicalProfilePolicyTest {
     @Test fun replacesEmbeddedControlsWithSeparatorsAndPreservesLineBreaks() {
         val result = MedicalProfilePolicy.sanitize(
             MedicalProfile(
-                allergies = "pollen\\u0000seasonal\\nlatex\\tfree",
-                conditions = "asthma\\u0001COPD"
+                allergies = "pollen\u0000seasonal\\nlatex\\tfree",
+                conditions = "asthma\u0001COPD"
             )
         )
         assertEquals("pollen seasonal\\nlatex\\tfree", result.allergies)
@@ -37,8 +37,8 @@ class MedicalProfilePolicyTest {
     @Test fun removesBidiAndInvisibleFormattingControls() {
         val result = MedicalProfilePolicy.sanitize(
             MedicalProfile(
-                allergies = "pollen\\u202Eseasonal\\u200F",
-                emergencyNote = "Call\\u2066guardian\\u2069"
+                allergies = "pollen\u202Eseasonal\u200F",
+                emergencyNote = "Call\u2066guardian\u2069"
             )
         )
         assertEquals("pollenseasonal", result.allergies)
