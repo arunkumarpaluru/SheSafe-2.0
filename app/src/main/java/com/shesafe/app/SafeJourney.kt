@@ -115,7 +115,7 @@ object SafeJourneyStore {
                 FirebaseLocationSharing.stopSession(remoteSessionId)
             }
             prefs.edit().remove("remote_location_session_id").remove("remote_location_share_url")
-                .remove("remote_location_purpose").putBoolean("remote_location_sharing_active", false).commit()
+                .remove("remote_location_share_expires_at").remove("remote_location_purpose").putBoolean("remote_location_sharing_active", false).commit()
             LocationSharingService.stop(context)
         }
         NotificationManagerCompat.from(context).cancel(4202)
