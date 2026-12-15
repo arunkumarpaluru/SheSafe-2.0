@@ -115,4 +115,8 @@ class CachedLocationPolicyTest {
         assertNull(assess(timestamp = 1_030_001L, now = 1_000_000L))
     }
 
+    @Test fun exactAccuracyThresholdIsDisclosedAsUsable() {
+        assertEquals("Last known device location", assess(accuracy = 100f))
+    }
+
 }
