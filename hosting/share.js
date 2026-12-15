@@ -8,11 +8,13 @@
   const button = document.getElementById("refresh");
   let requestInFlight = false;
   let terminal = false;
+  let pollInterval = null;
 
   async function refresh() {
     if (!token) {
       statusEl.textContent = "This link is incomplete.";
       terminal = true;
+      if (pollInterval !== null) window.clearInterval(pollInterval);
       return;
     }
     if (requestInFlight || terminal) return;
@@ -31,6 +33,7 @@
         if (response.status === 404 || response.status === 410) {
           terminal = true;
           token = "";
+          if (pollInterval !== null) window.clearInterval(pollInterval);
           detail.textContent = "This share link is no longer active.";
         }
         throw new Error(data.error || "Link unavailable.");
@@ -71,7 +74,7 @@
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && !terminal) refresh();
   });
-  window.setInterval(() => {
+  pollInterval = window.setInterval(() => {
     if (!document.hidden && !terminal) refresh();
   }, 15000);
   refresh();
