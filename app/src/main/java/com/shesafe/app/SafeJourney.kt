@@ -104,7 +104,9 @@ object SafeJourneyStore {
         if (!prefs.edit().putBoolean(ACTIVE_KEY, false).putBoolean(GUARDIAN_PROMPT_KEY, false).commit()) return false
         val remoteSessionId = prefs.getString("remote_location_session_id", null)
         if (!remoteSessionId.isNullOrBlank() &&
-            prefs.getString("remote_location_purpose", null) == "JOURNEY") {
+            GuardianSharePurposePolicy.shouldRevokeOnJourneyCheckIn(
+                prefs.getString("remote_location_purpose", null)
+            )) {
             // Persist a WorkManager revocation request before local metadata is
             // cleared. It survives process death and retries transient failures.
             val queued = GuardianShareRevocationScheduler.enqueue(context, remoteSessionId)
