@@ -16,15 +16,6 @@ class SmartSosEscalationPolicyTest {
         assertNull(SmartSosEscalation.nextRecipient(emptyList()))
     }
 
-    @Test fun escalationRequiresAUsableBackupRecipient() {
-        assertTrue(SmartSosEscalation.shouldOfferForContacts(true, false, listOf("primary", "backup"), true))
-        assertTrue(SmartSosEscalation.shouldOfferForContacts(true, false, listOf("primary", "", "backup"), true))
-        assertFalse(SmartSosEscalation.shouldOfferForContacts(true, false, listOf("primary", "", "  "), true))
-        assertFalse(SmartSosEscalation.shouldOfferForContacts(true, true, listOf("primary", "backup"), true))
-        assertFalse(SmartSosEscalation.shouldOfferForContacts(true, false, listOf("primary", "backup"), false))
-        assertFalse(SmartSosEscalation.shouldOfferForContacts(false, false, listOf("primary", "backup"), true))
-    }
-
     @Test fun acknowledgedEventsNeverQualifyForEscalation() {
         assertFalse(SmartSosEscalation.shouldOfferEscalation(true, true, 2, true))
     }

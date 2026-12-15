@@ -49,6 +49,7 @@ object SmartSosEscalation {
     private const val KEY_EVENT_ID = "event_id"
     private const val WORK_PREFIX = "smart-sos-escalation-"
     private const val WORK_TAG = "smart-sos-escalation"
+    private const val KEY_PENDING_NOTIFICATIONS = "smart_sos_escalation_notification_event_ids"
     private val UUID_PATTERN = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$")
 
     fun enqueue(context: Context, eventId: String): Boolean {
@@ -104,20 +105,59 @@ object SmartSosEscalation {
         if (!UUID_PATTERN.matches(eventId)) return
         runCatching { WorkManager.getInstance(context).cancelUniqueWork(workName(eventId)) }
         NotificationManagerCompat.from(context).cancel(eventId.hashCode())
+        removeTrackedNotification(context, eventId)
     }
 
     /** Turning the opt-in off cancels every queued escalation and its visible notification. */
     fun cancelAll(context: Context) {
         val prefs = SecureStorage.preferences(context)
+        val tracked = runCatching {
+            prefs.getStringSet(KEY_PENDING_NOTIFICATIONS, emptySet())?.toSet().orEmpty()
+        }.getOrDefault(emptySet())
         val history = runCatching { JSONArray(prefs.getString("event_history", "[]") ?: "[]") }.getOrDefault(JSONArray())
-        for (index in 0 until history.length()) {
-            val eventId = history.optJSONObject(index)?.optString("eventId").orEmpty()
-            if (UUID_PATTERN.matches(eventId)) NotificationManagerCompat.from(context).cancel(eventId.hashCode())
+        val eventIds = tracked + (0 until history.length()).mapNotNull { index ->
+            history.optJSONObject(index)?.optString("eventId")?.takeIf { UUID_PATTERN.matches(it) }
         }
+        eventIds.forEach { eventId ->
+            NotificationManagerCompat.from(context).cancel(eventId.hashCode())
+        }
+        prefs.edit().remove(KEY_PENDING_NOTIFICATIONS).commit()
         runCatching { WorkManager.getInstance(context).cancelAllWorkByTag(WORK_TAG) }
     }
 
+    private fun removeTrackedNotification(context: Context, eventId: String) {
+        val prefs = SecureStorage.preferences(context)
+        val updated = prefs.getStringSet(KEY_PENDING_NOTIFICATIONS, emptySet())
+            ?.toMutableSet() ?: mutableSetOf()
+        updated.remove(eventId)
+        prefs.edit().putStringSet(KEY_PENDING_NOTIFICATIONS, updated).commit()
+    }
+
     internal fun showEscalationNotification(context: Context, eventId: String, phone: String, message: String) {
+        val prefs = SecureStorage.preferences(context)
+        if (!prefs.getBoolean(KEY_ENABLED, false)) return
+        // Close the gap between the worker's validation and notification posting:
+        // acknowledgement and event deletion are checked again at the UI boundary.
+        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") }
+        catch (_: Exception) { return }
+        var currentEvent: org.json.JSONObject? = null
+        for (index in 0 until history.length()) {
+            val candidate = history.optJSONObject(index) ?: continue
+            if (candidate.optString("eventId") == eventId) {
+                currentEvent = candidate
+                break
+            }
+        }
+        val event = currentEvent ?: return
+        val acknowledgement = event.optJSONObject("guardianAcknowledgement")?.optString("source")
+        val currentContacts = event.optJSONArray("contacts") ?: JSONArray()
+        val numbers = (0 until currentContacts.length()).map { currentContacts.optString(it) }
+        if (!shouldOfferForContacts(
+                eventExists = true,
+                hasAcknowledgement = GuardianSmsAcknowledgementPolicy.isUserReviewedAcknowledgement(acknowledgement),
+                contacts = numbers,
+                enabled = prefs.getBoolean(KEY_ENABLED, false)
+            ) || nextRecipient(numbers) != phone) return
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -145,8 +185,35 @@ object SmartSosEscalation {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
+        val tracked = prefs.getStringSet(KEY_PENDING_NOTIFICATIONS, emptySet())
+            ?.toMutableSet() ?: mutableSetOf()
+        tracked.add(eventId)
+        if (!prefs.edit().putStringSet(KEY_PENDING_NOTIFICATIONS, tracked).commit()) return
+        // Recheck opt-out/acknowledgement after tracking so cancellation can find
+        // every notification even if the event was removed from history.
+        if (!prefs.getBoolean(KEY_ENABLED, false)) {
+            NotificationManagerCompat.from(context).cancel(eventId.hashCode())
+            removeTrackedNotification(context, eventId)
+            return
+        }
+        val finalHistory = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") }
+        catch (_: Exception) { JSONArray() }
+        val stillPending = (0 until finalHistory.length()).any { index ->
+            val candidate = finalHistory.optJSONObject(index) ?: return@any false
+            candidate.optString("eventId") == eventId &&
+                !GuardianSmsAcknowledgementPolicy.isUserReviewedAcknowledgement(
+                    candidate.optJSONObject("guardianAcknowledgement")?.optString("source")
+                )
+        }
+        if (!stillPending) {
+            removeTrackedNotification(context, eventId)
+            return
+        }
         try { NotificationManagerCompat.from(context).notify(eventId.hashCode(), notification) }
-        catch (_: SecurityException) { /* Notifications are optional; SOS remains unaffected. */ }
+        catch (_: SecurityException) {
+            removeTrackedNotification(context, eventId)
+            /* Notifications are optional; SOS remains unaffected. */
+        }
     }
 }
 
