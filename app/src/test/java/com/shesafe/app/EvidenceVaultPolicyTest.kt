@@ -29,6 +29,22 @@ class EvidenceVaultPolicyTest {
         assertFalse(EvidenceVaultPolicy.isValidEncryptedFileSize(EvidenceVaultPolicy.MAX_ENCRYPTED_FILE_BYTES.toLong() + 1))
     }
 
+
+    @Test fun totalStorageQuotaRejectsNegativeAndOverflowingSizes() {
+        assertTrue(EvidenceVaultPolicy.canStoreAdditionalBytes(0, 1))
+        assertTrue(EvidenceVaultPolicy.canStoreAdditionalBytes(
+            EvidenceVaultPolicy.MAX_TOTAL_STORAGE_BYTES - 1, 1
+        ))
+        assertFalse(EvidenceVaultPolicy.canStoreAdditionalBytes(-1, 1))
+        assertFalse(EvidenceVaultPolicy.canStoreAdditionalBytes(0, 0))
+        assertFalse(EvidenceVaultPolicy.canStoreAdditionalBytes(
+            EvidenceVaultPolicy.MAX_TOTAL_STORAGE_BYTES, 1
+        ))
+        assertFalse(EvidenceVaultPolicy.canStoreAdditionalBytes(
+            Long.MAX_VALUE, 1
+        ))
+    }
+
     @Test fun gcmIvLengthMustBeWithinSupportedBounds() {
         assertFalse(EvidenceVaultPolicy.isValidIvSize(0))
         assertFalse(EvidenceVaultPolicy.isValidIvSize(11))
