@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   android-build:
-    name: Android unit tests, lint and APKs
+    name: Android and Wear OS build, tests and APKs
     runs-on: ubuntu-24.04
     steps:
       - name: Check out source
@@ -34,22 +34,31 @@ jobs:
         run: gradle --no-daemon testDebugUnitTest
       - name: Run Android lint
         run: gradle --no-daemon lintDebug
-      - name: Assemble debug APK
-        run: gradle --no-daemon assembleDebug
-      - name: Compile instrumentation test APK
-        run: gradle --no-daemon assembleDebugAndroidTest
-      - name: Upload debug APK
+      - name: Assemble phone debug APK
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Compile phone instrumentation test APK
+        run: gradle --no-daemon :app:assembleDebugAndroidTest
+      - name: Assemble Wear OS companion APK
+        run: gradle --no-daemon :wear:assembleDebug
+      - name: Upload phone debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: SheSafe-2.0-debug
+          name: SheSafe-2.0-phone-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
-      - name: Upload instrumentation test APK
+      - name: Upload phone instrumentation test APK
         uses: actions/upload-artifact@v4
         with:
-          name: SheSafe-2.0-instrumentation
+          name: SheSafe-2.0-phone-instrumentation
           path: app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload Wear OS companion APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SheSafe-2.0-wear-debug
+          path: wear/build/outputs/apk/debug/wear-debug.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -80,7 +89,7 @@ jobs:
           profile: pixel_2
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: gradle --no-daemon connectedDebugAndroidTest
+          script: gradle --no-daemon :app:connectedDebugAndroidTest
 
   firebase-security:
     name: Firebase Functions and Firestore security tests
