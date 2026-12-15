@@ -13,6 +13,14 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
+/** ByteArrayOutputStream that clears its backing array, not just its count. */
+private class WipingByteArrayOutputStream : ByteArrayOutputStream() {
+    fun wipe() {
+        buf.fill(0)
+        reset()
+    }
+}
+
 /** Private, encrypted, user-initiated evidence-photo storage. No automatic capture or upload. */
 object EvidenceVault {
     private const val KEY_ALIAS = "shesafe_evidence_aes_key"
@@ -25,8 +33,8 @@ object EvidenceVault {
     fun savePhoto(context: Context, bitmap: Bitmap): Boolean {
         if (!EvidenceVaultPolicy.isValidPhotoDimensions(bitmap.width, bitmap.height)) return false
         var temporary: File? = null
+        val output = WipingByteArrayOutputStream()
         return try {
-            val output = ByteArrayOutputStream()
             if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 88, output)) return false
             if (!EvidenceVaultPolicy.isValidPhotoBytes(output.size())) return false
             val plain = output.toByteArray()
@@ -55,11 +63,11 @@ object EvidenceVault {
                 }
             } finally {
                 plain.fill(0)
-                output.reset()
             }
         } catch (_: Exception) {
             false
         } finally {
+            output.wipe()
             temporary?.delete()
         }
     }
@@ -136,6 +144,9 @@ object EvidenceVault {
         // supply an arbitrary .enc file outside the private evidence directory.
         val plain = decryptFile(context, file) ?: return null
         return try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(plain, 0, plain.size, bounds)
+            if (!EvidenceVaultPolicy.isValidPhotoDimensions(bounds.outWidth, bounds.outHeight)) return null
             BitmapFactory.decodeByteArray(plain, 0, plain.size)
         } catch (_: Exception) {
             null
