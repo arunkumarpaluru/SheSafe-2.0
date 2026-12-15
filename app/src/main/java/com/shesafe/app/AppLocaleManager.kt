@@ -28,7 +28,9 @@ object AppLocaleManager {
     }
 
     fun contextForLanguage(base: Context, tag: String): Context {
-        val locale = Locale.forLanguageTag(tag)
+        val safeTag = AppLanguagePolicy.resolve(tag)
+        if (safeTag == AppLanguagePolicy.SYSTEM) return base
+        val locale = Locale.forLanguageTag(safeTag)
         val configuration = Configuration(base.resources.configuration)
         configuration.setLocale(locale)
         configuration.setLayoutDirection(locale)
@@ -36,10 +38,14 @@ object AppLocaleManager {
     }
 
     fun wrap(base: Context): Context {
-        val tag = selectedLanguage(base)
-        if (tag == AppLanguagePolicy.SYSTEM) return base
-        val locale = Locale.forLanguageTag(tag)
+        val selectedTag = selectedLanguage(base)
+        val systemLocale = base.resources.configuration.locales.get(0) ?: Locale.getDefault()
+        val effectiveTag = AppLanguagePolicy.effectiveTag(selectedTag, systemLocale.toLanguageTag())
+        val locale = Locale.forLanguageTag(effectiveTag)
+        // Locale.setDefault is process-wide; restore the device locale when the
+        // user switches back to System instead of retaining a prior app locale.
         Locale.setDefault(locale)
+        if (selectedTag == AppLanguagePolicy.SYSTEM) return base
         val configuration = Configuration(base.resources.configuration)
         configuration.setLocale(locale)
         configuration.setLayoutDirection(locale)
