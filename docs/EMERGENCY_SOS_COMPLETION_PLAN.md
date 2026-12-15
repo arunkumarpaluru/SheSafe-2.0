@@ -9,9 +9,9 @@ Core SOS must remain independent of Firebase, internet, AI, maps, and optional l
 ## Eight workstreams
 
 ### 1. Smart SOS escalation
-**Present:** opt-in delayed WorkManager prompt; a prefilled SMS composer; explicit user review/send; acknowledgement cancellation; opt-out cancellation.
+**Present:** opt-in delayed WorkManager prompt; valid event-ID and backup-recipient gates; repeated worker/notification-boundary revalidation; a prefilled SMS composer; explicit user review/send; acknowledgement cancellation; opt-out cancellation; cancellation cleanup that contains notification/preference failures. Regression tests cover scheduling opt-in/UUID validation, worker state changes, and final notification policy.
 
-**Remaining:** reconcile prompt state with the current event/recipient submission state; verify acknowledgement-vs-worker race behavior and notification cancellation across supported Android versions.
+**Remaining:** verify acknowledgement-vs-worker race behavior and notification cancellation across supported Android versions using instrumented/device testing. Repository policy tests do not prove real scheduler or notification behavior.
 
 **Acceptance:** no duplicate prompt; no prompt after a qualifying acknowledgement or opt-out; no automatic SMS; no second recipient alert when the original event is missing or invalid.
 
@@ -37,9 +37,9 @@ Core SOS must remain independent of Firebase, internet, AI, maps, and optional l
 **Acceptance:** critical SOS actions remain discoverable; state changes are announced; no countdown or background action is described as running when it has stopped; no permission or notification denial produces a false success state.
 
 ### 5. Location-session validation
-**Present:** explicitly user-started foreground service, ongoing notification with Stop action, encrypted local point storage, bounded retention, freshness validation before SMS composition, explicit recipient review, deletion control, and synchronized retention writes.
+**Present:** explicitly user-started foreground service, ongoing notification with Stop action, encrypted local point storage, bounded retention, freshness validation before SMS composition, explicit recipient review, deletion control, synchronized retention writes, and instrumented coverage for retention trimming and corrupt-history preservation.
 
-**Remaining:** device-test service start/stop, provider fallback, permission revocation, callback/stop races, retention/corruption behavior, deletion and process lifecycle.
+**Remaining:** device-test service start/stop, provider fallback, permission revocation, callback/stop races, deletion and process lifecycle.
 
 **Acceptance:** no location starts from SOS hub or drill; no coordinates upload; Stop prevents future writes; deletion removes stored points; stale/invalid points cannot be shared as current; SMS is only sent by the user after reviewing recipient and message.
 
@@ -51,7 +51,7 @@ Core SOS must remain independent of Firebase, internet, AI, maps, and optional l
 **Acceptance:** document data provenance and license; show source/update timestamp and stale-data warning; verify offline availability, storage limits, update rollback and location permission behavior. Do not present user-entered resources as independently verified.
 
 ### 7. Security and privacy review
-**Present:** Android Keystore-backed encrypted local preferences, evidence encryption/deletion controls, local Medical ID, local emergency history, and privacy boundaries for guardian alerts.
+**Present:** Android Keystore-backed encrypted local preferences, evidence encryption/deletion controls, local Medical ID, local emergency history, privacy boundaries for guardian alerts, preservation of unreadable event history during manual acknowledgement writes, and delete-all removal of the Smart SOS opt-in.
 
 **Remaining:** independent review of key lifecycle, backup exclusions, migration/error recovery, interrupted evidence writes, deletion completeness, notification/lock-screen exposure, Medical ID exposure and personal-data flows.
 
