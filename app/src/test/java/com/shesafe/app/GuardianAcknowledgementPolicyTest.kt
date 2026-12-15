@@ -1,5 +1,6 @@
 package com.shesafe.app
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -8,6 +9,13 @@ class GuardianAcknowledgementPolicyTest {
     @Test fun acceptsOnlyPhoneNumbersAssociatedWithTheEvent() {
         assertTrue(GuardianAcknowledgementPolicy.isEventRecipient("+91 98765-43210", listOf("+919876543210")))
         assertFalse(GuardianAcknowledgementPolicy.isEventRecipient("+91 98765-43211", listOf("+919876543210")))
+    }
+
+    @Test fun normalizesFormattingAndKeepsOnlyOneLeadingPlus() {
+        assertEquals("+919876543210", GuardianAcknowledgementPolicy.normalizePhone("  +91 (987) 65-43210 "))
+        assertEquals("919876543210", GuardianAcknowledgementPolicy.normalizePhone("91+98765+43210"))
+        assertEquals("+919876543210", GuardianAcknowledgementPolicy.normalizePhone("++91 98765 43210"))
+        assertEquals("", GuardianAcknowledgementPolicy.normalizePhone(" + - ( ) "))
     }
 
     @Test fun rejectsBlankPhoneAndBlankReply() {
