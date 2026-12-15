@@ -20,7 +20,7 @@ function runSharePage({ hash = "#" + "A".repeat(43), response } = {}) {
       addEventListener(name, callback) { this.listeners[name] = callback; }
     }
   };
-  const calls = { fetch: [], replaced: null, intervals: [] };
+  const calls = { fetch: [], replaced: null, intervals: [], clearedIntervals: [] };
   const document = {
     hidden: false,
     getElementById(id) { return elements[id]; },
@@ -31,7 +31,10 @@ function runSharePage({ hash = "#" + "A".repeat(43), response } = {}) {
     document,
     location: { hash, pathname: "/share.html" },
     history: { replaceState(_state, _title, url) { calls.replaced = url; } },
-    window: { setInterval(callback, interval) { calls.intervals.push({ callback, interval }); return 1; } },
+    window: {
+      setInterval(callback, interval) { calls.intervals.push({ callback, interval }); return 1; },
+      clearInterval(id) { calls.clearedIntervals.push(id); }
+    },
     fetch: async (...args) => {
       calls.fetch.push(args);
       return response;
@@ -60,6 +63,7 @@ test("expired links stop polling and hide the refresh control", async () => {
   assert.equal(elements.refresh.hidden, true);
   assert.equal(elements.refresh.disabled, false);
   assert.equal(calls.intervals.length, 1);
+  assert.deepEqual(calls.clearedIntervals, [1]);
   calls.intervals[0].callback();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(calls.fetch.length, 1);
@@ -107,4 +111,5 @@ test("incomplete links never call the location endpoint", async () => {
   assert.equal(elements.status.textContent, "This link is incomplete.");
   assert.equal(elements.refresh.hidden, true);
   assert.equal(calls.fetch.length, 0);
+  assert.deepEqual(calls.clearedIntervals, [1]);
 });
