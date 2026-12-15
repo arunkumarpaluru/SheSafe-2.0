@@ -84,6 +84,7 @@ object SafeJourneyStore {
         val isActive = prefs.getBoolean(ACTIVE_KEY, false)
         val storedEta = prefs.getLong(ETA_KEY, 0L)
         if (!JourneyReminderRecoveryPolicy.shouldRestore(isActive, storedEta)) return false
+        val remainingDelay = JourneyInputPolicy.remainingDelayMillis(now, storedEta) ?: return false
 
         val cleanDestination = JourneyInputPolicy.sanitizeDestination(
             prefs.getString(DESTINATION_KEY, "your destination") ?: "your destination"
@@ -91,7 +92,7 @@ object SafeJourneyStore {
         return try {
             val request = OneTimeWorkRequestBuilder<JourneyCheckInWorker>()
                 .setInputData(Data.Builder().putString("destination", cleanDestination).putLong("journey_eta", storedEta).build())
-                .setInitialDelay((storedEta - now).coerceAtLeast(0L), TimeUnit.MILLISECONDS)
+                .setInitialDelay(remainingDelay, TimeUnit.MILLISECONDS)
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, androidx.work.ExistingWorkPolicy.REPLACE, request)
             true
