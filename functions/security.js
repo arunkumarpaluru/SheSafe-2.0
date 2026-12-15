@@ -17,10 +17,20 @@ function isValidLocationPoint({ latitude, longitude, capturedAtMillis }, now = D
     Math.abs(now - capturedAtMillis) <= 5 * 60 * 1000;
 }
 
+/**
+ * Normalize optional Android location accuracy before persistence.
+ * Unknown, negative, or non-numeric values are represented as null;
+ * very large finite values are capped to avoid unbounded client input.
+ */
+function normalizeAccuracyMeters(value) {
+  if (!Number.isFinite(value) || value < 0) return null;
+  return Math.min(value, 10_000);
+}
+
 function isLocationStale(capturedAtMillis, now = Date.now()) {
   if (!Number.isFinite(capturedAtMillis)) return true;
   const ageMs = now - capturedAtMillis;
   return ageMs < -ALLOWED_FUTURE_CLOCK_SKEW_MS || ageMs > LIVE_LOCATION_MAX_AGE_MS;
 }
 
-module.exports = { isValidShareToken, isValidLocationPoint, isLocationStale };
+module.exports = { isValidShareToken, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters };
