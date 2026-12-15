@@ -75,6 +75,10 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
             updateStatus(eventId, phone, "Failed: unable to prepare SMS retry")
             return Result.failure()
         }
+        if (parts.isEmpty() || parts.size > 255) {
+            updateStatus(eventId, phone, "Failed: message exceeds the supported multipart segment limit")
+            return Result.failure()
+        }
         if (totalParts != parts.size) {
             updateStatus(eventId, phone, "Failed: SMS segment data inconsistent; manual review required")
             return Result.failure()
