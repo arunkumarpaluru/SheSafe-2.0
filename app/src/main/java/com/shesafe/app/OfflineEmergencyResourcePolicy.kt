@@ -9,12 +9,13 @@ internal object OfflineEmergencyResourcePolicy {
     fun sanitizeText(value: String, limit: Int): String {
         if (limit <= 0) return ""
         return value
+            .map { character -> if (character.isISOControl()) ' ' else character }
             .filter { character ->
-            !character.isISOControl() &&
                 character.code !in DISALLOWED_FORMAT_CODE_POINTS &&
-                character.code !in 0x202A..0x202E &&
-                character.code !in 0x2066..0x206F
-        }
+                    character.code !in 0x202A..0x202E &&
+                    character.code !in 0x2066..0x206F
+            }
+            .joinToString("")
             .replace(Regex("\\s+"), " ")
             .trim()
             .take(limit)
