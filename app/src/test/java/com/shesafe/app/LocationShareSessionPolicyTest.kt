@@ -19,33 +19,33 @@ class LocationShareSessionPolicyTest {
     }
 
     @Test fun acceptsHttpsUuidSessionWithinRequestedExpiry() {
-        assertTrue(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share?id=abc", now + 3_600_000L, now, 60))
+        assertTrue(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share?id=abc", now + 3_600_000L, now, 60, "shesafe.example"))
     }
 
     @Test fun rejectsMalformedSessionIdsAndNonHttpsUrls() {
-        assertFalse(LocationShareSessionPolicy.isValid("bad", "https://shesafe.example/share", now + 60_000L, now, 60))
-        assertFalse(LocationShareSessionPolicy.isValid(id, "http://shesafe.example/share", now + 60_000L, now, 60))
-        assertFalse(LocationShareSessionPolicy.isValid(id, "javascript:alert(1)", now + 60_000L, now, 60))
+        assertFalse(LocationShareSessionPolicy.isValid("bad", "https://shesafe.example/share", now + 60_000L, now, 60, "shesafe.example"))
+        assertFalse(LocationShareSessionPolicy.isValid(id, "http://shesafe.example/share", now + 60_000L, now, 60, "shesafe.example"))
+        assertFalse(LocationShareSessionPolicy.isValid(id, "javascript:alert(1)", now + 60_000L, now, 60, "shesafe.example"))
     }
 
     @Test fun rejectsUrlsWithCredentialsOrMissingHost() {
-        assertFalse(LocationShareSessionPolicy.isValid(id, "https://user:pass@shesafe.example/share", now + 60_000L, now, 60))
-        assertFalse(LocationShareSessionPolicy.isValid(id, "https:///share", now + 60_000L, now, 60))
+        assertFalse(LocationShareSessionPolicy.isValid(id, "https://user:pass@shesafe.example/share", now + 60_000L, now, 60, "shesafe.example"))
+        assertFalse(LocationShareSessionPolicy.isValid(id, "https:///share", now + 60_000L, now, 60, "shesafe.example"))
     }
 
     @Test fun rejectsExpiredAndExcessivelyLongSessions() {
-        assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share", now, now, 60))
-        assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share", now + 86_700_001L, now, 1440))
-        assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share", now + 60_000L, now, 4))
-        assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share", now + 60_000L, now, 1441))
+        assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share", now, now, 60, "shesafe.example"))
+        assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share", now + 86_700_001L, now, 1440, "shesafe.example"))
+        assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share", now + 60_000L, now, 4, "shesafe.example"))
+        assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share", now + 60_000L, now, 1441, "shesafe.example"))
     }
 
     @Test fun rejectsInvalidClockAndFarFutureExpiry() {
-        assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share", now + 60_000L, 0L, 60))
-        assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share", now + 600_001L, now, 5))
+        assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share", now + 60_000L, 0L, 60, "shesafe.example"))
+        assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share", now + 600_001L, now, 5, "shesafe.example"))
     }
 
     @Test fun acceptsConfiguredMaximumWithSmallServerClockSkew() {
-        assertTrue(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share", now + 1445L * 60_000L, now, 1440))
+        assertTrue(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share", now + 1445L * 60_000L, now, 1440, "shesafe.example"))
     }
 }
