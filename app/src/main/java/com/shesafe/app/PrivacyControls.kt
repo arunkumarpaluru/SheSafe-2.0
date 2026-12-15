@@ -49,6 +49,7 @@ object PrivacyControls {
                 .remove("offline_emergency_number")
                 .remove("remote_location_session_id")
                 .remove("remote_location_share_url")
+                .remove("remote_location_share_expires_at")
                 .remove("remote_location_purpose")
                 .putBoolean("remote_location_sharing_active", false)
                 .commit()
