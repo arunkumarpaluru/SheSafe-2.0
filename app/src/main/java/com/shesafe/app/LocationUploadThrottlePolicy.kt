@@ -13,7 +13,8 @@ internal object LocationUploadThrottlePolicy {
     ): Boolean {
         if (!sessionActive || sessionId.isNullOrBlank() || uploadInFlight || nowElapsedMillis < 0L) return false
         if (lastUploadElapsedMillis == null) return true
-        if (lastUploadElapsedMillis < 0L || nowElapsedMillis < lastUploadElapsedMillis) return false
+        if (lastUploadElapsedMillis < 0L) return false
+        if (nowElapsedMillis < lastUploadElapsedMillis) return true
         return nowElapsedMillis - lastUploadElapsedMillis >= MIN_INTERVAL_MS
     }
 }
