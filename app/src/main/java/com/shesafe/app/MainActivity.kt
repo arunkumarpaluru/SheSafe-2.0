@@ -108,13 +108,8 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     }
 
 
-    private var pendingHelp: (() -> Unit)? = null
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         permissionRevision++
-        // Clear the one-shot action before invoking it so exceptions cannot leave SOS locked.
-        val helpAfterPermissionRequest = pendingHelp
-        pendingHelp = null
-        helpAfterPermissionRequest?.invoke()
         val deniedPermissions = grants.keys.filter { permission ->
             ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED
         }
