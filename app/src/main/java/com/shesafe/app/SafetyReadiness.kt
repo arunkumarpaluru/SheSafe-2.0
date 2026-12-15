@@ -1,6 +1,7 @@
 package com.shesafe.app
 
 import android.Manifest
+import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.LocationManager
@@ -22,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.app.NotificationManagerCompat
 
 data class ReadinessItem(val label: String, val state: String, val detail: String)
 
@@ -59,8 +61,23 @@ object SafetyReadiness {
         val accelerometer = try { (context.getSystemService(Context.SENSOR_SERVICE) as android.hardware.SensorManager).getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER) != null } catch (_: Exception) { false }
         val microphone = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         val camera = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-        val notifications = Build.VERSION.SDK_INT < 33 ||
+        val appNotificationsEnabled = try {
+            NotificationManagerCompat.from(context).areNotificationsEnabled()
+        } catch (_: Exception) { false }
+        val notificationPermissionGranted = Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val journeyChannelImportance = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                    .getNotificationChannel("safe_journey_checkin")?.importance
+            } catch (_: Exception) { 0 }
+        } else null
+        val notifications = JourneyNotificationPolicy.notificationsAvailable(
+            appNotificationsEnabled, notificationPermissionGranted, journeyChannelImportance
+        )
+        val notificationDetail = JourneyNotificationPolicy.readinessDetail(
+            appNotificationsEnabled, notificationPermissionGranted, journeyChannelImportance
+        )
         val batterySaver = try {
             (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isPowerSaveMode
         } catch (_: Exception) { false }
@@ -81,7 +98,7 @@ object SafetyReadiness {
             ReadinessItem("Shake trigger", if (accelerometer) "Available" else "Unavailable", if (accelerometer) "Accelerometer detected; shake trigger is active only while the app is foregrounded" else "No accelerometer detected; shake SOS is unavailable"),
             ReadinessItem("Audio evidence", if (microphone) "Granted" else "Not granted", if (microphone) "Microphone permission is available for user-started audio evidence capture" else "Grant only if you plan to record audio evidence"),
             ReadinessItem("Camera", if (camera) "Granted" else "Not granted", if (camera) "Camera permission granted for optional safety tools" else "Grant only if you plan to use camera features"),
-            ReadinessItem("Notifications", if (notifications) "Granted" else "Action needed", if (notifications) "Journey reminders can post notifications" else "Allow notifications for journey check-in reminders"),
+            ReadinessItem("Notifications", if (notifications) "Available" else "Action needed", notificationDetail),
             ReadinessItem("Battery saver", powerStatus.label, powerStatus.detail),
             ReadinessItem("Battery", batteryStatus.label, batteryStatus.detail)
         )
