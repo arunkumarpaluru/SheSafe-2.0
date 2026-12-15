@@ -145,7 +145,37 @@ class SmartSosEscalationWorker(context: Context, params: WorkerParameters) : Wor
         // Escalate to the second saved recipient. A human reviews and sends the SMS.
         val phone = contacts.optString(1).takeIf { it.isNotBlank() } ?: return Result.success()
         val message = "SheSafe SOS follow-up: I have not recorded a user-reviewed guardian response to emergency event $eventId. Please contact me and check whether help is needed."
-        SmartSosEscalation.showEscalationNotification(applicationContext, eventId, phone, message)
+
+        // Re-read the opt-in and event immediately before posting. The user may
+        // have disabled escalation, acknowledged the event, or deleted its
+        // history while this worker was preparing the notification.
+        if (!prefs.getBoolean(SmartSosEscalation.KEY_ENABLED, false)) return Result.success()
+        val latestHistory = try {
+            JSONArray(prefs.getString("event_history", "[]") ?: "[]")
+        } catch (_: Exception) {
+            return Result.success()
+        }
+        var latestEvent: org.json.JSONObject? = null
+        for (i in 0 until latestHistory.length()) {
+            val candidate = latestHistory.optJSONObject(i) ?: continue
+            if (candidate.optString("eventId") == eventId) {
+                latestEvent = candidate
+                break
+            }
+        }
+        val latest = latestEvent ?: return Result.success()
+        val latestContacts = latest.optJSONArray("contacts") ?: JSONArray()
+        val latestAcknowledgement = latest.optJSONObject("guardianAcknowledgement")?.optString("source")
+        if (!SmartSosEscalation.shouldOfferEscalation(
+                eventExists = true,
+                hasAcknowledgement = GuardianSmsAcknowledgementPolicy.isUserReviewedAcknowledgement(latestAcknowledgement),
+                contactCount = latestContacts.length(),
+                enabled = prefs.getBoolean(SmartSosEscalation.KEY_ENABLED, false)
+            )
+        ) return Result.success()
+        val latestPhone = latestContacts.optString(1).takeIf { it.isNotBlank() } ?: return Result.success()
+
+        SmartSosEscalation.showEscalationNotification(applicationContext, eventId, latestPhone, message)
         return Result.success()
     }
 }
