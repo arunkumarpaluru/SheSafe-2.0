@@ -43,4 +43,9 @@ class LocationProviderPolicyTest {
         assertEquals(LocationProviderPolicy.Provider.GPS, LocationProviderPolicy.select(true, true, true, true))
     }
 
+    @Test fun coarsePermissionNeedsEnabledNetworkProvider() {
+        assertEquals(LocationProviderPolicy.Provider.NETWORK, LocationProviderPolicy.select(false, true, true, true))
+        assertNull(LocationProviderPolicy.select(false, true, true, false))
+    }
+
 }
