@@ -13,9 +13,7 @@ import java.util.concurrent.TimeUnit
 internal object GuardianShareRevocationScheduler {
     private const val PENDING_KEY = "guardian_revocation_pending_sessions"
 
-    fun isValidSessionId(value: String): Boolean =
-        Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$")
-            .matches(value)
+    fun isValidSessionId(value: String): Boolean = GuardianRevocationQueuePolicy.isValidSessionId(value)
 
     @Synchronized
     fun enqueue(context: Context, sessionId: String): Boolean {
