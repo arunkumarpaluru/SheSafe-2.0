@@ -203,19 +203,33 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                                 FirebaseLocationSharing.createSession(context, "MANUAL") { result ->
                                     creatingShare = false
                                     result.onSuccess { session ->
-                                        prefs.edit().putString("remote_location_session_id", session.sessionId)
+                                        val stored = prefs.edit().putString("remote_location_session_id", session.sessionId)
                                             .putString("remote_location_share_url", session.shareUrl)
                                             .putString("remote_location_purpose", "MANUAL")
+                                            .putLong("remote_location_share_expires_at", session.expiresAtMillis)
                                             .putBoolean("remote_location_sharing_active", true).commit()
+                                        if (!stored) {
+                                            val queued = GuardianShareRevocationScheduler.enqueue(context, session.sessionId)
+                                            if (!queued) FirebaseLocationSharing.stopSession(session.sessionId)
+                                            status = "Could not save the session securely; remote revocation was requested."
+                                            return@onSuccess
+                                        }
                                         shareUrl = session.shareUrl
+                                        remoteExpiresAt = session.expiresAtMillis
                                         remoteActive = true
                                         runCatching { LocationSharingService.start(context, session.sessionId, "MANUAL"); active = true }
                                             .onSuccess { status = "Live sharing started. Review and send the guardian link below." }
                                             .onFailure {
-                                                FirebaseLocationSharing.stopSession(session.sessionId)
-                                                prefs.edit().remove("remote_location_session_id").putBoolean("remote_location_sharing_active", false).commit()
+                                                val queued = GuardianShareRevocationScheduler.enqueue(context, session.sessionId)
+                                                if (!queued) FirebaseLocationSharing.stopSession(session.sessionId)
+                                                prefs.edit().remove("remote_location_session_id")
+                                                    .remove("remote_location_share_url").remove("remote_location_purpose")
+                                                    .remove("remote_location_share_expires_at")
+                                                    .putBoolean("remote_location_sharing_active", false).commit()
                                                 remoteActive = false
-                                                status = "Could not start location service; remote link revoked."
+                                                shareUrl = null
+                                                remoteExpiresAt = 0L
+                                                status = "Could not start location service; remote revocation was requested."
                                             }
                                     }.onFailure { status = "Could not create remote share: " + (it.message ?: "Firebase unavailable") }
                                 }
@@ -242,6 +256,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
             }
             if (remoteActive && !shareUrl.isNullOrBlank()) {
                 Text("Remote guardian sharing is enabled. Upload attempts occur approximately every 30 seconds while the foreground service and a location provider are running.", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                if (remoteExpiresAt > 0L) Text("Guardian link expires: " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(remoteExpiresAt)), style = MaterialTheme.typography.bodySmall)
                 if (!providerAvailable) Text("No permitted location provider is currently enabled. Turn on Location and check GPS/network permissions.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 if (uploadFailed) Text("Last guardian upload failed" + (uploadError?.let { " ($it)" } ?: "") + ". Check internet access and Firebase sign-in, then refresh.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 else if (uploadSuccess > 0L) Text("Last guardian upload succeeded: " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(uploadSuccess)), style = MaterialTheme.typography.bodySmall)
