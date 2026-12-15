@@ -693,7 +693,10 @@ class SmsStatusReceiver : BroadcastReceiver() {
             event.put("recipients", recipients)
             break
         }
-        prefs.edit().putString("event_history", history.toString()).commit()
+        // A retry must never be scheduled from callback state that failed to
+        // persist; otherwise the worker can observe stale Pending parts and
+        // make a duplicate-send decision from incomplete information.
+        if (!prefs.edit().putString("event_history", history.toString()).commit()) return
         if (shouldRetry) {
             try { SmsRetryWorker.enqueue(context, eventId, phone, retryNumber) }
             catch (_: Exception) {
