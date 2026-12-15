@@ -178,4 +178,9 @@ class SmsRetryPolicyTest {
         assertEquals(emptyList<Int>(), SmsRetryPolicy.failedSegments(listOf("OK")))
         assertEquals(emptyList<Int>(), SmsRetryPolicy.failedSegments(listOf("OK", "OK", "OK")))
     }
+    @Test fun retryPhoneAcceptsExactlyThirtyTwoCharacters() {
+        assertEquals(true, SmsRetryPolicy.isValidRetryInput("123e4567-e89b-12d3-a456-426614174000", "1".repeat(32)))
+        assertEquals(false, SmsRetryPolicy.isValidRetryInput("123e4567-e89b-12d3-a456-426614174000", "1".repeat(33)))
+    }
+
 }
