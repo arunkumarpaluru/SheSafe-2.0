@@ -1370,7 +1370,9 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     fun cancelCountdown() {
         countdownActive = false
         countdownRemaining = 0
-        result = "SOS cancelled because the app left the foreground. No alert was sent."
+        val message = "SOS cancelled because the app left the foreground. No alert was sent."
+        result = message
+        SafetyResultStore.lastResult = message
     }
     DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
@@ -1388,7 +1390,9 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
         confirmButton = { TextButton(onClick = {
             countdownActive = false
             countdownRemaining = 0
-            result = "SOS cancelled before sending. No alert was sent."
+            val message = "SOS cancelled before sending. No alert was sent."
+            result = message
+            SafetyResultStore.lastResult = message
         }) { Text("Cancel SOS") } },
         dismissButton = {}
     )
@@ -1409,7 +1413,9 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     result = SafetyResultStore.lastResult
                     SafetyHistoryStore.refresh(appContext)
                 } else {
-                    result = "SOS cancelled because the app left the foreground. No alert was sent."
+                    val message = "SOS cancelled because the app left the foreground. No alert was sent."
+                    result = message
+                    SafetyResultStore.lastResult = message
                 }
             }
         }
