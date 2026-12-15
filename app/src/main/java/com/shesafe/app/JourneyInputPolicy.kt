@@ -1,0 +1,20 @@
+package com.shesafe.app
+
+/** Bounds and sanitizes user-supplied journey labels before WorkManager persistence. */
+internal object JourneyInputPolicy {
+    const val MAX_DESTINATION_LENGTH = 80
+
+    fun sanitizeDestination(value: String): String = value
+        .filter { character ->
+            !character.isISOControl() &&
+                character.code !in 0x202A..0x202E &&
+                character.code !in 0x2066..0x2069 &&
+                character.code != 0xFEFF
+        }
+        .replace(Regex("\\s+"), " ")
+        .trim()
+        .take(MAX_DESTINATION_LENGTH)
+        .ifBlank { "your destination" }
+
+    fun isValidDurationMinutes(minutes: Int): Boolean = minutes in 1..1440
+}
