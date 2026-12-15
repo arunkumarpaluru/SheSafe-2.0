@@ -29,9 +29,6 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
-        <service android:name=".WearSosListenerService" android:enabled="true" android:exported="true" android:permission="com.google.android.gms.permission.BIND_WEARABLE_LISTENER">
-            <intent-filter><action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" /><data android:scheme="wear" android:host="*" android:pathPrefix="/shesafe/sos" /></intent-filter>
-        </service>
         <service android:name=".LocationSharingService" android:exported="false" android:foregroundServiceType="location" />
         <receiver android:name=".SmsStatusReceiver" android:enabled="true" android:exported="false" />
         <receiver android:name=".GuardianSmsAcknowledgementReceiver" android:enabled="true" android:exported="true" android:permission="android.permission.BROADCAST_SMS">
