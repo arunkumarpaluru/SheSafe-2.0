@@ -1,4 +1,5 @@
 const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const crypto = require("node:crypto");
@@ -129,3 +130,39 @@ exports.getSharedLocation = onRequest({ region: REGION, cors: false, maxInstance
     return res.status(500).json({ error: "Unable to retrieve location right now." });
   }
 });
+
+
+/**
+ * Remove expired bearer-token and location-session records from Firestore.
+ * Public access is already denied at expiry; this scheduled cleanup limits
+ * retention of historical location metadata after the link stops working.
+ */
+exports.cleanupExpiredLocationShares = onSchedule(
+  { schedule: "every 24 hours", region: REGION, timeZone: "UTC" },
+  async () => {
+    const now = Timestamp.now();
+    const tokenSnapshot = await db.collection("locationShareTokens")
+      .where("expiresAt", "<=", now)
+      .limit(400)
+      .get();
+    if (!tokenSnapshot.empty) {
+      const tokenBatch = db.batch();
+      tokenSnapshot.docs.forEach((doc) => tokenBatch.delete(doc.ref));
+      await tokenBatch.commit();
+    }
+
+    const sessionSnapshot = await db.collection("locationSessions")
+      .where("expiresAt", "<=", now)
+      .limit(400)
+      .get();
+    if (!sessionSnapshot.empty) {
+      const sessionBatch = db.batch();
+      sessionSnapshot.docs.forEach((doc) => sessionBatch.delete(doc.ref));
+      await sessionBatch.commit();
+    }
+    return {
+      deletedTokens: tokenSnapshot.size,
+      deletedSessions: sessionSnapshot.size
+    };
+  }
+);
