@@ -473,7 +473,11 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
     private fun saveEmergencyEvent(eventId: String, time: String, contacts: List<EmergencyContact>, message: String, result: String, recipients: List<JSONObject>) {
         val prefs = SecureStorage.preferences(this)
-        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) {
+            // Do not replace unreadable emergency history with an empty array.
+            // SOS dispatch continues, but local event persistence is skipped.
+            return
+        }
         val event = JSONObject().put("eventId", eventId).put("time", time).put("message", message).put("contactCount", contacts.size)
             .put("contacts", JSONArray().also { array -> contacts.forEach { array.put(it.phone) } })
             .put("recipients", JSONArray().also { array -> recipients.forEach { array.put(it) } })
@@ -486,7 +490,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
     private fun markInitialSmsFailure(eventId: String, phone: String) {
         val prefs = SecureStorage.preferences(this)
-        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { return }
         for (i in 0 until history.length()) {
             val event = history.optJSONObject(i) ?: continue
             if (event.optString("eventId") != eventId) continue
@@ -511,7 +515,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
     private fun updateRecipientStatus(eventId: String, phone: String, field: String, status: String) {
         val prefs = SecureStorage.preferences(this)
-        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { return }
         for (i in 0 until history.length()) {
             val event = history.optJSONObject(i) ?: continue
             if (event.optString("eventId") != eventId) continue
@@ -531,7 +535,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
     private fun updateEmergencyEventResult(eventId: String, result: String) {
         val prefs = SecureStorage.preferences(this)
-        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { return }
         for (i in 0 until history.length()) {
             val event = history.optJSONObject(i) ?: continue
             if (event.optString("eventId") == eventId) { event.put("result", result); break }
