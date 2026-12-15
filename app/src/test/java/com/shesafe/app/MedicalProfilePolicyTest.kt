@@ -15,6 +15,13 @@ class MedicalProfilePolicyTest {
         assertEquals("call guardian", result.emergencyNote)
     }
 
+    @Test fun removesNullControlCharactersButPreservesLineBreaks() {
+        val result = MedicalProfilePolicy.sanitize(
+            MedicalProfile(allergies = " pollen\\u0000\\nseasonal ")
+        )
+        assertEquals("pollen seasonal", result.allergies)
+    }
+
     @Test fun boundsEachMedicalProfileFieldIndependently() {
         val result = MedicalProfilePolicy.sanitize(
             MedicalProfile(
