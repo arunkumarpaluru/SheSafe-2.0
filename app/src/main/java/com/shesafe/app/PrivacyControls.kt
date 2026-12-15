@@ -19,12 +19,12 @@ object PrivacyControls {
         // keystore is unavailable, a privacy-clear request must not leave GPS running.
         val locationDeleted = try { LocationSessionStorage.clear(appContext) } catch (_: Exception) { false }
         try { appContext.stopService(Intent(appContext, LocationSharingService::class.java)) } catch (_: Exception) { }
-        val prefs = try { SecureStorage.preferences(appContext) } catch (_: Exception) { return false }
+        val prefs = runCatching { SecureStorage.preferences(appContext) }.getOrNull()
         // Cancel queued notifications while event IDs are still available to
         // enumerate their notification IDs before deleting the event history.
         runCatching { SmartSosEscalation.cancelAll(appContext) }
         runCatching { WorkManager.getInstance(appContext).cancelAllWorkByTag(SmsRetryWorker.WORK_TAG) }
-        val encryptedDeleted = try {
+        val encryptedDeleted = if (prefs == null) false else try {
             synchronized(EmergencyEventHistoryStorage.lock) {
                 prefs.edit()
                 .remove("contacts")
