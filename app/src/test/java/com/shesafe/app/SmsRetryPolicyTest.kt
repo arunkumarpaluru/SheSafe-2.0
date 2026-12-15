@@ -111,6 +111,11 @@ class SmsRetryPolicyTest {
         assertEquals(false, SmsRetryPolicy.shouldApplyCallback("OK", 1, 0))
     }
 
+    @Test fun callbackPolicyRejectsCorruptStoredAttemptState() {
+        assertEquals(false, SmsRetryPolicy.shouldApplyCallback("Pending", -2, 0))
+        assertEquals(true, SmsRetryPolicy.shouldApplyCallback("Pending", -1, 0))
+    }
+
     @Test fun callbackPolicyRejectsNegativeAttempt() {
         assertEquals(false, SmsRetryPolicy.shouldApplyCallback("Pending", -1, -1))
     }
