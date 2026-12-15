@@ -8,9 +8,9 @@ object LocationSnapshotPolicy {
     fun isShareable(capturedAtMillis: Long, nowMillis: Long): Boolean {
         if (capturedAtMillis <= 0L || nowMillis <= 0L) return false
         return if (capturedAtMillis > nowMillis) {
-            capturedAtMillis - nowMillis <= MAX_FUTURE_SKEW_MILLIS
+            capturedAtMillis - MAX_FUTURE_SKEW_MILLIS <= nowMillis
         } else {
-            nowMillis - capturedAtMillis <= MAX_AGE_MILLIS
+            capturedAtMillis >= nowMillis - MAX_AGE_MILLIS
         }
     }
 }
