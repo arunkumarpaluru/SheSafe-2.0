@@ -147,6 +147,22 @@ class LocationSharingService : Service(), LocationListener {
         // Throttle remote updates to at most one per 30 seconds. A remote
         // session exists only after the user has explicitly shared its link.
         val remoteId = prefs.getString("remote_location_session_id", null)
+        val remoteExpiry = prefs.getLong("remote_location_share_expires_at", 0L)
+        if (!remoteId.isNullOrBlank() && remoteExpiry > 0L &&
+            LocationShareSessionPolicy.isExpired(remoteExpiry, now)) {
+            if (!GuardianShareRevocationScheduler.enqueue(this, remoteId)) {
+                FirebaseLocationSharing.stopSession(remoteId)
+            }
+            prefs.edit().remove("remote_location_session_id").remove("remote_location_share_url")
+                .remove("remote_location_purpose").remove("remote_location_share_expires_at")
+                .putBoolean("remote_location_sharing_active", false).commit()
+            activeRemoteSessionId = null
+            activeRemoteSessionPurpose = null
+            activeRemoteShareUrl = null
+            remoteUploadInFlight = false
+            lastRemoteUploadElapsed = null
+            runCatching { NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, buildNotification()) }
+        }
         val elapsedNow = android.os.SystemClock.elapsedRealtime()
         if (LocationUploadThrottlePolicy.shouldUpload(
                 prefs.getBoolean("remote_location_sharing_active", false),
