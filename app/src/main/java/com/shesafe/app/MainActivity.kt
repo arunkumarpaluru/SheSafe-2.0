@@ -571,9 +571,24 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             providers.forEach { provider ->
                 try { manager.getLastKnownLocation(provider)?.let { candidates.add(it) } } catch (_: SecurityException) { }
             }
-            val best = candidates.maxByOrNull { it.time }
-                ?: return "Location unavailable: no cached device location."
             val now = System.currentTimeMillis()
+            // Validate each provider result before choosing the newest one. Selecting
+            // the newest first could discard an older valid fix when the newest result
+            // contains invalid coordinates, an implausible timestamp, or invalid accuracy.
+            val best = candidates
+                .filter { location ->
+                    val hasAccuracy = location.hasAccuracy()
+                    CachedLocationPolicy.assessment(
+                        latitude = location.latitude,
+                        longitude = location.longitude,
+                        timestampMillis = location.time,
+                        nowMillis = now,
+                        hasAccuracy = hasAccuracy,
+                        accuracyMeters = if (hasAccuracy) location.accuracy else Float.NaN
+                    ) != null
+                }
+                .maxByOrNull { it.time }
+                ?: return "Location unavailable: no valid cached device location."
             val hasAccuracy = best.hasAccuracy()
             val label = CachedLocationPolicy.assessment(
                 latitude = best.latitude,
