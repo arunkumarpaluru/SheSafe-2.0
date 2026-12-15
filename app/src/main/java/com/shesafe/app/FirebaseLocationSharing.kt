@@ -62,6 +62,12 @@ object FirebaseLocationSharing {
         capturedAtMillis: Long,
         onResult: (Result<Unit>) -> Unit = {}
     ) {
+        if (!LocationShareUpdatePolicy.isValid(
+                sessionId, latitude, longitude, accuracyMeters, capturedAtMillis
+            )) {
+            onResult(Result.failure(IllegalArgumentException("Invalid location share update.")))
+            return
+        }
         val payload = mutableMapOf<String, Any>(
             "sessionId" to sessionId,
             "latitude" to latitude,
