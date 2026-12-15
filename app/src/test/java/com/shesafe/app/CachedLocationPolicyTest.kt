@@ -107,4 +107,8 @@ class CachedLocationPolicyTest {
         assertNull(assess(lon = 180.0001))
     }
 
+    @Test fun rejectsLatitudeBelowSouthernBoundary() {
+        assertNull(assess(lat = -90.0001))
+    }
+
 }
