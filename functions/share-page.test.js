@@ -8,7 +8,7 @@ const vm = require("node:vm");
 
 const source = fs.readFileSync(path.join(__dirname, "../hosting/share.js"), "utf8");
 
-function runSharePage({ hash = "#A".repeat(43), response } = {}) {
+function runSharePage({ hash = "#" + "A".repeat(43), response } = {}) {
   const elements = {
     status: { textContent: "" },
     detail: { textContent: "" },
