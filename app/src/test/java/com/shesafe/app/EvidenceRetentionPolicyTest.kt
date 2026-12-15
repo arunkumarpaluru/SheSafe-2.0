@@ -64,4 +64,9 @@ class EvidenceRetentionPolicyTest {
         assertEquals(listOf("b.enc"), EvidenceRetentionPolicy.filesToDelete(items, 1).map { it.file.name })
     }
 
+    @Test fun newestCaptureIsNeverSelectedWhenOneItemIsRetained() {
+        val items = (1L..4L).map { EvidenceVault.EvidenceItem(File("item_$it.enc"), it) }
+        assertEquals(listOf(3L, 2L, 1L), EvidenceRetentionPolicy.filesToDelete(items, 1).map { it.capturedAt })
+    }
+
 }
