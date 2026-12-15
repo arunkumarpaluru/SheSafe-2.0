@@ -146,12 +146,13 @@ class LocationSharingService : Service(), LocationListener {
                 elapsedNow,
                 lastRemoteUploadElapsed
             )) {
+            val sessionId = remoteId ?: return
             lastRemoteUploadElapsed = elapsedNow
             prefs.edit().putLong("remote_location_last_upload_attempt", now)
                 .remove("remote_location_last_upload_error").commit()
             remoteUploadInFlight = true
             FirebaseLocationSharing.updateLocation(
-                remoteId, location.latitude, location.longitude,
+                sessionId, location.latitude, location.longitude,
                 if (location.hasAccuracy()) location.accuracy else null,
                 location.time
             ) { result ->
@@ -159,7 +160,7 @@ class LocationSharingService : Service(), LocationListener {
                 val currentPrefs = runCatching { SecureStorage.preferences(this) }.getOrNull()
                 // Ignore late callbacks from a revoked/replaced session.
                 if (!active || currentPrefs == null ||
-                    currentPrefs.getString("remote_location_session_id", null) != remoteId ||
+                    currentPrefs.getString("remote_location_session_id", null) != sessionId ||
                     !currentPrefs.getBoolean("remote_location_sharing_active", false)) return@updateLocation
                 if (result.isFailure) {
                     runCatching {
