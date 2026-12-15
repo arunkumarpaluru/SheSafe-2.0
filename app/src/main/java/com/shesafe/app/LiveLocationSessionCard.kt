@@ -36,7 +36,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
     var lastFix by remember { mutableLongStateOf(prefs.getLong("location_session_last_fix", 0L)) }
     var pointCount by remember { mutableIntStateOf(runCatching { org.json.JSONArray(prefs.getString("location_session_points", "[]")).length() }.getOrDefault(0)) }
     var status by remember { mutableStateOf<String?>(null) }
-    var selectedPhone by remember { mutableStateOf(contacts.firstOrNull { it.primary }?.phone ?: contacts.firstOrNull()?.phone.orEmpty()) }
+    var selectedPhone by remember(contacts) { mutableStateOf(contacts.firstOrNull { it.primary }?.phone ?: contacts.firstOrNull()?.phone.orEmpty()) }
     var retention by remember { mutableIntStateOf(prefs.getInt("location_session_retention", 500).coerceIn(10, 500)) }
     var remoteConsent by remember { mutableStateOf(false) }
     var remoteActive by remember { mutableStateOf(prefs.getBoolean("remote_location_sharing_active", false)) }
@@ -215,19 +215,30 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                         runCatching { context.startActivity(intent); status = "SMS composer opened. Verify the recipient and send the link yourself." }
                             .onFailure { status = "Could not open SMS composer: " + (it.message ?: "unknown error") }
                     }
-                }, enabled = contacts.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Review guardian link SMS") }
+                }, enabled = contacts.any { it.phone == selectedPhone } && !shareUrl.isNullOrBlank(), modifier = Modifier.fillMaxWidth()) { Text("Review guardian link SMS") }
                 OutlinedButton(onClick = {
                     val id = prefs.getString("remote_location_session_id", null)
-                    if (id.isNullOrBlank()) status = "No active remote session ID is stored."
-                    else FirebaseLocationSharing.stopSession(id) { result ->
-                        if (result.isSuccess) {
-                            prefs.edit().remove("remote_location_session_id").remove("remote_location_share_url")
-                                .putBoolean("remote_location_sharing_active", false).commit()
-                            remoteActive = false; shareUrl = null
-                            LocationSharingService.stop(context)
-                            active = false
-                            status = "Remote sharing stopped and guardian link revoked."
-                        } else status = "Could not confirm remote revocation. Keep the app open and retry; the link will still expire automatically."
+                    if (id.isNullOrBlank()) {
+                        status = "No active remote session ID is stored."
+                    } else {
+                        val queued = GuardianShareRevocationScheduler.enqueue(context, id)
+                        // Stop local collection immediately; the durable queue retries
+                        // remote revocation until Firebase confirms the link is inactive.
+                        LocationSharingService.stop(context)
+                        val localCleared = prefs.edit()
+                            .remove("remote_location_session_id")
+                            .remove("remote_location_share_url")
+                            .remove("remote_location_purpose")
+                            .putBoolean("remote_location_sharing_active", false)
+                            .commit()
+                        remoteActive = false
+                        shareUrl = null
+                        active = false
+                        status = if (queued && localCleared) {
+                            "Remote revocation queued. The guardian link will become inactive when the server confirms the stop, and it expires automatically."
+                        } else {
+                            "Stop requested. SheSafe will retry revocation where possible; the link still expires automatically."
+                        }
                     }
                 }, modifier = Modifier.fillMaxWidth()) { Text("Stop remote sharing and revoke link") }
             }
@@ -275,7 +286,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                             }
                         }
                     },
-                    enabled = selectedPhone.isNotBlank() && pointCount > 0,
+                    enabled = contacts.any { it.phone == selectedPhone } && pointCount > 0,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Review location SMS") }
             } else Text("Add an emergency contact to enable reviewed location sharing.", style = MaterialTheme.typography.bodySmall)
