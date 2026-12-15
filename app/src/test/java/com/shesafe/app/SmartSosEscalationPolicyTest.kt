@@ -76,4 +76,9 @@ class SmartSosEscalationPolicyTest {
         assertFalse(SmartSosEscalation.shouldOfferForContacts(true, false, listOf("primary"), true))
     }
 
+    @Test fun workerPolicyOnlyUsesExplicitReviewedAcknowledgementInput() {
+        assertTrue(SmartSosEscalation.shouldContinueWorker(true, true, false, listOf("primary", "backup"), "backup"))
+        assertFalse(SmartSosEscalation.shouldContinueWorker(true, true, true, listOf("primary", "backup"), "backup"))
+    }
+
 }
