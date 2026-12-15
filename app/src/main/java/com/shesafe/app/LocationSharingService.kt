@@ -58,7 +58,7 @@ class LocationSharingService : Service(), LocationListener {
             return START_NOT_STICKY
         }
         if (!hasLocationPermission()) {
-            stopSelf()
+            stopSession()
             return START_NOT_STICKY
         }
         startForeground(NOTIFICATION_ID, buildNotification())
@@ -114,10 +114,17 @@ class LocationSharingService : Service(), LocationListener {
             .onFailure { stopSession() }
     }
 
-    override fun onProviderEnabled(provider: String) = Unit
+    override fun onProviderEnabled(provider: String) {
+        // Provider broadcasts can arrive after the user revoked location access.
+        if (active && !hasLocationPermission()) stopSession()
+    }
 
     override fun onProviderDisabled(provider: String) {
         if (!active) return
+        if (!hasLocationPermission()) {
+            stopSession()
+            return
+        }
         runCatching {
             val manager = locationManager ?: error("Location service is unavailable")
             val hasFine = ContextCompat.checkSelfPermission(
