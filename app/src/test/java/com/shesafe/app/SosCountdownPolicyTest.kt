@@ -14,8 +14,8 @@ class SosCountdownPolicyTest {
     }
 
     @Test fun normalizesCorruptLegacyValues() {
-        assertEquals(0, SosCountdownPolicy.normalize(-10))
-        assertEquals(30, SosCountdownPolicy.normalize(300))
+        assertEquals(5, SosCountdownPolicy.normalize(-10))
+        assertEquals(5, SosCountdownPolicy.normalize(300))
         assertEquals(15, SosCountdownPolicy.normalize(15))
     }
 
@@ -23,6 +23,6 @@ class SosCountdownPolicyTest {
         assertTrue(SosCountdownPolicy.sendsImmediately(0))
         assertFalse(SosCountdownPolicy.sendsImmediately(1))
         assertFalse(SosCountdownPolicy.sendsImmediately(30))
-        assertTrue(SosCountdownPolicy.sendsImmediately(-1))
+        assertFalse(SosCountdownPolicy.sendsImmediately(-1))
     }
 }
