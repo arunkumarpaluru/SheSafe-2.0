@@ -183,4 +183,8 @@ class SmsRetryPolicyTest {
         assertEquals(false, SmsRetryPolicy.isValidRetryInput("123e4567-e89b-12d3-a456-426614174000", "1".repeat(33)))
     }
 
+    @Test fun retryInputAcceptsCommonInternationalFormatting() {
+        assertEquals(true, SmsRetryPolicy.isValidRetryInput("123e4567-e89b-12d3-a456-426614174000", "+91 (98765) 43210"))
+    }
+
 }
