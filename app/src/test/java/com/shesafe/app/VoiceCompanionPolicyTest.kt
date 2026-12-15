@@ -29,6 +29,20 @@ class VoiceCompanionPolicyTest {
         assertTrue(VoiceCompanionPolicy.responseFor("I do not feel safe").contains("SOS button"))
     }
 
+
+    @Test fun broaderNegativeSafetyPhrasesReceiveUrgentGuidance() {
+        listOf(
+            "I am not feeling safe",
+            "I do not feel safe",
+            "I don't feel okay",
+            "I do not feel okay",
+            "I am not comfortable here",
+            "I feel threatened"
+        ).forEach { phrase ->
+            assertTrue("Expected urgent guidance for: $phrase", VoiceCompanionPolicy.responseFor(phrase).contains("SOS button"))
+        }
+    }
+
     @Test fun unknownTopicPromptsUserToChooseGuidance() {
         assertTrue(VoiceCompanionPolicy.responseFor("Something else").contains("Choose a check-in topic"))
     }
