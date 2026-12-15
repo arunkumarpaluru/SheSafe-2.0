@@ -1,6 +1,6 @@
 "use strict";
 (() => {
-  const token = location.hash.slice(1);
+  let token = location.hash.slice(1);
   history.replaceState(null, "", location.pathname);
   const statusEl = document.getElementById("status");
   const detail = document.getElementById("detail");
@@ -30,6 +30,7 @@
       if (!response.ok) {
         if (response.status === 404 || response.status === 410) {
           terminal = true;
+          token = "";
           detail.textContent = "This share link is no longer active.";
         }
         throw new Error(data.error || "Link unavailable.");
