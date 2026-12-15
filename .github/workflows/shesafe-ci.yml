@@ -10,10 +10,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: shesafe-ci-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   android-build:
     name: Android and Wear OS build, tests and APKs
@@ -75,10 +71,7 @@ jobs:
     runs-on: ubuntu-22.04
     env:
       ORG_GRADLE_PROJECT_MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
-    concurrency:
-      group: shesafe-api35-emulator
-      # Cancel an obsolete emulator run so a newer PR head is not blocked behind it.
-      cancel-in-progress: true
+    # Each commit gets an independent hosted runner; do not cancel or queue behind older runs.
     steps:
       - name: Check out source
         uses: actions/checkout@v4

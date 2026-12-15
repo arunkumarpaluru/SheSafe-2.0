@@ -92,6 +92,17 @@ class EvidenceVaultInstrumentedTest {
     }
 
     @Test
+    fun audioLoaderRejectsTruncatedEncryptedFile() {
+        EvidenceVault.clearAll(context)
+        assertTrue(EvidenceVault.saveAudio(context, byteArrayOf(1, 2, 3, 4)))
+        val saved = EvidenceVault.list(context).first { it.file.name.startsWith("evidence_audio_") }
+        saved.file.writeBytes(byteArrayOf(12))
+
+        assertTrue(EvidenceVault.loadAudio(context, saved.file) == null)
+        assertTrue(EvidenceVault.clearAll(context))
+    }
+
+    @Test
     fun audioLoaderRejectsTamperedCiphertext() {
         EvidenceVault.clearAll(context)
         assertTrue(EvidenceVault.saveAudio(context, byteArrayOf(9, 8, 7, 6, 5)))

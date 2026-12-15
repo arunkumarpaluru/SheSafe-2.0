@@ -22,7 +22,11 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
             updateStatus(eventId, phone, "Failed: SMS permission unavailable; open SheSafe to retry")
             return Result.failure()
         }
-        val prefs = SecureStorage.preferences(applicationContext)
+        val prefs = try {
+            SecureStorage.preferences(applicationContext)
+        } catch (_: Exception) {
+            return storageUnavailableResult()
+        }
         val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
         var message = ""
         var retryAttempt = 0
@@ -79,7 +83,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
             return Result.failure()
         }
         val nextAttempt = retryAttempt + 1
-        markRetrying(eventId, phone, nextAttempt)
+        if (!markRetrying(eventId, phone, nextAttempt)) return storageUnavailableResult()
         var submitted = 0
         var rejected = 0
         for (partIndex in failedParts) {
@@ -141,8 +145,13 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
         return Result.success()
     }
 
-    private fun updateStatus(eventId: String, phone: String, status: String) = mutateRecipient(eventId, phone) { it.put("sentStatus", status) }
-    private fun markRetrying(eventId: String, phone: String, attempt: Int) = mutateRecipient(eventId, phone) {
+    private fun storageUnavailableResult(): Result =
+        if (runAttemptCount < MAX_STORAGE_ATTEMPTS) Result.retry() else Result.failure()
+
+    private fun updateStatus(eventId: String, phone: String, status: String): Boolean =
+        mutateRecipient(eventId, phone) { it.put("sentStatus", status) }
+
+    private fun markRetrying(eventId: String, phone: String, attempt: Int): Boolean = mutateRecipient(eventId, phone) {
         it.put("retryCount", attempt)
         it.put("sentStatus", "Retrying (attempt " + attempt + " of " + MAX_RETRIES + ")")
     }
@@ -152,22 +161,28 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
         statuses.put(part, "FAILED")
         it.put("sentParts", statuses)
     }
-    private fun mutateRecipient(eventId: String, phone: String, change: (org.json.JSONObject) -> Unit) {
-        val prefs = SecureStorage.preferences(applicationContext)
-        val history = try { JSONArray(prefs.getString("event_history", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-        for (i in 0 until history.length()) {
-            val event = history.optJSONObject(i) ?: continue
-            if (event.optString("eventId") != eventId) continue
-            val recipients = event.optJSONArray("recipients") ?: JSONArray()
-            for (j in 0 until recipients.length()) {
-                val recipient = recipients.optJSONObject(j) ?: continue
-                if (recipient.optString("phone") == phone) { change(recipient); break }
+    private fun mutateRecipient(eventId: String, phone: String, change: (org.json.JSONObject) -> Unit): Boolean =
+        runCatching {
+            val prefs = SecureStorage.preferences(applicationContext)
+            val history = JSONArray(prefs.getString("event_history", "[]") ?: "[]")
+            var updated = false
+            for (i in 0 until history.length()) {
+                val event = history.optJSONObject(i) ?: continue
+                if (event.optString("eventId") != eventId) continue
+                val recipients = event.optJSONArray("recipients") ?: JSONArray()
+                for (j in 0 until recipients.length()) {
+                    val recipient = recipients.optJSONObject(j) ?: continue
+                    if (recipient.optString("phone") == phone) {
+                        change(recipient)
+                        updated = true
+                        break
+                    }
+                }
+                event.put("recipients", recipients)
+                break
             }
-            event.put("recipients", recipients)
-            break
-        }
-        prefs.edit().putString("event_history", history.toString()).commit()
-    }
+            updated && prefs.edit().putString("event_history", history.toString()).commit()
+        }.getOrDefault(false)
 
     companion object {
         const val KEY_EVENT_ID = "event_id"

@@ -126,19 +126,31 @@ object EvidenceVault {
     }
 
     private fun decryptFile(context: Context, file: File): ByteArray? {
+        var fileBytes: ByteArray? = null
+        var iv: ByteArray? = null
+        var ciphertext: ByteArray? = null
         return try {
             val safeParent = directory(context).canonicalFile
             val candidate = file.canonicalFile
             if (candidate.parentFile != safeParent || !candidate.name.endsWith(".enc")) return null
             val bytes = candidate.readBytes()
+            fileBytes = bytes
             val ivSize = bytes.firstOrNull()?.toInt()?.and(0xff) ?: return null
             if (ivSize !in 12..16 || bytes.size <= ivSize + 1) return null
-            val iv = bytes.copyOfRange(1, 1 + ivSize)
+            val nonce = bytes.copyOfRange(1, 1 + ivSize)
+            iv = nonce
             val encrypted = bytes.copyOfRange(1 + ivSize, bytes.size)
+            ciphertext = encrypted
             val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(128, iv))
+            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(128, nonce))
             cipher.doFinal(encrypted)
-        } catch (_: Exception) { null }
+        } catch (_: Exception) {
+            null
+        } finally {
+            fileBytes?.fill(0)
+            iv?.fill(0)
+            ciphertext?.fill(0)
+        }
     }
 
     @Synchronized
