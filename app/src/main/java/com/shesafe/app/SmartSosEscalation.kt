@@ -131,8 +131,8 @@ object SmartSosEscalation {
     fun cancelForAcknowledgement(context: Context, eventId: String) {
         if (!isValidEventId(eventId)) return
         runCatching { WorkManager.getInstance(context).cancelUniqueWork(workName(eventId)) }
-        NotificationManagerCompat.from(context).cancel(eventId.hashCode())
-        removeTrackedNotification(context, eventId)
+        runCatching { NotificationManagerCompat.from(context).cancel(eventId.hashCode()) }
+        runCatching { removeTrackedNotification(context, eventId) }
     }
 
     /** Turning the opt-in off cancels every queued escalation and its visible notification. */
@@ -147,9 +147,9 @@ object SmartSosEscalation {
             history.optJSONObject(index)?.optString("eventId")?.takeIf { UUID_PATTERN.matches(it) }
         }
         eventIds.forEach { eventId ->
-            NotificationManagerCompat.from(context).cancel(eventId.hashCode())
+            runCatching { NotificationManagerCompat.from(context).cancel(eventId.hashCode()) }
         }
-        prefs.edit().remove(KEY_PENDING_NOTIFICATIONS).commit()
+        runCatching { prefs.edit().remove(KEY_PENDING_NOTIFICATIONS).commit() }
         runCatching { WorkManager.getInstance(context).cancelAllWorkByTag(WORK_TAG) }
     }
 
