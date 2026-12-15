@@ -9,11 +9,11 @@ Core SOS must remain independent of Firebase, internet, AI, maps, and optional l
 ## Eight workstreams
 
 ### 1. Smart SOS escalation
-**Present:** opt-in delayed WorkManager prompt; a prefilled SMS composer; explicit user review/send; acknowledgement cancellation; opt-out cancellation.
+**Present:** opt-in delayed WorkManager prompt; a prefilled SMS composer; explicit user review/send; acknowledgement cancellation; opt-out cancellation; a final event/opt-in re-read before notification; optional WorkManager enqueue failures are contained so they do not propagate into SOS dispatch; backup selection skips blank entries and never falls back to the primary contact.
 
-**Remaining:** reconcile prompt state with the current event/recipient submission state; verify acknowledgement-vs-worker race behavior and notification cancellation across supported Android versions.
+**Remaining:** the final read-to-notification interval is not an atomic transaction with incoming acknowledgement or settings changes. Verify acknowledgement-vs-worker races, notification cancellation, and WorkManager failure behavior across supported Android versions. The regression test covers backup selection; it does not replace device-level worker tests.
 
-**Acceptance:** no duplicate prompt; no prompt after a qualifying acknowledgement or opt-out; no automatic SMS; no second recipient alert when the original event is missing or invalid.
+**Acceptance:** no duplicate prompt; no prompt after a qualifying acknowledgement or opt-out; no automatic SMS; no second recipient alert when the original event is missing or invalid; a missing second contact does not prevent using a later saved backup; scheduling failure never blocks primary SOS SMS/call.
 
 ### 2. Firebase guardian network
 **Present:** verified-account invitation and acceptance, revocation, callable Functions, Firestore rules/indexes, App Check enforcement, generic FCM outbox, and CI emulator tests.
