@@ -35,6 +35,17 @@ class EmergencyContactPolicyTest {
         assertNull(EmergencyContactPolicy.validate("a".repeat(60), "9876543210", emptyList()).error)
     }
 
+    @Test fun rejectsBidirectionalOverrideAndIsolationControlsInContactNames() {
+        assertEquals(
+            "Contact name contains unsupported direction-control characters.",
+            EmergencyContactPolicy.validate("Alex\u202E", "9876543210", emptyList()).error
+        )
+        assertEquals(
+            "Contact name contains unsupported direction-control characters.",
+            EmergencyContactPolicy.validate("\u2066Alex\u2069", "9876543210", emptyList()).error
+        )
+    }
+
     @Test fun rejectsTooFewOrTooManyDigits() {
         assertEquals(true, EmergencyContactPolicy.validate("Alex", "123456", emptyList()).error != null)
         assertEquals(true, EmergencyContactPolicy.validate("Alex", "1".repeat(16), emptyList()).error != null)
