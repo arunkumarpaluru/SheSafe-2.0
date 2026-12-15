@@ -73,13 +73,22 @@ exports.stopLocationShare = onCall({ region: REGION, enforceAppCheck: false }, a
   const ref = db.collection("locationSessions").doc(sessionId);
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
-    if (!snap.exists) return;
-    const session = snap.data();
-    if (session.ownerUid !== request.auth.uid) throw new HttpsError("permission-denied", "Not the session owner.");
     const tokens = db.collection("locationShareTokens").where("sessionId", "==", sessionId);
     const tokenSnaps = await tx.get(tokens);
-    tx.update(ref, { active: false, revokedAt: Timestamp.now(), lastLocation: null });
-    tokenSnaps.docs.forEach((doc) => tx.update(doc.ref, { active: false, revokedAt: Timestamp.now() }));
+    if (!snap.exists) {
+      // A missing session must not leave orphaned bearer tokens active.
+      if (tokenSnaps.docs.some((doc) => doc.data().ownerUid !== request.auth.uid)) {
+        throw new HttpsError("permission-denied", "Not the session owner.");
+      }
+      const revokedAt = Timestamp.now();
+      tokenSnaps.docs.forEach((doc) => tx.update(doc.ref, { active: false, revokedAt }));
+      return;
+    }
+    const session = snap.data();
+    if (session.ownerUid !== request.auth.uid) throw new HttpsError("permission-denied", "Not the session owner.");
+    const revokedAt = Timestamp.now();
+    tx.update(ref, { active: false, revokedAt, lastLocation: null });
+    tokenSnaps.docs.forEach((doc) => tx.update(doc.ref, { active: false, revokedAt }));
   });
   return { stopped: true };
 });
