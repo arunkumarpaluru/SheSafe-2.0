@@ -69,4 +69,34 @@ class CachedLocationPolicyTest {
     @Test fun ageMinutesNeverReportsNegativeAgeForSmallFutureSkew() {
         assertEquals(0L, CachedLocationPolicy.ageMinutes(1_030_000L, 1_000_000L))
     }
+
+    @Test fun futureSkewComparisonDoesNotOverflowAtLargeCurrentTime() {
+        assertEquals(
+            "Last known device location",
+            assess(timestamp = Long.MAX_VALUE, now = Long.MAX_VALUE - 30_000L)
+        )
+        assertNull(
+            assess(timestamp = Long.MAX_VALUE, now = Long.MAX_VALUE - 30_001L)
+        )
+    }
+
+    @Test fun acceptsCachedTimestampNearLongMaximumWithoutAgeOverflow() {
+        assertEquals(
+            "Last known device location",
+            assess(timestamp = Long.MAX_VALUE - 1_000L, now = Long.MAX_VALUE)
+        )
+        assertEquals(
+            "LAST KNOWN LOCATION — MAY BE OUTDATED",
+            assess(timestamp = 1L, now = Long.MAX_VALUE)
+        )
+        assertEquals(
+            Long.MAX_VALUE / 60_000L,
+            CachedLocationPolicy.ageMinutes(1L, Long.MAX_VALUE)
+        )
+    }
+
+    @Test fun ageMinutesRejectsInvalidClockInputs() {
+        assertEquals(0L, CachedLocationPolicy.ageMinutes(0L, Long.MAX_VALUE))
+        assertEquals(0L, CachedLocationPolicy.ageMinutes(1L, -1L))
+    }
 }
