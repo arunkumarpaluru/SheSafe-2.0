@@ -125,4 +125,40 @@ class EmergencyPermissionPolicyTest {
         )
     }
 
+    @Test fun partialGrantReportsOnlyThePermissionStillDenied() {
+        assertEquals(
+            listOf("SEND_SMS"),
+            EmergencyPermissionPolicy.deniedCriticalPermissions(
+                requestedPermissions = listOf("SEND_SMS", "CALL_PHONE"),
+                smsGranted = false,
+                callGranted = true,
+                smsPermission = "SEND_SMS",
+                callPermission = "CALL_PHONE"
+            )
+        )
+        assertEquals(
+            listOf("CALL_PHONE"),
+            EmergencyPermissionPolicy.deniedCriticalPermissions(
+                requestedPermissions = listOf("SEND_SMS", "CALL_PHONE"),
+                smsGranted = true,
+                callGranted = false,
+                smsPermission = "SEND_SMS",
+                callPermission = "CALL_PHONE"
+            )
+        )
+    }
+
+    @Test fun unrequestedDeniedPermissionIsNotReportedAfterPartialGrant() {
+        assertEquals(
+            emptyList<String>(),
+            EmergencyPermissionPolicy.deniedCriticalPermissions(
+                requestedPermissions = listOf("SEND_SMS"),
+                smsGranted = true,
+                callGranted = false,
+                smsPermission = "SEND_SMS",
+                callPermission = "CALL_PHONE"
+            )
+        )
+    }
+
 }
