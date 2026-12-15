@@ -55,6 +55,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
         if (sessionId.isNullOrBlank() || expiry <= 0L ||
             !LocationShareSessionPolicy.isExpired(expiry, System.currentTimeMillis())) return false
         val queued = GuardianShareRevocationScheduler.enqueue(context, sessionId)
+        LocationSharingService.stop(context)
         val cleared = prefs.edit()
             .remove("remote_location_session_id")
             .remove("remote_location_share_url")
@@ -62,6 +63,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
             .remove("remote_location_share_expires_at")
             .putBoolean("remote_location_sharing_active", false)
             .commit()
+        active = false
         remoteActive = false
         remoteExpiresAt = 0L
         shareUrl = null
