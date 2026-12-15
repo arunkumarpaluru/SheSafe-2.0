@@ -358,12 +358,16 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                     }
                     LocationSharingService.stop(context)
                     prefs.edit().remove("remote_location_session_id").remove("remote_location_share_url")
+                        .remove("remote_location_purpose").remove("remote_location_share_expires_at")
                         .putBoolean("remote_location_sharing_active", false)
                         .remove("location_session_points").remove("location_session_last_fix").putBoolean("location_session_active", false).commit()
                     active = false
                     lastFix = 0L
                     pointCount = 0
-                    status = "Stored location history deleted from SheSafe."
+                    remoteActive = false
+                    shareUrl = null
+                    remoteExpiresAt = 0L
+                    status = "Stored location history deleted from SheSafe. Remote link revocation was queued or attempted; links expire automatically."
                 },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Stop and delete location history") }
