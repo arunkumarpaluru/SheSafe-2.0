@@ -84,7 +84,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) volumeUpHeld = true
             if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
                 volumeDownHeld = true
-                val now = System.currentTimeMillis()
+                val now = android.os.SystemClock.elapsedRealtime()
                 val sequence = VolumeDownGesturePolicy.recordPress(
                     now, firstVolumeDownPressAt, volumeDownPressCount, volumeUpHeld
                 )
@@ -100,7 +100,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                 val task = Runnable {
                     if (volumeUpHeld && volumeDownHeld && !volumeChordTriggered && !isFinishing) {
                         volumeChordTriggered = true
-                        triggerHardwareSos(System.currentTimeMillis(), "Volume Up + Down SOS trigger activated.")
+                        triggerHardwareSos(android.os.SystemClock.elapsedRealtime(), "Volume Up + Down SOS trigger activated.")
                     }
                     volumeChordRunnable = null
                 }
@@ -167,7 +167,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             event.values[1] * event.values[1] +
             event.values[2] * event.values[2]
         )
-        val now = System.currentTimeMillis()
+        val now = android.os.SystemClock.elapsedRealtime()
         if (magnitude < 16.5f || now - lastShakePeak < 350L) return
         lastShakePeak = now
         while (shakeTimes.isNotEmpty() && now - shakeTimes.first() > 2500L) shakeTimes.removeFirst()
