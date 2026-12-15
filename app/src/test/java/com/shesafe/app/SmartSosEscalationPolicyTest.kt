@@ -72,4 +72,8 @@ class SmartSosEscalationPolicyTest {
         assertEquals("backup", SmartSosEscalation.nextRecipient(listOf("primary", "  backup  ")))
     }
 
+    @Test fun oneSavedContactNeverQualifiesForBackupEscalation() {
+        assertFalse(SmartSosEscalation.shouldOfferForContacts(true, false, listOf("primary"), true))
+    }
+
 }
