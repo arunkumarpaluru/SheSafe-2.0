@@ -13,6 +13,15 @@ class VoiceCompanionPolicyTest {
         assertTrue(VoiceCompanionPolicy.responseFor("I am safe").contains("Thank you"))
     }
 
+    @Test fun negativeSafetyStatementsNeverReceiveReassuringSafeReply() {
+        listOf("I am not safe", "I don't feel safe", "I am in danger", "Someone is following me", "Help me")
+            .forEach { phrase ->
+                val response = VoiceCompanionPolicy.responseFor(phrase)
+                assertTrue("Expected urgent guidance for: $phrase", response.contains("SOS button"))
+                assertTrue("Expected safe-place guidance for: $phrase", response.contains("well-lit place"))
+            }
+    }
+
     @Test fun unknownTopicPromptsUserToChooseGuidance() {
         assertTrue(VoiceCompanionPolicy.responseFor("Something else").contains("Choose a check-in topic"))
     }
