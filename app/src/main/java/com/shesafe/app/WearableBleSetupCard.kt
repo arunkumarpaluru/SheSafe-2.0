@@ -180,15 +180,43 @@ fun WearableBleSetupCard() {
 
                 @Deprecated("Deprecated by Android; retained for API 30 compatibility")
                 override fun onCharacteristicRead(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic, statusCode: Int) {
-                    if (characteristic.uuid == BluetoothSosProtocol.SOS_CHARACTERISTIC_UUID) {
-                        status = if (statusCode == BluetoothGatt.GATT_SUCCESS) "Accessory acknowledged the SOS relay write." else "Accessory SOS relay write failed (code $statusCode)."
-                    }
                     if (characteristic.uuid == UUID.fromString("00002a19-0000-1000-8000-00805f9b34fb")) {
                         batteryPercent = if (statusCode == BluetoothGatt.GATT_SUCCESS) {
                             characteristic.value?.firstOrNull()?.toInt()?.and(0xff)?.takeIf { it in 0..100 }
                         } else null
                         status = if (batteryPercent != null) "Connected. Standard battery level read successfully."
                             else "Connected, but the wearable battery level could not be read."
+                    }
+                }
+
+                override fun onCharacteristicRead(
+                    g: BluetoothGatt,
+                    characteristic: BluetoothGattCharacteristic,
+                    value: ByteArray,
+                    statusCode: Int
+                ) {
+                    if (Build.VERSION.SDK_INT >= 33 &&
+                        characteristic.uuid == UUID.fromString("00002a19-0000-1000-8000-00805f9b34fb")
+                    ) {
+                        batteryPercent = if (statusCode == BluetoothGatt.GATT_SUCCESS) {
+                            value.firstOrNull()?.toInt()?.and(0xff)?.takeIf { it in 0..100 }
+                        } else null
+                        status = if (batteryPercent != null) "Connected. Standard battery level read successfully."
+                            else "Connected, but the wearable battery level could not be read."
+                    }
+                }
+
+                override fun onCharacteristicWrite(
+                    g: BluetoothGatt,
+                    characteristic: BluetoothGattCharacteristic,
+                    statusCode: Int
+                ) {
+                    if (characteristic.uuid == BluetoothSosProtocol.SOS_CHARACTERISTIC_UUID) {
+                        status = if (statusCode == BluetoothGatt.GATT_SUCCESS) {
+                            "BLE GATT write completed. The accessory's emergency relay has not been independently confirmed."
+                        } else {
+                            "Accessory SOS GATT write failed (code $statusCode)."
+                        }
                     }
                 }
             }, BluetoothDevice.TRANSPORT_LE)
