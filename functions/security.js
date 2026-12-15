@@ -22,8 +22,10 @@ function isValidLocationPoint(point, now = Date.now()) {
   if (!point || typeof point !== "object" || Array.isArray(point)) return false;
   const { latitude, longitude, capturedAtMillis } = point;
   if (!Number.isSafeInteger(capturedAtMillis) || !Number.isSafeInteger(now)) return false;
-  const timestampInRange = capturedAtMillis >= now - MAX_LOCATION_TIMESTAMP_SKEW_MS &&
-    capturedAtMillis <= now + MAX_LOCATION_TIMESTAMP_SKEW_MS;
+  const timestampDelta = capturedAtMillis - now;
+  const timestampInRange = Number.isSafeInteger(timestampDelta) &&
+    timestampDelta >= -MAX_LOCATION_TIMESTAMP_SKEW_MS &&
+    timestampDelta <= MAX_LOCATION_TIMESTAMP_SKEW_MS;
   return Number.isFinite(latitude) &&
     latitude >= -90 && latitude <= 90 &&
     Number.isFinite(longitude) &&
@@ -44,6 +46,7 @@ function normalizeAccuracyMeters(value) {
 function isLocationStale(capturedAtMillis, now = Date.now()) {
   if (!Number.isSafeInteger(capturedAtMillis) || !Number.isSafeInteger(now)) return true;
   const ageMs = now - capturedAtMillis;
+  if (!Number.isSafeInteger(ageMs)) return true;
   return ageMs < -ALLOWED_FUTURE_CLOCK_SKEW_MS || ageMs > LIVE_LOCATION_MAX_AGE_MS;
 }
 
