@@ -23,6 +23,12 @@ class EmergencyContactPolicyTest {
         assertNull(result.error)
     }
 
+    @Test fun removesControlAndBidiFormattingCharactersFromNames() {
+        val result = EmergencyContactPolicy.validate("Alex\\u202EDoe\\n", "9876543210", emptyList())
+        assertEquals("Alex Doe", result.name)
+        assertNull(result.error)
+    }
+
     @Test fun rejectsBlankName() {
         assertEquals("Enter a contact name.", EmergencyContactPolicy.validate("  ", "9876543210", emptyList()).error)
     }
