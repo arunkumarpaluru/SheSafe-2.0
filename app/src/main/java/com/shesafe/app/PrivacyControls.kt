@@ -24,7 +24,8 @@ object PrivacyControls {
         // Serialize against GPS callbacks before removing the opt-in marker and points.
         val locationDeleted = try { LocationSessionStorage.clear(appContext) } catch (_: Exception) { false }
         val encryptedDeleted = try {
-            prefs.edit()
+            synchronized(EmergencyEventHistoryStorage.lock) {
+                prefs.edit()
                 .remove("contacts")
                 .remove("event_history")
                 .remove("medical_profile")
@@ -49,6 +50,7 @@ object PrivacyControls {
                 .remove("location_session_retention")
                 .remove(SmartSosEscalation.KEY_ENABLED)
                 .commit()
+            }
         } catch (_: Exception) { false }
         if (!encryptedDeleted) return false
 

@@ -746,23 +746,27 @@ private fun updateSmsRecipient(context: Context, eventId: String, phone: String,
 private object SafetyHistoryStore {
     var events by mutableStateOf<List<EmergencyEvent>>(emptyList())
     fun refresh(context: Context) {
-        val prefs = SecureStorage.preferences(context)
-        val raw = prefs.getString("event_history", "[]") ?: "[]"
-        events = try {
-            val array = JSONArray(raw)
-            val retentionLimit = HistoryRetentionPolicy.normalize(prefs.getInt("history_retention_limit", 100))
-            var trimmed = false
-            while (array.length() > retentionLimit) { array.remove(0); trimmed = true }
-            if (trimmed) prefs.edit().putString("event_history", array.toString()).commit()
-            (0 until array.length()).map { i ->
-                val item = array.getJSONObject(i)
-                val recipients = item.optJSONArray("recipients")
-                EmergencyEvent(item.optString("eventId", "Unknown event"), item.optString("time", "Unknown time"), item.optString("result", "No result recorded"), item.optInt("contactCount", 0),
-                    (0 until (recipients?.length() ?: 0)).map { j -> recipients?.optJSONObject(j)?.let { it.optString("name") + ": SMS " + it.optString("sentStatus", "Pending") + "; delivery " + it.optString("deliveryStatus", "Awaiting report") } ?: "Recipient status unavailable" })
-            }.reversed()
-        } catch (_: Exception) { emptyList() }
+        synchronized(EmergencyEventHistoryStorage.lock) {
+    
+            val prefs = SecureStorage.preferences(context)
+            val raw = prefs.getString("event_history", "[]") ?: "[]"
+            events = try {
+                val array = JSONArray(raw)
+                val retentionLimit = HistoryRetentionPolicy.normalize(prefs.getInt("history_retention_limit", 100))
+                var trimmed = false
+                while (array.length() > retentionLimit) { array.remove(0); trimmed = true }
+                if (trimmed) prefs.edit().putString("event_history", array.toString()).commit()
+                (0 until array.length()).map { i ->
+                    val item = array.getJSONObject(i)
+                    val recipients = item.optJSONArray("recipients")
+                    EmergencyEvent(item.optString("eventId", "Unknown event"), item.optString("time", "Unknown time"), item.optString("result", "No result recorded"), item.optInt("contactCount", 0),
+                        (0 until (recipients?.length() ?: 0)).map { j -> recipients?.optJSONObject(j)?.let { it.optString("name") + ": SMS " + it.optString("sentStatus", "Pending") + "; delivery " + it.optString("deliveryStatus", "Awaiting report") } ?: "Recipient status unavailable" })
+                }.reversed()
+            } catch (_: Exception) { emptyList() }
+        }
+    
+        }
     }
-}
 
 private object SafetyResultStore { var lastResult by mutableStateOf("No emergency action has been run in this session.") }
 
