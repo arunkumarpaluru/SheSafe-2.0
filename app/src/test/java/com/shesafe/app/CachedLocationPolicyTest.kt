@@ -36,6 +36,16 @@ class CachedLocationPolicyTest {
         assertEquals(0L, CachedLocationPolicy.ageMinutes(1_010_000L, 1_000_000L))
     }
 
+    @Test fun rejectsExtremeFutureTimestampWithoutOverflow() {
+        assertNull(assess(timestamp = Long.MAX_VALUE, now = 1_000_000L))
+    }
+
+    @Test fun ageMinutesHandlesInvalidAndExtremeTimestampsSafely() {
+        assertEquals(0L, CachedLocationPolicy.ageMinutes(Long.MIN_VALUE, Long.MAX_VALUE))
+        assertEquals(0L, CachedLocationPolicy.ageMinutes(Long.MAX_VALUE, Long.MIN_VALUE))
+        assertEquals(0L, CachedLocationPolicy.ageMinutes(1L, Long.MAX_VALUE))
+    }
+
     @Test fun invalidAccuracyIsRejectedWhenProvided() {
         assertNull(assess(accuracy = Float.NaN))
         assertNull(assess(accuracy = -1f))
