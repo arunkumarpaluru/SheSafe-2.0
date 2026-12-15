@@ -137,7 +137,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
                 submitted++
             } catch (_: Exception) {
                 rejected++
-                markPartFailed(eventId, phone, partIndex, parts.size)
+                markPartFailed(eventId, phone, partIndex, parts.size, nextAttempt)
             }
         }
         if (SmsRetryPolicy.shouldScheduleAfterSubmissionFailure(rejected, nextAttempt, MAX_RETRIES)) {
@@ -215,11 +215,15 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
             RetryClaimResult.STORAGE_UNAVAILABLE
         }
     }
-    private fun markPartFailed(eventId: String, phone: String, part: Int, count: Int) = mutateRecipient(eventId, phone) {
+    private fun markPartFailed(eventId: String, phone: String, part: Int, count: Int, attempt: Int) = mutateRecipient(eventId, phone) {
         val statuses = it.optJSONArray("sentParts") ?: JSONArray()
+        val attempts = it.optJSONArray("sentPartAttempts") ?: JSONArray()
         while (statuses.length() < count) statuses.put("Pending")
+        while (attempts.length() < count) attempts.put(-1)
         statuses.put(part, "FAILED")
+        attempts.put(part, attempt)
         it.put("sentParts", statuses)
+        it.put("sentPartAttempts", attempts)
     }
     private fun mutateRecipient(eventId: String, phone: String, change: (org.json.JSONObject) -> Unit): Boolean =
         synchronized(EmergencyEventHistoryStorage.lock) { runCatching {
