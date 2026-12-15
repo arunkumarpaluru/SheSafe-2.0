@@ -26,6 +26,16 @@ class SmartSosEscalationPolicyTest {
         assertFalse(SmartSosEscalation.shouldEnqueue("not-a-uuid", true))
     }
 
+    @Test fun workerRevalidationRejectsOptOutDeletionAcknowledgementAndRecipientChanges() {
+        val contacts = listOf("primary", "backup-one", "backup-two")
+        assertTrue(SmartSosEscalation.shouldContinueWorker(true, true, false, contacts, "backup-one"))
+        assertFalse(SmartSosEscalation.shouldContinueWorker(false, true, false, contacts, "backup-one"))
+        assertFalse(SmartSosEscalation.shouldContinueWorker(true, false, false, contacts, "backup-one"))
+        assertFalse(SmartSosEscalation.shouldContinueWorker(true, true, true, contacts, "backup-one"))
+        assertFalse(SmartSosEscalation.shouldContinueWorker(true, true, false, contacts, "backup-two"))
+        assertFalse(SmartSosEscalation.shouldContinueWorker(true, true, false, listOf("primary"), "backup-one"))
+    }
+
     @Test fun notificationGateRejectsDisabledMissingAcknowledgedOrChangedRecipient() {
         assertTrue(SmartSosEscalation.shouldKeepNotification(true, true, false, true))
         assertFalse(SmartSosEscalation.shouldKeepNotification(false, true, false, true))
