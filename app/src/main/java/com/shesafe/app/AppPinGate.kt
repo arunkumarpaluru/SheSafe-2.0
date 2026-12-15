@@ -46,8 +46,14 @@ fun AppPinGate(
     }
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
-    var attempts by remember { mutableIntStateOf(prefs?.getInt("pin_failed_attempts", 0) ?: 0) }
-    var lockedUntil by remember { mutableLongStateOf(prefs?.getLong("pin_locked_until", 0L) ?: 0L) }
+    val persistedLockout = EmergencyPinLockoutPolicy.normalize(
+        EmergencyPinLockoutPolicy.State(
+            prefs?.getInt("pin_failed_attempts", 0) ?: 0,
+            prefs?.getLong("pin_locked_until", 0L) ?: 0L
+        )
+    )
+    var attempts by remember { mutableIntStateOf(persistedLockout.failures) }
+    var lockedUntil by remember { mutableLongStateOf(persistedLockout.lockedUntilMillis) }
 
     fun verify(prefix: String, candidate: CharArray): Boolean {
         val store = prefs ?: return false

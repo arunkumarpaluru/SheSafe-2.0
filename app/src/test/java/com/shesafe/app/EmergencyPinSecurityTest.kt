@@ -63,6 +63,18 @@ class EmergencyPinSecurityTest {
         ).failures)
     }
 
+    @Test fun corruptNegativePersistedLockoutValuesNormalizeToSafeDefaults() {
+        assertEquals(
+            EmergencyPinLockoutPolicy.State(0, 0L),
+            EmergencyPinLockoutPolicy.normalize(EmergencyPinLockoutPolicy.State(-4, -99L))
+        )
+    }
+
+    @Test fun normalizationPreservesValidFailureCountAndFutureDeadline() {
+        val valid = EmergencyPinLockoutPolicy.State(8, 90_000L)
+        assertEquals(valid, EmergencyPinLockoutPolicy.normalize(valid))
+    }
+
     @Test fun lockoutExpiresAndSuccessfulEntryResetsFailures() {
         val state = EmergencyPinLockoutPolicy.State(7, 90_000L)
         assertEquals(10_000L, EmergencyPinLockoutPolicy.remainingLockoutMillis(state, 80_000L))
