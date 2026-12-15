@@ -161,4 +161,8 @@ class EmergencyPermissionPolicyTest {
         )
     }
 
+    @Test fun recoveryMessageGateRemainsFalseAfterPermissionGrant() {
+        assertEquals(false, EmergencyPermissionPolicy.shouldOfferAppSettingsRecovery(true, true, false))
+    }
+
 }
