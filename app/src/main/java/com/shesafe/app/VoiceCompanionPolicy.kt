@@ -13,7 +13,8 @@ object VoiceCompanionPolicy {
     fun responseFor(input: String): String {
         val text = normalize(input)
         return when {
-            text.contains("not safe") || text.contains("don't feel safe") ||
+            text.startsWith("not safe") || text.contains(" not safe") ||
+                text.contains("don't feel safe") ||
                 text.contains("do not feel safe") || text.contains("in danger") ||
                 text.contains("being followed") || text.contains("help me") ->
                 "Move toward people and a staffed, well-lit place if possible. If there is immediate danger, use the SOS button."
