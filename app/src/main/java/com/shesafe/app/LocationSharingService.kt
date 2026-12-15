@@ -51,7 +51,7 @@ class LocationSharingService : Service(), LocationListener {
     private var locationManager: LocationManager? = null
     private var active = false
     private var remoteUploadInFlight = false
-    private var lastRemoteUploadElapsed = 0L
+    private var lastRemoteUploadElapsed: Long? = null
     private var activeRemoteSessionId: String? = null
     private var activeRemoteSessionPurpose: String? = null
     private var activeRemoteShareUrl: String? = null
@@ -224,7 +224,7 @@ class LocationSharingService : Service(), LocationListener {
     private fun stopSession() {
         active = false
         remoteUploadInFlight = false
-        lastRemoteUploadElapsed = 0L
+        lastRemoteUploadElapsed = null
         runCatching { locationManager?.removeUpdates(this) }
         runCatching {
             val prefs = SecureStorage.preferences(this)
