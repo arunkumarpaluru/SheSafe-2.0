@@ -50,7 +50,7 @@ fun OfflineEmergencyResourcesCard() {
     var status by remember { mutableStateOf<String?>(null) }
     var resources by remember { mutableStateOf(loadCachedResources(prefs.getString("offline_emergency_resources", "[]"))) }
 
-    fun persist(items: List<CachedEmergencyResource>) {
+    fun persist(items: List<CachedEmergencyResource>, successMessage: String = "Saved locally on this device.") {
         val array = JSONArray()
         items.forEach { item ->
             array.put(
@@ -67,8 +67,8 @@ fun OfflineEmergencyResourcesCard() {
         }
         if (prefs.edit().putString("offline_emergency_resources", array.toString()).commit()) {
             resources = items
-            status = "Saved locally on this device."
-        } else status = "Could not save this emergency resource."
+            status = successMessage
+        } else status = "Could not update the offline emergency resources. Existing saved entries were kept."
     }
 
     Card(Modifier.fillMaxWidth()) {
@@ -124,7 +124,15 @@ fun OfflineEmergencyResourcesCard() {
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
                                 .onFailure { status = "No map application is available." }
                         }, modifier = Modifier.semantics { contentDescription = "Open map for ${item.name}" }) { Text("Map") }
-                        OutlinedButton(onClick = { persist(resources.filterNot { it.id == item.id }) }, modifier = Modifier.semantics { contentDescription = "Delete ${item.name} from offline emergency resources" }) { Text("Delete") }
+                        OutlinedButton(
+                            onClick = {
+                                persist(
+                                    resources.filterNot { it.id == item.id },
+                                    "Deleted ${item.name} from this device."
+                                )
+                            },
+                            modifier = Modifier.semantics { contentDescription = "Delete ${item.name} from offline emergency resources" }
+                        ) { Text("Delete") }
                     }
                 }
             }
