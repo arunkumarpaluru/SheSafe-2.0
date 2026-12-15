@@ -18,6 +18,7 @@ class OfflineEmergencyResourcePolicyTest {
         assertEquals("Emer", OfflineEmergencyResourcePolicy.sanitizeText("Emergency clinic", 4))
         assertEquals("", OfflineEmergencyResourcePolicy.sanitizeText("Emergency clinic", 0))
         assertEquals("", OfflineEmergencyResourcePolicy.sanitizeText("Emergency clinic", -1))
+        assertEquals("City Hospital", OfflineEmergencyResourcePolicy.sanitizeText("City\u0000Hospital", 80))
     }
 
 
