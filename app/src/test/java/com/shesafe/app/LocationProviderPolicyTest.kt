@@ -35,4 +35,8 @@ class LocationProviderPolicyTest {
         assertNull(LocationProviderPolicy.select(false, true, true, false))
         assertNull(LocationProviderPolicy.select(false, false, false, false))
     }
+    @Test fun gpsIsNotSelectedWithoutFinePermission() {
+        assertNull(LocationProviderPolicy.select(false, true, false, false))
+    }
+
 }
