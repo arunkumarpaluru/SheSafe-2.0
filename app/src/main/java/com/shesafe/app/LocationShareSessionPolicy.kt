@@ -31,8 +31,10 @@ internal object LocationShareSessionPolicy {
         if (nowMillis > Long.MAX_VALUE - maxDuration - MAX_EXPIRY_SKEW_MS) return false
         if (expiresAtMillis > nowMillis + maxDuration + MAX_EXPIRY_SKEW_MS) return false
         val uri = try { URI(shareUrl) } catch (_: Exception) { return false }
+        val fragment = uri.rawFragment ?: return false
         return uri.scheme?.equals("https", ignoreCase = true) == true &&
             expectedHost.isNotBlank() && uri.host?.equals(expectedHost, ignoreCase = true) == true &&
-            uri.userInfo == null
+            uri.path == "/share.html" && uri.rawQuery == null && uri.userInfo == null &&
+            fragment.matches(Regex("^[A-Za-z0-9_-]{43}$"))
     }
 }
