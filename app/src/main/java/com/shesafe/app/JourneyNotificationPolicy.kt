@@ -8,7 +8,7 @@ object JourneyNotificationPolicy {
     ): Boolean =
         appNotificationsEnabled &&
             runtimePermissionGranted &&
-            channelImportance != 0
+            (channelImportance == null || channelImportance > 0)
 
     fun startMessage(scheduled: Boolean, notificationsEnabled: Boolean): String = when {
         !scheduled -> "Could not save or schedule the reminder. Please try again."
