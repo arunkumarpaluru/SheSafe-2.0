@@ -52,7 +52,6 @@ import java.util.UUID
 
 private val ShePink = Color(0xFFE91E63)
 private val SheViolet = Color(0xFF673AB7)
-data class EmergencyContact(val id: String, val name: String, val phone: String, val primary: Boolean)
 data class EmergencyEvent(val id: String, val time: String, val result: String, val contactCount: Int, val recipients: List<String>)
 
 class MainActivity : ComponentActivity(), SensorEventListener {
@@ -621,15 +620,32 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     private fun readContacts(): List<EmergencyContact> {
         val raw = SecureStorage.preferences(this).getString("contacts", "[]") ?: "[]"
         return try {
-            val a = JSONArray(raw)
-            (0 until a.length()).map { i -> a.getJSONObject(i).let { EmergencyContact(it.getString("id"), it.getString("name"), it.getString("phone"), it.optBoolean("primary")) } }
+            val array = JSONArray(raw)
+            val stored = (0 until array.length()).mapNotNull { index ->
+                val item = array.optJSONObject(index) ?: return@mapNotNull null
+                EmergencyContact(
+                    item.optString("id"),
+                    item.optString("name"),
+                    item.optString("phone"),
+                    item.optBoolean("primary", false)
+                )
+            }
+            val safe = EmergencyContactPolicy.normalizeStoredContacts(stored)
+            if (safe != stored) writeContacts(safe)
+            safe
         } catch (_: Exception) { emptyList() }
     }
 
     private fun writeContacts(contacts: List<EmergencyContact>) {
-        val a = JSONArray()
-        contacts.forEach { a.put(JSONObject().put("id", it.id).put("name", it.name).put("phone", it.phone).put("primary", it.primary)) }
-        SecureStorage.preferences(this).edit().putString("contacts", a.toString()).apply()
+        val safe = EmergencyContactPolicy.normalizeStoredContacts(contacts)
+        val array = JSONArray()
+        safe.forEach { contact ->
+            array.put(
+                JSONObject().put("id", contact.id).put("name", contact.name)
+                    .put("phone", contact.phone).put("primary", contact.primary)
+            )
+        }
+        SecureStorage.preferences(this).edit().putString("contacts", array.toString()).apply()
     }
 }
 
