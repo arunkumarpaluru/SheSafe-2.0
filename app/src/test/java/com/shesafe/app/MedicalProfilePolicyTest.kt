@@ -74,3 +74,10 @@ class MedicalProfilePolicyTest {
         val once = MedicalProfilePolicy.sanitize(original)
         assertEquals(once, MedicalProfilePolicy.sanitize(once))
     }
+
+    @Test fun fieldLimitsDoNotSplitSupplementaryUnicodeCharacters() {
+        val value = "a".repeat(499) + "😀" + "tail"
+        val result = MedicalProfilePolicy.sanitize(MedicalProfile(allergies = value)).allergies
+        assertEquals(500, result.codePointCount(0, result.length))
+        assertEquals(true, result.endsWith("😀"))
+    }
