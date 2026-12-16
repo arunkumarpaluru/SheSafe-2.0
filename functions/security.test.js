@@ -126,3 +126,8 @@ test("accepts location timestamps exactly at both allowed skew boundaries", () =
   assert.equal(isValidLocationPoint({ latitude: 0, longitude: 0, capturedAtMillis: now - 300_001 }, now), false);
   assert.equal(isValidLocationPoint({ latitude: 0, longitude: 0, capturedAtMillis: now + 300_001 }, now), false);
 });
+
+test("accuracy normalization preserves the cap boundary and clamps larger values", () => {
+  assert.equal(normalizeAccuracyMeters(10_000), 10_000);
+  assert.equal(normalizeAccuracyMeters(10_000.01), 10_000);
+});
