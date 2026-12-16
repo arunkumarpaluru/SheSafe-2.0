@@ -57,4 +57,9 @@ class SmsStatusPolicyAdditionalTests {
         )
     }
 
+    @Test fun acceptsMaximumSupportedMultipartStatusCount() {
+        assertEquals("Sent to carrier", SmsStatusPolicy.aggregate(List(255) { "OK" }, false))
+        assertEquals("Status unavailable", SmsStatusPolicy.aggregate(List(256) { "OK" }, false))
+    }
+
 }
