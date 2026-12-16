@@ -66,3 +66,19 @@ class LowBatteryAlertPolicyTest {
         assertFalse(LowBatteryAlertPolicy.shouldClear(android.content.Intent.ACTION_BATTERY_LOW))
     }
 }
+
+class BatteryReadinessPolicyAdditionalTests {
+    @Test fun readinessDetailsDoNotPromiseBackgroundReliability() {
+        assertTrue(BatteryReadinessPolicy.assess(15).detail.contains("critically low"))
+        assertTrue(PowerSaverReadinessPolicy.assess(true).detail.contains("may defer background reminders"))
+        assertTrue(BatteryReadinessPolicy.assess(100).detail.contains("reported by Android"))
+    }
+
+    @Test fun lowBatteryLabelsChangeAtDocumentedPercentageBoundaries() {
+        assertEquals("15% · Critical", BatteryReadinessPolicy.assess(15).label)
+        assertEquals("16% · Low", BatteryReadinessPolicy.assess(16).label)
+        assertEquals("30% · Low", BatteryReadinessPolicy.assess(30).label)
+        assertEquals("31%", BatteryReadinessPolicy.assess(31).label)
+    }
+
+}

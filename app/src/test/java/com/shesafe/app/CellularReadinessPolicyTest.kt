@@ -43,3 +43,24 @@ class CellularReadinessPolicyTest {
         assertEquals(CellularReadinessPolicy.Status.AVAILABLE, CellularReadinessPolicy.assess(false, true, true))
     }
 }
+
+class CellularReadinessPolicyAdditionalTests {
+    @Test fun detectedHardwareDoesNotClaimSimOrCarrierAvailability() {
+        assertEquals(
+            true,
+            CellularReadinessPolicy.Status.AVAILABLE.detail.contains("active SIM, carrier service")
+        )
+        assertEquals(
+            true,
+            CellularReadinessPolicy.Status.SMS_ONLY.detail.contains("active SIM and network service")
+        )
+    }
+
+    @Test fun unknownAirplaneModeNeverClaimsCellularReadiness() {
+        assertEquals(
+            CellularReadinessPolicy.Status.AIRPLANE_MODE_UNKNOWN,
+            CellularReadinessPolicy.assess(null, true, true)
+        )
+    }
+
+}

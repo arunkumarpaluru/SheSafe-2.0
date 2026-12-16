@@ -44,3 +44,17 @@ class AppLanguagePolicyTest {
         assertEquals("hi-IN", AppLanguagePolicy.effectiveTag("hi-IN", "te-IN"))
     }
 }
+
+class AppLanguagePolicyAdditionalTests {
+
+    @Test fun knownLanguageTagsResolveRegardlessOfBcp47LetterCase() {
+        assertEquals("en-IN", AppLanguagePolicy.resolve("EN-in"))
+        assertEquals("hi-IN", AppLanguagePolicy.resolve("HI-in"))
+        assertEquals("te-IN", AppLanguagePolicy.resolve("te-in"))
+    }
+    @Test fun localizedLanguageResolutionUsesCaseInsensitiveTags() {
+        assertEquals("en-IN", AppLanguagePolicy.resolveLocalized("EN-in"))
+        assertEquals("te-IN", AppLanguagePolicy.resolveLocalized("TE-in"))
+    }
+
+}

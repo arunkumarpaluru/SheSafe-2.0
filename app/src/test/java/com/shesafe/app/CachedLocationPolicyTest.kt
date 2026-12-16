@@ -82,3 +82,31 @@ class CachedLocationPolicyTest {
         assertEquals("Last known location — low accuracy", assess(accuracy = 100.01f))
     }
 }
+
+class CachedLocationPolicyAdditionalTests {
+    private fun assess(lat: Double = 12.5, lon: Double = 80.2, timestamp: Long = 1_000_000L, now: Long = 1_060_000L, hasAccuracy: Boolean = true, accuracy: Float = 12f) =
+        CachedLocationPolicy.assessment(lat, lon, timestamp, now, hasAccuracy, accuracy)
+
+    @Test fun ageMinutesUsesWholeElapsedMinutesWithoutRoundingUp() {
+        assertEquals(0L, CachedLocationPolicy.ageMinutes(1_000_000L, 1_059_999L))
+        assertEquals(1L, CachedLocationPolicy.ageMinutes(1_000_000L, 1_060_000L))
+        assertEquals(1L, CachedLocationPolicy.ageMinutes(1_000_000L, 1_119_999L))
+        assertEquals(2L, CachedLocationPolicy.ageMinutes(1_000_000L, 1_120_000L))
+    }
+    @Test fun acceptsBothGeographicCoordinateExtremes() {
+        assertEquals("Last known device location", assess(lat = -90.0, lon = -180.0))
+        assertEquals("Last known device location", assess(lat = 90.0, lon = 180.0))
+    }
+
+    @Test fun invalidClockInputsProduceSafeZeroAge() {
+        assertEquals(0L, CachedLocationPolicy.ageMinutes(0L, 1_000_000L))
+        assertEquals(0L, CachedLocationPolicy.ageMinutes(1_000_000L, 0L))
+        assertEquals(0L, CachedLocationPolicy.ageMinutes(1_000_001L, 1_000_000L))
+    }
+
+    @Test fun staleLabelBeginsOnlyAfterTheTwoMinuteThreshold() {
+        assertEquals("Last known device location", assess(timestamp = 1_000_000L, now = 1_120_000L))
+        assertEquals("LAST KNOWN LOCATION — MAY BE OUTDATED", assess(timestamp = 1_000_000L, now = 1_120_001L))
+    }
+
+}

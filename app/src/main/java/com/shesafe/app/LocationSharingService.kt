@@ -76,7 +76,7 @@ class LocationSharingService : Service(), LocationListener {
             stopSelf()
             return START_NOT_STICKY
         }
-        val requestedRemoteId = intent.getStringExtra(EXTRA_REMOTE_SESSION_ID)
+        val requestedRemoteId = intent.getStringExtra(EXTRA_REMOTE_SESSION_ID)?.lowercase()
         val requestedRemotePurpose = intent.getStringExtra(EXTRA_REMOTE_SESSION_PURPOSE)
         if (!requestedRemoteId.isNullOrBlank() &&
             (!GuardianRevocationQueuePolicy.isValidSessionId(requestedRemoteId) ||
@@ -86,7 +86,7 @@ class LocationSharingService : Service(), LocationListener {
         }
         if (!requestedRemoteId.isNullOrBlank()) {
             val prefs = runCatching { SecureStorage.preferences(this) }.getOrNull()
-            if (active && !activeRemoteSessionId.isNullOrBlank() && activeRemoteSessionId != requestedRemoteId) {
+            if (active && !activeRemoteSessionId.isNullOrBlank() && !activeRemoteSessionId.equals(requestedRemoteId, ignoreCase = true)) {
                 runCatching { FirebaseLocationSharing.stopSession(requestedRemoteId) }
                 runCatching {
                     prefs?.edit()?.putString("remote_location_session_id", activeRemoteSessionId)

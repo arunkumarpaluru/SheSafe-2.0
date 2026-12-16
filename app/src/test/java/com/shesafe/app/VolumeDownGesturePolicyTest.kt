@@ -71,5 +71,22 @@ class VolumeDownGesturePolicyTest {
         assertEquals(2_000L, next.firstPressAt)
         assertEquals(1, next.pressCount)
         assertFalse(next.shouldTrigger)
+    }    @Test fun extremeMonotonicTimesKeepGestureWindowArithmeticSafe() {
+        val state = VolumeDownGesturePolicy.recordPress(
+            Long.MAX_VALUE, Long.MAX_VALUE - VolumeDownGesturePolicy.WINDOW_MS, 4, false
+        )
+        assertTrue(state.shouldTrigger)
+        val reset = VolumeDownGesturePolicy.recordPress(Long.MAX_VALUE, 1L, 4, false)
+        assertEquals(Long.MAX_VALUE, reset.firstPressAt)
+        assertEquals(1, reset.pressCount)
+        assertFalse(reset.shouldTrigger)
     }
+
+    @Test fun corruptPositiveTimestampWithOutOfRangePressCountRestartsSequence() {
+        val state = VolumeDownGesturePolicy.recordPress(2_000L, 1_000L, 99, false)
+        assertEquals(2_000L, state.firstPressAt)
+        assertEquals(1, state.pressCount)
+        assertFalse(state.shouldTrigger)
+    }
+
 }

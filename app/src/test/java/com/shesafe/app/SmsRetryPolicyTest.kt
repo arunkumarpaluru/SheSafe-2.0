@@ -145,3 +145,36 @@ class SmsRetryPolicyTest {
         assertEquals(emptyList<Int>(), SmsRetryPolicy.failedSegments(listOf("OK")))
     }
 }
+
+class SmsRetryPolicyAdditionalTests {
+
+    @Test fun callbackIdentityAcceptsMaximumMultipartCountAndRejectsBeyondIt() {
+        assertEquals(true, SmsRetryPolicy.isValidCallback(254, 255, 0, 0, 255))
+        assertEquals(false, SmsRetryPolicy.isValidCallback(255, 256, 0, 0, 256))
+    }
+
+    @Test fun rejectsStatusListsAboveTheMaximumMultipartCount() {
+        assertNull(SmsRetryPolicy.failedSegments(List(256) { "FAILED" }))
+        assertEquals(emptyList<Int>(), SmsRetryPolicy.failedSegments(List(255) { "OK" }))
+    }
+
+    @Test fun duplicateTerminalCallbackForSameAttemptCannotOverwriteStatus() {
+        assertEquals(false, SmsRetryPolicy.shouldApplyCallback("OK", 1, 1))
+        assertEquals(false, SmsRetryPolicy.shouldApplyCallback("FAILED", 1, 1))
+        assertEquals(true, SmsRetryPolicy.shouldApplyCallback("OK", 1, 2))
+    }
+
+    @Test fun retryAllowanceStopsExactlyAtConfiguredMaximum() {
+        assertEquals(true, SmsRetryPolicy.retryAllowed(0, 2))
+        assertEquals(true, SmsRetryPolicy.retryAllowed(1, 2))
+        assertEquals(false, SmsRetryPolicy.retryAllowed(2, 2))
+        assertEquals(false, SmsRetryPolicy.retryAllowed(0, 0))
+    }
+
+    @Test fun callbackWaitExpiresAtMaximumWorkManagerAttempt() {
+        assertEquals(false, SmsRetryPolicy.callbackWaitExpired(2, 3))
+        assertEquals(true, SmsRetryPolicy.callbackWaitExpired(3, 3))
+        assertEquals(true, SmsRetryPolicy.callbackWaitExpired(0, 0))
+    }
+
+}

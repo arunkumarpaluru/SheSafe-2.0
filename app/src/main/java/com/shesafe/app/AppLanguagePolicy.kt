@@ -14,7 +14,7 @@ object AppLanguagePolicy {
     const val SYSTEM = "system"
 
     fun resolve(tag: String?): String =
-        if (tag == SYSTEM) SYSTEM else languages.firstOrNull { it.tag == tag }?.tag ?: SYSTEM
+        if (tag == SYSTEM) SYSTEM else languages.firstOrNull { it.tag.equals(tag, ignoreCase = true) }?.tag ?: SYSTEM
 
     fun resolveLocalized(tag: String?): String = resolve(tag)
 

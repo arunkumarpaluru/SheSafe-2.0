@@ -1,5 +1,6 @@
 package com.shesafe.app
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -78,4 +79,47 @@ class GuardianAcknowledgementPolicyTest {
             )
         )
     }
+}
+
+class GuardianAcknowledgementPolicyAdditionalTests {
+    @Test fun acceptsReplyAtTheFiveHundredCharacterLimit() {
+        assertTrue(
+            GuardianAcknowledgementPolicy.isValidReply(
+                "+919876543210",
+                "x".repeat(500),
+                listOf("+919876543210")
+            )
+        )
+    }
+
+    @Test fun replyLengthLimitCountsUnicodeCodePoints() {
+        val recipient = listOf("+919876543210")
+        assertTrue(GuardianAcknowledgementPolicy.isValidReply(
+            "+919876543210", "😀".repeat(500), recipient
+        ))
+        assertFalse(GuardianAcknowledgementPolicy.isValidReply(
+            "+919876543210", "😀".repeat(501), recipient
+        ))
+    }
+
+    @Test fun rejectsSupplementaryUnicodeFormatControlsInGuardianReplies() {
+        val supplementaryFormat = String(Character.toChars(0xE0001))
+        assertFalse(GuardianAcknowledgementPolicy.isValidReply(
+            "+919876543210", "I'm safe$supplementaryFormat", listOf("+919876543210")
+        ))
+    }
+    @Test fun guardianPhoneNormalizationAcceptsSevenToFifteenDigitsOnly() {
+        assertEquals("1234567", GuardianAcknowledgementPolicy.normalizePhone("1234567"))
+        assertEquals("+123456789012345", GuardianAcknowledgementPolicy.normalizePhone("+123456789012345"))
+        assertEquals("", GuardianAcknowledgementPolicy.normalizePhone("123456"))
+        assertEquals("", GuardianAcknowledgementPolicy.normalizePhone("1234567890123456"))
+    }
+
+    @Test fun acceptsPhoneNumbersAtBothDigitCountBoundaries() {
+        assertTrue(GuardianAcknowledgementPolicy.normalizePhone("1234567") == "1234567")
+        assertTrue(GuardianAcknowledgementPolicy.normalizePhone("123456789012345") == "123456789012345")
+        assertTrue(GuardianAcknowledgementPolicy.normalizePhone("123456") == "")
+        assertTrue(GuardianAcknowledgementPolicy.normalizePhone("1234567890123456") == "")
+    }
+
 }

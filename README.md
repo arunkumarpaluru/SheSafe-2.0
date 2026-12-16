@@ -7,7 +7,7 @@ Offline-first Android personal-safety application.
 ## Current implemented scope
 
 - Android 11+ app shell with system light/dark theme.
-- Local emergency contact list (1–5 contacts) stored on-device, with exactly one primary contact.
+- Local emergency contact list (1–5 contacts) stored on-device, with exactly one primary contact. Contact names are control/format-character sanitized and limited by Unicode code point; phone numbers accept 7–15 ASCII digits with an optional leading `+`.
 - Manual SOS with explicit confirmation and configurable 0–30 second cancellation countdown (0 = immediate). Foreground hardware triggers include shake, five Volume Down presses, and a Volume Up + Volume Down chord. Hardware triggers are immediate and subject to Android foreground/key-event limitations.
 - SOS attempts a separate carrier SMS for each saved contact and calls only the primary contact, subject to permissions, installer eligibility, device and carrier support. If direct SMS permission is unavailable, the app opens the system SMS composer with a prefilled alert; the user must review and tap Send.
 - SOS requests a fresh foreground GPS/network fix for up to five seconds, validates coordinates, timestamp and accuracy, labels low-accuracy fixes, then falls back to a validated cached location or reports that location is unavailable.
@@ -15,7 +15,7 @@ Offline-first Android personal-safety application.
 - Carrier submission and delivery-receipt states are distinct. A delivery report does not prove a person read or acknowledged a message.
 - Optional manual and post-SOS live-location sharing source integration. Sharing is off by default. A visible foreground location service uploads the latest point while Android allows it to run; temporary guardian links can be revoked. SMS composers are user-reviewed. Firebase Android configuration, deployment and real-device validation are still required before end-to-end use.
 - User-started photo/audio evidence capture in an encrypted local evidence vault. Evidence is not automatically uploaded. Audio playback and full evidence-management workflows remain outstanding.
-- Emergency Medical ID for blood group, allergies, conditions, medications and emergency notes, stored locally. Inclusion in SOS SMS is optional and off by default.
+- Emergency Medical ID for blood group, allergies, conditions, medications and emergency notes, stored locally. Fields use Unicode code-point limits, remove unsafe formatting controls, and preserve script/emoji joiners. Inclusion in SOS SMS is optional and off by default.
 - Local alarm, flashlight control and simulated incoming-call screen.
 - Readiness diagnostics for contacts, permissions, location, connectivity, cellular hardware and battery. These are diagnostics, not guarantees of emergency delivery.
 - Optional low-battery notifications. They never send SOS or contact anyone.

@@ -58,6 +58,6 @@ class GuardianShareRevocationWorker(
         const val KEY_SESSION_ID = "session_id"
         private const val CALLBACK_TIMEOUT_SECONDS = 25L
 
-        fun workName(sessionId: String): String = "shesafe-guardian-revoke-$sessionId"
+        fun workName(sessionId: String): String = "shesafe-guardian-revoke-${sessionId.lowercase()}"
     }
 }

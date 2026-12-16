@@ -143,3 +143,49 @@ class EmergencyContactPolicyTest {
         assertEquals(false, EmergencyContactPolicy.hasExactlyOnePrimary(1, -1))
     }
 }
+
+class EmergencyContactPolicyAdditionalTests {
+
+    @Test fun contactNameLengthCountsUnicodeCodePointsRatherThanUtf16Units() {
+        assertNull(EmergencyContactPolicy.validate("😀".repeat(60), "9876543210", emptyList()).error)
+        assertEquals(
+            "Contact name must be 60 characters or fewer.",
+            EmergencyContactPolicy.validate("😀".repeat(61), "9876543210", emptyList()).error
+        )
+    }
+
+    @Test fun removesSupplementaryUnicodeFormatControlsFromContactNames() {
+        val supplementaryFormat = String(Character.toChars(0xE0001))
+        val result = EmergencyContactPolicy.validate(
+            "Alex${supplementaryFormat}Doe", "9876543210", emptyList()
+        )
+        assertEquals("Alex Doe", result.name)
+        assertNull(result.error)
+    }
+    @Test fun acceptsMinimumAndMaximumAsciiPhoneDigitCounts() {
+        assertNull(EmergencyContactPolicy.validate("Alex", "1234567", emptyList()).error)
+        assertNull(EmergencyContactPolicy.validate("Alex", "+123456789012345", emptyList()).error)
+    }
+
+    @Test fun storedContactLimitKeepsAtMostFiveValidContacts() {
+        val contacts = (1..8).map { index ->
+            EmergencyContact(
+                "550e8400-e29b-41d4-a716-" + index.toString().padStart(12, '0'),
+                "Contact $index", "+91987654" + index.toString().padStart(4, '0'), index == 1
+            )
+        }
+        assertEquals(5, EmergencyContactPolicy.normalizeStoredContacts(contacts).size)
+    }
+
+    @Test fun contactNameSanitizationPreservesEmojiJoinerSequences() {
+        val family = "👨‍👩‍👧‍👦"
+        assertEquals(family, EmergencyContactPolicy.validate(family, "9876543210", emptyList()).name)
+    }
+
+    @Test fun legacyContactMigrationScansAtMostOneHundredCandidates() {
+        val invalid = (1..100).map { index -> EmergencyContact("invalid-$index", "Invalid", "9876543210", true) }
+        val valid = EmergencyContact("550e8400-e29b-41d4-a716-446655440001", "Valid", "9876543211", true)
+        assertEquals(emptyList<EmergencyContact>(), EmergencyContactPolicy.normalizeStoredContacts(invalid + valid))
+    }
+
+}

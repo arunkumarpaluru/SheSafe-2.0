@@ -18,10 +18,30 @@ internal object EvidenceVaultPolicy {
     fun isValidEncryptedFileSize(size: Long): Boolean =
         size > ENCRYPTED_FILE_OVERHEAD_BYTES && size <= MAX_ENCRYPTED_FILE_BYTES.toLong()
 
+    fun isValidEncryptedPhotoFileSize(size: Long): Boolean =
+        size > ENCRYPTED_FILE_OVERHEAD_BYTES &&
+            size <= MAX_PHOTO_BYTES.toLong() + ENCRYPTED_FILE_OVERHEAD_BYTES
+
+    fun isValidEncryptedAudioFileSize(size: Long): Boolean =
+        size > ENCRYPTED_FILE_OVERHEAD_BYTES &&
+            size <= MAX_AUDIO_BYTES.toLong() + ENCRYPTED_FILE_OVERHEAD_BYTES
+
     fun isValidIvSize(size: Int): Boolean = size in 12..16
 
     fun isTemporaryAudioFileName(name: String): Boolean =
-        name.startsWith("evidence_audio_") && name.endsWith(".m4a") && name.length <= 128
+        name.length <= 128 &&
+            Regex("^evidence_audio_[0-9]{1,19}\\.m4a$").matches(name)
+
+    fun isEncryptedAudioFileName(name: String): Boolean =
+        Regex("^evidence_audio_[0-9]{1,19}_[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}\\.enc$")
+            .matches(name)
+
+    fun isEncryptedPhotoFileName(name: String): Boolean =
+        Regex("^evidence_[0-9]{1,19}_[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}\\.enc$")
+            .matches(name)
+
+    fun isEncryptedEvidenceFileName(name: String): Boolean =
+        isEncryptedAudioFileName(name) || isEncryptedPhotoFileName(name)
 
     fun canStoreAdditionalBytes(existingBytes: Long, incomingBytes: Long): Boolean =
         existingBytes >= 0L && incomingBytes > 0L &&

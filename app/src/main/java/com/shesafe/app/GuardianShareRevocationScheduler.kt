@@ -18,20 +18,21 @@ internal object GuardianShareRevocationScheduler {
     @Synchronized
     fun enqueue(context: Context, sessionId: String): Boolean {
         if (!isValidSessionId(sessionId)) return false
+        val canonicalSessionId = sessionId.lowercase()
         val appContext = context.applicationContext
         val prefs = try { SecureStorage.preferences(appContext) } catch (_: Exception) { return false }
         val pending = readPending(prefs.getString(PENDING_KEY, "[]")) ?: return false
-        if (sessionId !in pending) {
-            val updated = GuardianRevocationQueuePolicy.add(pending, sessionId) ?: return false
+        if (canonicalSessionId !in pending) {
+            val updated = GuardianRevocationQueuePolicy.add(pending, canonicalSessionId) ?: return false
             if (!prefs.edit().putString(PENDING_KEY, JSONArray(updated).toString()).commit()) return false
         }
         return runCatching {
             val request = OneTimeWorkRequestBuilder<GuardianShareRevocationWorker>()
-                .setInputData(Data.Builder().putString(GuardianShareRevocationWorker.KEY_SESSION_ID, sessionId).build())
+                .setInputData(Data.Builder().putString(GuardianShareRevocationWorker.KEY_SESSION_ID, canonicalSessionId).build())
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .build()
             WorkManager.getInstance(appContext).enqueueUniqueWork(
-                GuardianShareRevocationWorker.workName(sessionId),
+                GuardianShareRevocationWorker.workName(canonicalSessionId),
                 ExistingWorkPolicy.KEEP,
                 request
             )

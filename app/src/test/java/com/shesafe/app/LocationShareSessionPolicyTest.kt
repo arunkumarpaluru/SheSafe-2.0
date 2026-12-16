@@ -122,3 +122,61 @@ class LocationShareSessionPolicyTest {
         assertTrue(LocationShareSessionPolicy.isValid(id, shareUrl, now + 1445L * 60_000L, now, 1440, "shesafe.example"))
     }
 }
+
+class LocationShareSessionPolicyAdditionalTests {
+    private val id = "550e8400-e29b-41d4-a716-446655440000"
+    private val now = 1_800_000_000_000L
+    private val token = "A".repeat(43)
+    private val shareUrl = "https://shesafe.example/share.html#$token"
+
+
+    @Test fun expiryParserRejectsIntegralDoublesOutsideSafeIntegerRange() {
+        assertTrue(LocationShareSessionPolicy.parseExpiryMillis(9_007_199_254_740_991.0) == 9_007_199_254_740_991L)
+        assertFalse(LocationShareSessionPolicy.parseExpiryMillis(9_007_199_254_740_992.0) != null)
+    }
+
+    @Test fun minimumSessionDurationHonorsExactMaximumClockSkew() {
+        assertTrue(LocationShareSessionPolicy.isValid(
+            id, shareUrl, now + 10L * 60_000L, now, 5, "shesafe.example"
+        ))
+        assertFalse(LocationShareSessionPolicy.isValid(
+            id, shareUrl, now + 10L * 60_000L + 1L, now, 5, "shesafe.example"
+        ))
+    }
+
+    @Test fun rejectsMissingOrWhitespaceExpectedHost() {
+        assertFalse(LocationShareSessionPolicy.isValid(
+            id, shareUrl, now + 60_000L, now, 60, ""
+        ))
+        assertFalse(LocationShareSessionPolicy.isValid(
+            id, shareUrl, now + 60_000L, now, 60, "   "
+        ))
+    }
+    @Test fun expiryParserPreservesExactLongValuesWithoutFloatingPointConversion() {
+        assertTrue(LocationShareSessionPolicy.parseExpiryMillis(Long.MAX_VALUE) == Long.MAX_VALUE)
+        assertFalse(LocationShareSessionPolicy.parseExpiryMillis(Long.MIN_VALUE) != null)
+    }
+    @Test fun acceptsHttpsSchemeRegardlessOfSchemeLetterCase() {
+        assertTrue(LocationShareSessionPolicy.isValid(
+            id, "HTTPS://shesafe.example/share.html#$token", now + 60_000L, now, 60, "shesafe.example"
+        ))
+    }
+
+    @Test fun rejectsUserInfoAndNonDefaultPortsInGuardianShareUrl() {
+        assertFalse(LocationShareSessionPolicy.isValid(id, "https://user@shesafe.example/share.html#$token", now + 60_000L, now, 60, "shesafe.example"))
+        assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example:8443/share.html#$token", now + 60_000L, now, 60, "shesafe.example"))
+    }
+
+    @Test fun requestedExpiryMaximumIncludesOnlyConfiguredFiveMinuteSkew() {
+        val maximum = now + 24L * 60L * 60L * 1000L + 5L * 60L * 1000L
+        assertTrue(LocationShareSessionPolicy.isValid(id, shareUrl, maximum, now, 1440, "shesafe.example"))
+        assertFalse(LocationShareSessionPolicy.isValid(id, shareUrl, maximum + 1L, now, 1440, "shesafe.example"))
+    }
+
+    @Test fun shareTokenMustUseExactlyFortyThreeUrlSafeCharacters() {
+        assertTrue(LocationShareSessionPolicy.isValid(id, shareUrl, now + 60_000L, now, 60, "shesafe.example"))
+        assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share.html#" + "A".repeat(42), now + 60_000L, now, 60, "shesafe.example"))
+        assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share.html#" + "A".repeat(44), now + 60_000L, now, 60, "shesafe.example"))
+    }
+
+}

@@ -48,7 +48,7 @@ class EvidenceVaultPolicyTest {
 
     @Test fun temporaryAudioCleanupMatchesOnlyBoundedAppOwnedNames() {
         assertTrue(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_12345.m4a"))
-        assertTrue(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_12345_550e8400.m4a"))
+        assertFalse(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_12345_550e8400.m4a"))
         assertFalse(EvidenceVaultPolicy.isTemporaryAudioFileName("other_audio_12345.m4a"))
         assertFalse(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_12345.enc"))
         assertFalse(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_" + "x".repeat(200) + ".m4a"))
@@ -61,4 +61,53 @@ class EvidenceVaultPolicyTest {
         assertTrue(EvidenceVaultPolicy.isValidIvSize(16))
         assertFalse(EvidenceVaultPolicy.isValidIvSize(17))
     }
+    @Test fun temporaryAudioCleanupAcceptsOnlyTimestampBasedAppFilenames() {
+        assertTrue(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_1234567890123456789.m4a"))
+        assertFalse(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_12345_550e8400-e29b-41d4-a716-446655440000.m4a"))
+        assertFalse(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_interrupted.m4a"))
+        assertFalse(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_12345678901234567890.m4a"))
+        assertFalse(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_12345/other.m4a"))
+    }
+
+    @Test fun encryptedAudioNameRequiresTimestampAndVersionFourUuid() {
+        assertTrue(EvidenceVaultPolicy.isEncryptedAudioFileName(
+            "evidence_audio_1760000000000_550e8400-e29b-41d4-a716-446655440000.enc"
+        ))
+        assertFalse(EvidenceVaultPolicy.isEncryptedAudioFileName("evidence_photo_1760000000000_550e8400-e29b-41d4-a716-446655440000.enc"))
+        assertFalse(EvidenceVaultPolicy.isEncryptedAudioFileName("evidence_audio_1760000000000_invalid.enc"))
+        assertFalse(EvidenceVaultPolicy.isEncryptedAudioFileName("evidence_audio_1760000000000_550e8400-e29b-11d4-a716-446655440000.enc"))
+    }
+
+    @Test fun encryptedEvidenceNamesMustMatchGeneratedPhotoOrAudioPattern() {
+        assertTrue(EvidenceVaultPolicy.isEncryptedEvidenceFileName(
+            "evidence_1760000000000_550e8400-e29b-41d4-a716-446655440000.enc"
+        ))
+        assertTrue(EvidenceVaultPolicy.isEncryptedEvidenceFileName(
+            "evidence_audio_1760000000000_550e8400-e29b-41d4-a716-446655440000.enc"
+        ))
+        assertFalse(EvidenceVaultPolicy.isEncryptedEvidenceFileName("evidence_backup.enc"))
+        assertFalse(EvidenceVaultPolicy.isEncryptedEvidenceFileName("evidence_1760000000000_bad-id.enc"))
+        assertFalse(EvidenceVaultPolicy.isEncryptedEvidenceFileName("evidence_audio_1760000000000_bad-id.enc"))
+    }
+
+    @Test fun encryptedPhotoAndAudioUseTheirOwnMaximumByteLimits() {
+        val overhead = EvidenceVaultPolicy.ENCRYPTED_FILE_OVERHEAD_BYTES.toLong()
+        assertTrue(EvidenceVaultPolicy.isValidEncryptedPhotoFileSize(EvidenceVaultPolicy.MAX_PHOTO_BYTES.toLong() + overhead))
+        assertFalse(EvidenceVaultPolicy.isValidEncryptedPhotoFileSize(EvidenceVaultPolicy.MAX_PHOTO_BYTES.toLong() + overhead + 1L))
+        assertTrue(EvidenceVaultPolicy.isValidEncryptedAudioFileSize(EvidenceVaultPolicy.MAX_AUDIO_BYTES.toLong() + overhead))
+        assertFalse(EvidenceVaultPolicy.isValidEncryptedAudioFileSize(EvidenceVaultPolicy.MAX_AUDIO_BYTES.toLong() + overhead + 1L))
+    }
+
+    @Test fun encryptedMediaSizesMustExceedEncryptionOverhead() {
+        assertFalse(EvidenceVaultPolicy.isValidEncryptedPhotoFileSize(EvidenceVaultPolicy.ENCRYPTED_FILE_OVERHEAD_BYTES.toLong()))
+        assertFalse(EvidenceVaultPolicy.isValidEncryptedAudioFileSize(EvidenceVaultPolicy.ENCRYPTED_FILE_OVERHEAD_BYTES.toLong()))
+        assertFalse(EvidenceVaultPolicy.isValidEncryptedPhotoFileSize(0L))
+        assertFalse(EvidenceVaultPolicy.isValidEncryptedAudioFileSize(-1L))
+    }
+
+    @Test fun temporaryAudioCacheTimestampHasNineteenDigitUpperBound() {
+        assertTrue(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_1234567890123456789.m4a"))
+        assertFalse(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_12345678901234567890.m4a"))
+    }
+
 }

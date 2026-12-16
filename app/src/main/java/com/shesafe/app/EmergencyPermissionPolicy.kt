@@ -10,5 +10,5 @@ object EmergencyPermissionPolicy {
     ): List<String> = buildList {
         if (!smsGranted && smsPermission.isNotBlank()) add(smsPermission)
         if (!callGranted && callPermission.isNotBlank()) add(callPermission)
-    }
+    }.distinct()
 }

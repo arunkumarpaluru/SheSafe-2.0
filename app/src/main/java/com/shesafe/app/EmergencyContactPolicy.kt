@@ -12,15 +12,23 @@ object EmergencyContactPolicy {
     const val MAX_STORED_CANDIDATES = 100
 
     fun validate(name: String, phone: String, existingPhones: List<String>): ContactValidationResult {
-        val normalizedName = name.replace(Regex("[\\p{Cc}\\p{Cf}]"), " ")
-            .trim().replace(Regex("\\s+"), " ")
+        val normalizedName = buildString {
+            name.codePoints().forEach { codePoint ->
+                when {
+                    Character.getType(codePoint) == Character.FORMAT.toInt() &&
+                        codePoint !in setOf(0x200C, 0x200D) -> append(' ')
+                    Character.isISOControl(codePoint) -> append(' ')
+                    else -> appendCodePoint(codePoint)
+                }
+            }
+        }.trim().replace(Regex("\\s+"), " ")
         val rawPhone = phone.trim()
         val digits = rawPhone.filter { it in '0'..'9' }
         val validFormat = rawPhone.matches(Regex("^\\+?[0-9 ()-]{7,24}$"))
         val normalizedPhone = (if (rawPhone.startsWith("+")) "+" else "") + digits
         val error = when {
             normalizedName.isBlank() -> "Enter a contact name."
-            normalizedName.length > 60 -> "Contact name must be 60 characters or fewer."
+            normalizedName.codePointCount(0, normalizedName.length) > 60 -> "Contact name must be 60 characters or fewer."
             !validFormat || digits.length !in 7..15 -> "Enter 7–15 digits with an optional leading +; spaces, hyphens and parentheses are allowed."
             existingPhones.any { existing -> existing.filter { it in '0'..'9' } == digits } -> "This phone number is already saved."
             else -> null

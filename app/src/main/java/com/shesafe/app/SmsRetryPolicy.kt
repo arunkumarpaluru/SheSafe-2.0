@@ -37,7 +37,7 @@ object SmsRetryPolicy {
                 incomingAttempt == existingAttempt && existingStatus == "Pending")
 
     fun failedSegments(statuses: List<String>): List<Int>? {
-        if (statuses.isEmpty() || statuses.any { it !in terminalStates }) return null
+        if (statuses.isEmpty() || statuses.size > 255 || statuses.any { it !in terminalStates }) return null
         return statuses.indices.filter { statuses[it] == "FAILED" }
     }
 }

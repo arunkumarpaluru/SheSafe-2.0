@@ -49,17 +49,31 @@ fun SafetyToolsCard() {
     }
 
     LaunchedEffect(sirenOn) {
-        if (sirenOn) {
-            val tone = ToneGenerator(AudioManager.STREAM_ALARM, 100)
-            try {
-                while (sirenOn) {
+        if (!sirenOn) return@LaunchedEffect
+        val tone = try {
+            ToneGenerator(AudioManager.STREAM_ALARM, 100)
+        } catch (_: RuntimeException) {
+            error = "Audio output is unavailable on this device."
+            sirenOn = false
+            return@LaunchedEffect
+        }
+        try {
+            while (sirenOn) {
+                val started = try {
                     tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 650)
-                    delay(900)
+                } catch (_: RuntimeException) {
+                    false
                 }
-            } finally {
-                tone.stopTone()
-                tone.release()
+                if (!started) {
+                    error = "Audio output is unavailable on this device."
+                    sirenOn = false
+                    break
+                }
+                delay(900)
             }
+        } finally {
+            runCatching { tone.stopTone() }
+            runCatching { tone.release() }
         }
     }
 

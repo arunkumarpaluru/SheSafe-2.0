@@ -113,7 +113,8 @@ object EvidenceVault {
 
     @Synchronized
     fun loadAudio(context: Context, file: File): ByteArray? {
-        if (!file.name.startsWith("evidence_audio_")) return null
+        if (!EvidenceVaultPolicy.isEncryptedAudioFileName(file.name) ||
+            !EvidenceVaultPolicy.isValidEncryptedAudioFileSize(file.length())) return null
         return decryptFile(context, file)
     }
 
@@ -121,7 +122,7 @@ object EvidenceVault {
         return try {
             val safeParent = directory(context).canonicalFile
             val candidate = file.canonicalFile
-            if (candidate.parentFile != safeParent || !candidate.name.endsWith(".enc")) return null
+            if (candidate.parentFile != safeParent || !EvidenceVaultPolicy.isEncryptedEvidenceFileName(candidate.name)) return null
             if (!EvidenceVaultPolicy.isValidEncryptedFileSize(candidate.length())) return null
             val bytes = candidate.readBytes()
             var iv: ByteArray? = null
@@ -146,6 +147,8 @@ object EvidenceVault {
     fun loadPhoto(context: Context, file: File): Bitmap? {
         // Reuse the canonical-path check used by audio playback so a caller cannot
         // supply an arbitrary .enc file outside the private evidence directory.
+        if (!EvidenceVaultPolicy.isEncryptedPhotoFileName(file.name) ||
+            !EvidenceVaultPolicy.isValidEncryptedPhotoFileSize(file.length())) return null
         val plain = decryptFile(context, file) ?: return null
         return try {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -161,7 +164,7 @@ object EvidenceVault {
 
     fun list(context: Context): List<EvidenceItem> =
         directory(context).listFiles()?.filter {
-            it.isFile && it.name.startsWith("evidence_") && it.name.endsWith(".enc") &&
+            it.isFile && EvidenceVaultPolicy.isEncryptedEvidenceFileName(it.name) &&
                 EvidenceVaultPolicy.isValidEncryptedFileSize(it.length())
         }
             ?.sortedByDescending { it.lastModified() }
@@ -170,7 +173,7 @@ object EvidenceVault {
     fun delete(context: Context, file: File): Boolean {
         val safeParent = directory(context).canonicalFile
         val candidate = file.canonicalFile
-        return candidate.parentFile == safeParent && candidate.name.endsWith(".enc") && candidate.delete()
+        return candidate.parentFile == safeParent && EvidenceVaultPolicy.isEncryptedEvidenceFileName(candidate.name) && candidate.delete()
     }
 
     /** Deletes every encrypted evidence file and its dedicated Keystore key. */

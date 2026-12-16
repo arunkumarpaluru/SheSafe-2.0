@@ -54,3 +54,39 @@ class GuardianRevocationQueuePolicyTest {
         )
     }
 }
+
+class GuardianRevocationQueuePolicyAdditionalTests {
+    private fun id(number: Int) =
+        "550e8400-e29b-41d4-a716-" + number.toString().padStart(12, '0')
+
+
+    @Test fun normalizesUuidCaseBeforeDeduplicatingQueueEntries() {
+        assertEquals(
+            listOf(id(1)),
+            GuardianRevocationQueuePolicy.normalize(listOf(id(1).uppercase(), id(1)))
+        )
+        assertEquals(
+            listOf(id(1)),
+            GuardianRevocationQueuePolicy.add(listOf(id(1)), id(1).uppercase())
+        )
+    }
+
+    @Test fun removesQueuedSessionRegardlessOfUuidLetterCase() {
+        assertEquals(
+            listOf(id(2)),
+            GuardianRevocationQueuePolicy.remove(listOf(id(1).uppercase(), id(2)), id(1))
+        )
+    }
+    @Test fun caseVariantsDoNotConsumeAdditionalQueueCapacity() {
+        val firstHundred = (1..100).map(::id)
+        val withCaseDuplicate = firstHundred + id(1).uppercase()
+        assertEquals(100, GuardianRevocationQueuePolicy.normalize(withCaseDuplicate).size)
+        assertNull(GuardianRevocationQueuePolicy.add(withCaseDuplicate, id(101)))
+    }
+
+    @Test fun rejectsNonVersionFourAndWrongVariantSessionIdentifiers() {
+        assertNull(GuardianRevocationQueuePolicy.add(emptyList(), "550e8400-e29b-11d4-a716-446655440000"))
+        assertNull(GuardianRevocationQueuePolicy.add(emptyList(), "550e8400-e29b-41d4-7116-446655440000"))
+    }
+
+}

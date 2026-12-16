@@ -62,3 +62,37 @@ class MedicalProfilePolicyTest {
         assertEquals(500, result.emergencyNote.length)
     }
 }
+
+class MedicalProfilePolicyAdditionalTests {
+
+    @Test fun sanitizingAnAlreadySanitizedProfileIsIdempotent() {
+        val original = MedicalProfile(
+            bloodGroup = " A+\u202E ",
+            allergies = "pollen\u0000seasonal\nlatex",
+            conditions = "asthma\u2066COPD\u2069",
+            medications = " inhaler ",
+            emergencyNote = "Call\u200Fguardian"
+        )
+        val once = MedicalProfilePolicy.sanitize(original)
+        assertEquals(once, MedicalProfilePolicy.sanitize(once))
+    }
+
+    @Test fun fieldLimitsDoNotSplitSupplementaryUnicodeCharacters() {
+        val value = "a".repeat(499) + "😀" + "tail"
+        val result = MedicalProfilePolicy.sanitize(MedicalProfile(allergies = value)).allergies
+        assertEquals(500, result.codePointCount(0, result.length))
+        assertEquals(true, result.endsWith("😀"))
+    }
+
+    @Test fun removesSupplementaryFormatControlsWhilePreservingEmojiJoiners() {
+        val supplementaryFormat = String(Character.toChars(0xE0001))
+        val familyEmoji = "👨‍👩‍👧‍👦"
+        assertEquals("safe", MedicalProfilePolicy.sanitize(
+            MedicalProfile(allergies = "safe$supplementaryFormat")
+        ).allergies)
+        assertEquals(familyEmoji, MedicalProfilePolicy.sanitize(
+            MedicalProfile(allergies = familyEmoji)
+        ).allergies)
+    }
+
+}

@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { isValidShareToken, isValidSessionId, isValidSessionDurationMinutes, isExpiredTimestamp, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters } = require("./security");
+const { isValidShareToken, isValidSessionId, normalizeSessionId, isValidSessionDurationMinutes, isExpiredTimestamp, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters } = require("./security");
 
 test("accepts only a 256-bit base64url share token shape", () => {
   assert.equal(isValidShareToken("A".repeat(43)), true);
@@ -117,4 +117,38 @@ test("does not label old or materially future-dated fixes as live", () => {
   assert.equal(isLocationStale(now, Number.NaN), true);
   assert.equal(isLocationStale(now, Number.POSITIVE_INFINITY), true);
   assert.equal(isLocationStale(Number.MAX_SAFE_INTEGER, Number.MIN_SAFE_INTEGER), true);
+});
+
+test("accepts location timestamps exactly at both allowed skew boundaries", () => {
+  const now = 1_800_000_000_000;
+  assert.equal(isValidLocationPoint({ latitude: 0, longitude: 0, capturedAtMillis: now - 300_000 }, now), true);
+  assert.equal(isValidLocationPoint({ latitude: 0, longitude: 0, capturedAtMillis: now + 300_000 }, now), true);
+  assert.equal(isValidLocationPoint({ latitude: 0, longitude: 0, capturedAtMillis: now - 300_001 }, now), false);
+  assert.equal(isValidLocationPoint({ latitude: 0, longitude: 0, capturedAtMillis: now + 300_001 }, now), false);
+});
+
+test("accuracy normalization preserves the cap boundary and clamps larger values", () => {
+  assert.equal(normalizeAccuracyMeters(10_000), 10_000);
+  assert.equal(normalizeAccuracyMeters(10_000.01), 10_000);
+});
+test("accepts URL-safe token alphabet including dash and underscore", () => {
+  assert.equal(isValidShareToken("-".repeat(43)), true);
+  assert.equal(isValidShareToken("_".repeat(43)), true);
+  assert.equal(isValidShareToken("A".repeat(42) + "="), false);
+});
+test("accepts exact geographic coordinate bounds and rejects adjacent out-of-range values", () => {
+  const now = 1_800_000_000_000;
+  assert.equal(isValidLocationPoint({ latitude: -90, longitude: -180, capturedAtMillis: now }, now), true);
+  assert.equal(isValidLocationPoint({ latitude: 90, longitude: 180, capturedAtMillis: now }, now), true);
+  assert.equal(isValidLocationPoint({ latitude: 90.000001, longitude: 0, capturedAtMillis: now }, now), false);
+  assert.equal(isValidLocationPoint({ latitude: 0, longitude: -180.000001, capturedAtMillis: now }, now), false);
+});
+
+test("normalizes valid session UUIDs to lowercase and rejects invalid identifiers", () => {
+  const upper = "550E8400-E29B-41D4-A716-446655440000";
+  const lower = "550e8400-e29b-41d4-a716-446655440000";
+  assert.equal(normalizeSessionId(upper), lower);
+  assert.equal(normalizeSessionId(lower), lower);
+  assert.equal(normalizeSessionId("../locationSessions/session"), null);
+  assert.equal(normalizeSessionId(null), null);
 });

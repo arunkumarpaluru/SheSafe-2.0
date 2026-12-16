@@ -26,3 +26,19 @@ class LocationUploadCallbackPolicyTest {
         assertFalse(LocationUploadCallbackPolicy.isCurrentSession(sessionA, "bad-id"))
     }
 }
+
+class LocationUploadCallbackPolicyAdditionalTests {
+    private val sessionA = "550e8400-e29b-41d4-a716-446655440000"
+
+
+    @Test fun acceptsCallbackWhenUuidDiffersOnlyByHexLetterCase() {
+        assertTrue(LocationUploadCallbackPolicy.isCurrentSession(sessionA.uppercase(), sessionA))
+        assertTrue(LocationUploadCallbackPolicy.isCurrentSession(sessionA, sessionA.uppercase()))
+    }
+
+    @Test fun rejectsMalformedCallbackEvenWhenCurrentSessionIsValid() {
+        assertFalse(LocationUploadCallbackPolicy.isCurrentSession(sessionA, "550e8400-e29b-11d4-a716-446655440000"))
+        assertFalse(LocationUploadCallbackPolicy.isCurrentSession(sessionA, "../locationSessions/session"))
+    }
+
+}

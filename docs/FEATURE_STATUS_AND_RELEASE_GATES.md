@@ -7,13 +7,13 @@ This document distinguishes implemented source behavior, platform limitations an
 | Capability | Current behavior | Boundary / validation |
 |---|---|---|
 | Emergency SOS | Confirmation dialog; configurable 0–30 second manual cancellation countdown; carrier SMS attempts to saved contacts; call attempt to primary | Requires runtime permissions, telephony-capable device, SIM and carrier service; no delivery guarantee |
-| Emergency contacts | Stores 1–5 contacts locally and enforces exactly one primary | Users must enter and verify numbers |
+| Emergency contacts | Stores 1–5 contacts locally, enforces exactly one primary, strips control/format characters from names and counts the 60-character limit by Unicode code point | Phone input accepts 7–15 ASCII digits with optional leading `+`; users must enter and verify numbers |
 | SMS status/history | Per-recipient multipart sent/delivery callbacks, event IDs, persisted history and configurable retention | Delivery report is not proof of human reading or acknowledgement |
 | SMS retry | WorkManager retries only parts explicitly reported failed by Android, at most twice | No retry solely because a delivery receipt is absent; verify with physical SIMs |
 | SOS location | Requests fresh foreground GPS/network fix for up to five seconds; validates coordinates, timestamp and accuracy; labels low-accuracy fixes; falls back to validated cached location | No continuous tracking required for SOS; permission/provider availability and device testing apply |
 | Manual/SOS live location | Explicit opt-in temporary share with visible foreground service and revocable guardian link | Firebase project deployment, guardian viewer tests, expiry/revocation tests and real-device background testing remain |
 | Evidence capture | User-started photo/audio capture, encrypted local storage and explicit deletion | Audio playback and full review/retention workflow remain; no automatic upload |
-| Medical ID | Local medical details in encrypted preferences; optional user-enabled inclusion in SOS SMS | Test encryption migration/failure and deletion on devices |
+| Medical ID | Local medical details in encrypted preferences; optional user-enabled inclusion in SOS SMS; fields are bounded by Unicode code point and sanitized for control/format characters while preserving text joiners | Test encryption migration/failure and deletion on devices |
 | Hardware SOS gestures | Foreground shake and volume-key gestures with cooldown and duplicate-request guard | Not a guaranteed background or lock-screen trigger; thresholds require device tuning |
 | Safety tools | Repeating alarm, camera-flash control and simulated incoming-call screen | Hardware and permissions vary; simulated call is not a real call |
 | Readiness diagnostics | Reports contact setup, permissions, location provider, validated internet, cellular hardware, battery and power-saver status | Does not verify active SIM registration, signal strength, carrier delivery or emergency-service reachability |

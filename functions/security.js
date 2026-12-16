@@ -14,6 +14,10 @@ function isValidSessionId(value) {
     /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
+function normalizeSessionId(value) {
+  return isValidSessionId(value) ? value.toLowerCase() : null;
+}
+
 function isValidSessionDurationMinutes(value) {
   return Number.isInteger(value) && value >= 5 && value <= 1440;
 }
@@ -64,4 +68,4 @@ function isLocationStale(capturedAtMillis, now = Date.now()) {
   return ageMs < -ALLOWED_FUTURE_CLOCK_SKEW_MS || ageMs > LIVE_LOCATION_MAX_AGE_MS;
 }
 
-module.exports = { isValidShareToken, isValidSessionId, isValidSessionDurationMinutes, isExpiredTimestamp, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters };
+module.exports = { isValidShareToken, isValidSessionId, normalizeSessionId, isValidSessionDurationMinutes, isExpiredTimestamp, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters };
