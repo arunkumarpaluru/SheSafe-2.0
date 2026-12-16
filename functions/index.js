@@ -2,7 +2,7 @@ const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https")
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const crypto = require("node:crypto");
-const { isValidShareToken, isValidLocationPoint, isNewerLocationPoint, isLocationStale } = require("./security");
+const { isValidShareToken, isValidLocationPoint, isNewerLocationPoint, isLocationUploadIntervalAllowed, canCreateLocationShare, isLocationStale } = require("./security");
 
 initializeApp();
 const db = getFirestore();
@@ -28,12 +28,26 @@ exports.createLocationShare = onCall({ region: REGION, enforceAppCheck: false },
   const expiresAt = Timestamp.fromMillis(Date.now() + Math.min(requestedMinutes * 60000, MAX_SESSION_MS));
   const sessionRef = db.collection("locationSessions").doc(sessionId);
   const tokenRef = db.collection("locationShareTokens").doc(hashToken(token));
+  const rateRef = db.collection("locationShareRateLimits").doc(uid);
   await db.runTransaction(async (tx) => {
+    const rateSnap = await tx.get(rateRef);
+    const rate = rateSnap.exists ? rateSnap.data() : {};
+    const now = Date.now();
+    const windowStartedAt = rate.windowStartedAt?.toMillis?.() ?? null;
+    const count = rate.count ?? 0;
+    if (!canCreateLocationShare(windowStartedAt, count, now)) {
+      throw new HttpsError("resource-exhausted", "Too many sharing sessions were created. Try again later.");
+    }
+    const resetWindow = windowStartedAt == null || now - windowStartedAt >= 60 * 60 * 1000;
     tx.create(sessionRef, {
       ownerUid: uid, purpose, active: true, createdAt: Timestamp.now(),
       expiresAt, lastLocation: null, lastUpdatedAt: null
     });
     tx.create(tokenRef, { sessionId, ownerUid: uid, active: true, createdAt: Timestamp.now(), expiresAt });
+    tx.set(rateRef, {
+      windowStartedAt: Timestamp.fromMillis(resetWindow ? now : windowStartedAt),
+      count: resetWindow ? 1 : count + 1
+    });
   });
   const shareUrl = `https://${projectId}.web.app/share.html#${token}`;
   return { sessionId, shareUrl, expiresAtMillis: expiresAt.toMillis() };
@@ -59,6 +73,10 @@ exports.updateSharedLocation = onCall({ region: REGION, enforceAppCheck: false }
     if (session.ownerUid !== request.auth.uid) throw new HttpsError("permission-denied", "Not the session owner.");
     if (!session.active || session.expiresAt.toMillis() <= Date.now()) throw new HttpsError("failed-precondition", "Sharing session expired or stopped.");
     const previousCapturedAtMillis = session.lastLocation?.capturedAt?.toMillis?.() ?? null;
+    const previousUpdatedAtMillis = session.lastUpdatedAt?.toMillis?.() ?? null;
+    if (!isLocationUploadIntervalAllowed(previousUpdatedAtMillis)) {
+      throw new HttpsError("resource-exhausted", "Location updates are temporarily rate limited.");
+    }
     if (!isNewerLocationPoint(previousCapturedAtMillis, capturedAtMillis)) {
       throw new HttpsError("failed-precondition", "An older or duplicate location update cannot replace newer data.");
     }

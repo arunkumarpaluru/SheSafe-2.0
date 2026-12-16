@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { isValidShareToken, isValidLocationPoint, isNewerLocationPoint, isLocationStale } = require("./security");
+const { isValidShareToken, isValidLocationPoint, isNewerLocationPoint, isLocationUploadIntervalAllowed, canCreateLocationShare, isLocationStale } = require("./security");
 
 test("accepts only a 256-bit base64url share token shape", () => {
   assert.equal(isValidShareToken("A".repeat(43)), true);
@@ -41,4 +41,22 @@ test("accepts only strictly newer location updates", () => {
   assert.equal(isNewerLocationPoint(1_800_000_000_001, 1_800_000_000_000), false);
   assert.equal(isNewerLocationPoint(null, Number.NaN), false);
   assert.equal(isNewerLocationPoint(Number.NaN, 1_800_000_000_000), false);
+});
+
+test("rate limits location writes while allowing the normal 30-second client cadence", () => {
+  const now = 1_800_000_000_000;
+  assert.equal(isLocationUploadIntervalAllowed(null, now), true);
+  assert.equal(isLocationUploadIntervalAllowed(now - 9_999, now), false);
+  assert.equal(isLocationUploadIntervalAllowed(now - 10_000, now), true);
+  assert.equal(isLocationUploadIntervalAllowed(now + 1, now), false);
+});
+
+test("limits share creation to ten sessions per rolling hour", () => {
+  const now = 1_800_000_000_000;
+  assert.equal(canCreateLocationShare(null, 0, now), true);
+  assert.equal(canCreateLocationShare(now - 3_600_000, 10, now), true);
+  assert.equal(canCreateLocationShare(now - 1, 9, now), true);
+  assert.equal(canCreateLocationShare(now - 1, 10, now), false);
+  assert.equal(canCreateLocationShare(now + 1, 1, now), false);
+  assert.equal(canCreateLocationShare(now - 1, -1, now), false);
 });
