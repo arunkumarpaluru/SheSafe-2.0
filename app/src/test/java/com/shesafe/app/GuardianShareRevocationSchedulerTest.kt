@@ -1,5 +1,6 @@
 package com.shesafe.app
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,4 +14,12 @@ class GuardianShareRevocationSchedulerTest {
         assertFalse(GuardianShareRevocationScheduler.isValidSessionId("not-a-uuid"))
         assertFalse(GuardianShareRevocationScheduler.isValidSessionId(""))
     }
+    @Test fun workNameCanonicalizesUuidCaseToPreventDuplicateScheduledJobs() {
+        val id = "550e8400-e29b-41d4-a716-446655440000"
+        assertEquals(
+            GuardianShareRevocationWorker.workName(id),
+            GuardianShareRevocationWorker.workName(id.uppercase())
+        )
+    }
+
 }
