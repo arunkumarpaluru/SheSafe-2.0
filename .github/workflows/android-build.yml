@@ -17,6 +17,7 @@ concurrency:
 jobs:
   debug-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -47,6 +48,11 @@ jobs:
       - name: Compile instrumentation test APK
         run: gradle --no-daemon assembleDebugAndroidTest
       - name: Run Android instrumentation tests on API 35 emulator
+        id: emulator-tests
+        timeout-minutes: 20
+        continue-on-error: true
+        env:
+          ANDROID_I_WANT_MY_TCG: 'yes'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -78,3 +84,8 @@ jobs:
           path: app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Fail workflow when emulator instrumentation fails
+        if: steps.emulator-tests.outcome == 'failure'
+        run: |
+          echo "Android emulator instrumentation failed or timed out. Build artifacts were uploaded for diagnosis."
+          exit 1
