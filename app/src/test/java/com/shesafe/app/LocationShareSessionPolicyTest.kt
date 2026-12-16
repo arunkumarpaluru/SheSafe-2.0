@@ -168,4 +168,10 @@ class LocationShareSessionPolicyAdditionalTests {
         assertFalse(LocationShareSessionPolicy.isValid(id, shareUrl, maximum + 1L, now, 1440, "shesafe.example"))
     }
 
+    @Test fun shareTokenMustUseExactlyFortyThreeUrlSafeCharacters() {
+        assertTrue(LocationShareSessionPolicy.isValid(id, shareUrl, now + 60_000L, now, 60, "shesafe.example"))
+        assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share.html#" + "A".repeat(42), now + 60_000L, now, 60, "shesafe.example"))
+        assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example/share.html#" + "A".repeat(44), now + 60_000L, now, 60, "shesafe.example"))
+    }
+
 }
