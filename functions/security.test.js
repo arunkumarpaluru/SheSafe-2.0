@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { isValidShareToken, isValidLocationPoint, isLocationStale } = require("./security");
+const { isValidShareToken, sessionDurationMinutes, isValidLocationPoint, isLocationStale } = require("./security");
 
 test("accepts only a 256-bit base64url share token shape", () => {
   assert.equal(isValidShareToken("A".repeat(43)), true);
@@ -10,6 +10,19 @@ test("accepts only a 256-bit base64url share token shape", () => {
   assert.equal(isValidShareToken("A".repeat(44)), false);
   assert.equal(isValidShareToken("A".repeat(42) + "!"), false);
   assert.equal(isValidShareToken(null), false);
+});
+
+test("uses the documented default expiry only when the field is omitted", () => {
+  assert.equal(sessionDurationMinutes(undefined), 60);
+});
+
+test("accepts only integer expiry values within the five-minute to 24-hour range", () => {
+  assert.equal(sessionDurationMinutes(5), 5);
+  assert.equal(sessionDurationMinutes(60), 60);
+  assert.equal(sessionDurationMinutes(1440), 1440);
+  for (const value of [null, 0, 4, 1441, -1, 5.5, "60", "", true, false, NaN, Infinity]) {
+    assert.equal(sessionDurationMinutes(value), null, `expected ${String(value)} to be rejected`);
+  }
 });
 
 test("validates coordinate ranges and rejects stale/future timestamps", () => {
