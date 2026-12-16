@@ -1011,8 +1011,9 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
             if (selectedTab == 4) {
                 item { PageHeading("Profile & settings", "Manage device permissions, medical details and safety tools.") }
                 item { AppLanguageSettingsCard() }
+                item { EncryptedBackupCard() }
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White))
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(stringResource(R.string.permission_center_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
                             Text(stringResource(R.string.permission_center_description), style = MaterialTheme.typography.bodySmall, color = muted)
