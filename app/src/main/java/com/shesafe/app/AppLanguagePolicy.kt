@@ -30,5 +30,9 @@ object AppLanguagePolicy {
         AppLanguage("اردو", "ur-IN", "ur")
     )
     const val SYSTEM = "system"
-    fun resolve(tag: String?): String = if (tag == SYSTEM) SYSTEM else languages.firstOrNull { it.tag == tag }?.tag ?: SYSTEM
+    fun resolve(tag: String?): String {
+        if (tag.isNullOrBlank() || tag.equals(SYSTEM, ignoreCase = true)) return SYSTEM
+        val canonical = java.util.Locale.forLanguageTag(tag.trim().replace('_', '-')).toLanguageTag()
+        return languages.firstOrNull { it.tag.equals(canonical, ignoreCase = true) }?.tag ?: SYSTEM
+    }
 }
