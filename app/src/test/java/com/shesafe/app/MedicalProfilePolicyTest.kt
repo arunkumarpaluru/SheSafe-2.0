@@ -62,3 +62,15 @@ class MedicalProfilePolicyTest {
         assertEquals(500, result.emergencyNote.length)
     }
 }
+
+    @Test fun sanitizingAnAlreadySanitizedProfileIsIdempotent() {
+        val original = MedicalProfile(
+            bloodGroup = " A+\\u202E ",
+            allergies = "pollen\\u0000seasonal\\nlatex",
+            conditions = "asthma\\u2066COPD\\u2069",
+            medications = " inhaler ",
+            emergencyNote = "Call\\u200Fguardian"
+        )
+        val once = MedicalProfilePolicy.sanitize(original)
+        assertEquals(once, MedicalProfilePolicy.sanitize(once))
+    }
