@@ -90,7 +90,7 @@ This repository does **not** currently contain the project's `app/google-service
 5. Configure App Check for every client before enforcing it. Callable functions currently have App Check enforcement disabled; do not enable enforcement until both Android and guardian clients provide valid tokens.
 6. Test session creation, update, stop/revocation, expiry, stale/waiting viewer states, permission denial, network loss, process death, reboot, and Android background restrictions on supported physical devices.
 
-The public guardian lookup endpoint is bearer-token protected. The share token is high entropy and only its hash is stored. This does not eliminate endpoint abuse risk; add production monitoring and consider rate limiting/edge protection before public deployment. Never commit Firebase service-account credentials or release-signing keys.
+The public guardian lookup endpoint is bearer-token protected. The share token is high entropy and only its hash is stored. Location updates are accepted only when their capture timestamp is strictly newer than the last accepted point, preventing delayed or duplicate requests from replacing a more recent fix. This ordering guard is covered by backend unit tests. This does not eliminate endpoint abuse risk; add production monitoring and consider rate limiting/edge protection before public deployment. Never commit Firebase service-account credentials or release-signing keys.
 
 ## Latest verified CI build
 
