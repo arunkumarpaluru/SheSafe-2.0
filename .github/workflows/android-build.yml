@@ -46,6 +46,14 @@ jobs:
         run: gradle --no-daemon assembleDebug
       - name: Compile instrumentation test APK
         run: gradle --no-daemon assembleDebugAndroidTest
+      - name: Run Android instrumentation tests on API 35 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: gradle --no-daemon connectedDebugAndroidTest
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
