@@ -36,7 +36,7 @@ class PrivacyControlsInstrumentedTest {
             .edit().putString("destination", "Private destination").commit()
 
         assertTrue(EvidenceVault.saveAudio(context, byteArrayOf(1, 2, 3, 4)))
-        val interruptedAudio = File(context.cacheDir, "evidence_audio_interrupted.m4a")
+        val interruptedAudio = File(context.cacheDir, "evidence_audio_123456789.m4a")
         interruptedAudio.writeBytes(byteArrayOf(5, 6, 7))
 
         assertTrue(PrivacyControls.clearAllPersonalData(context))
