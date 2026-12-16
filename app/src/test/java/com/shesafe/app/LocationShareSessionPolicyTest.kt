@@ -45,6 +45,13 @@ class LocationShareSessionPolicyTest {
         assertFalse(LocationShareSessionPolicy.parseExpiryMillis(Double.NaN) != null)
     }
 
+    @Test fun expiryParserRejectsNegativeNonFiniteAndOverflowingValues() {
+        assertFalse(LocationShareSessionPolicy.parseExpiryMillis(-1L) != null)
+        assertFalse(LocationShareSessionPolicy.parseExpiryMillis(Double.POSITIVE_INFINITY) != null)
+        assertFalse(LocationShareSessionPolicy.parseExpiryMillis(Double.NEGATIVE_INFINITY) != null)
+        assertFalse(LocationShareSessionPolicy.parseExpiryMillis(Long.MAX_VALUE.toString() + "0") != null)
+    }
+
     @Test fun acceptsHttpsUuidSessionWithinRequestedExpiry() {
         assertTrue(LocationShareSessionPolicy.isValid(id, shareUrl, now + 3_600_000L, now, 60, "shesafe.example"))
     }
