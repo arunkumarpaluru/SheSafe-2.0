@@ -122,8 +122,8 @@ object EvidenceVault {
         return try {
             val safeParent = directory(context).canonicalFile
             val candidate = file.canonicalFile
-            if (candidate.parentFile != safeParent || !EvidenceVaultPolicy.isEncryptedEvidenceFileName(candidate.name)) return null
-            if (!EvidenceVaultPolicy.isValidEncryptedFileSize(candidate.length())) return null
+            if (candidate.parentFile != safeParent ||
+                !EvidenceVaultPolicy.isValidEncryptedEvidenceFile(candidate.name, candidate.length())) return null
             val bytes = candidate.readBytes()
             var iv: ByteArray? = null
             var encrypted: ByteArray? = null
@@ -164,8 +164,7 @@ object EvidenceVault {
 
     fun list(context: Context): List<EvidenceItem> =
         directory(context).listFiles()?.filter {
-            it.isFile && EvidenceVaultPolicy.isEncryptedEvidenceFileName(it.name) &&
-                EvidenceVaultPolicy.isValidEncryptedFileSize(it.length())
+            it.isFile && EvidenceVaultPolicy.isValidEncryptedEvidenceFile(it.name, it.length())
         }
             ?.sortedByDescending { it.lastModified() }
             ?.map { EvidenceItem(it, it.lastModified()) } ?: emptyList()
