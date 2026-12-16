@@ -27,7 +27,11 @@ class LocationUploadCallbackPolicyTest {
     }
 }
 
+class LocationUploadCallbackPolicyAdditionalTests {
+
     @Test fun acceptsCallbackWhenUuidDiffersOnlyByHexLetterCase() {
         assertTrue(LocationUploadCallbackPolicy.isCurrentSession(sessionA.uppercase(), sessionA))
         assertTrue(LocationUploadCallbackPolicy.isCurrentSession(sessionA, sessionA.uppercase()))
     }
+
+}
