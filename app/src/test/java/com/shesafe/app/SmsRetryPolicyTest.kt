@@ -73,6 +73,10 @@ class SmsRetryPolicyTest {
         assertEquals(false, SmsRetryPolicy.isValidCallback(0, 256, 0))
     }
 
+    @Test fun acceptsMaximumSupportedMultipartPartCount() {
+        assertEquals(true, SmsRetryPolicy.isValidCallback(254, 255, 0, 0, 255))
+    }
+
     @Test fun callbackIdentityRejectsNegativeAndStaleAttempts() {
         assertEquals(false, SmsRetryPolicy.isValidCallback(0, 1, -1))
         assertEquals(true, SmsRetryPolicy.isValidCallback(0, 1, 0, 1))
