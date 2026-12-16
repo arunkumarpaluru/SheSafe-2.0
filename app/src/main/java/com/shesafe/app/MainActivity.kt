@@ -1198,7 +1198,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
 private fun PageHeading(title: String, subtitle: String) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = SheOnSurface)
-        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color(0xFF684B5A))
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = SheMuted)
     }
 }
 
@@ -1215,8 +1215,8 @@ private fun FeatureTile(icon: String, title: String, subtitle: String, modifier:
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(Modifier.fillMaxSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text(icon, fontSize = 27.sp, color = Color(0xFFE91E63), fontWeight = FontWeight.Bold)
-            Text(title, fontWeight = FontWeight.Bold, color = Color(0xFF351326), style = MaterialTheme.typography.labelMedium)
+            Text(icon, fontSize = 27.sp, color = ShePink, fontWeight = FontWeight.Bold)
+            Text(title, fontWeight = FontWeight.Bold, color = SheOnSurface, style = MaterialTheme.typography.labelMedium)
             Text(subtitle, color = SheMuted, style = MaterialTheme.typography.labelSmall)
         }
     }
