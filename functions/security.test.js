@@ -1,6 +1,8 @@
 "use strict";
 
 const test = require("node:test");
+const fs = require("node:fs");
+const path = require("node:path");
 const assert = require("node:assert/strict");
 const { isValidShareToken, isValidGuardianAcknowledgementResponse, isValidLocationPoint, isNewerLocationPoint, isLocationUploadIntervalAllowed, canCreateLocationShare, isLocationStale } = require("./security");
 
@@ -67,4 +69,12 @@ test("accepts only the defined guardian acknowledgement responses", () => {
   assert.equal(isValidGuardianAcknowledgementResponse("NEED_HELP"), true);
   assert.equal(isValidGuardianAcknowledgementResponse("yes"), false);
   assert.equal(isValidGuardianAcknowledgementResponse(null), false);
+});
+
+
+test("requires App Check on every authenticated callable endpoint", () => {
+  const source = fs.readFileSync(path.join(__dirname, "index.js"), "utf8");
+  const endpoints = [...source.matchAll(/exports\\.(\\w+)\\s*=\\s*onCall\\(\\{\\s*region:\\s*REGION,\\s*enforceAppCheck:\\s*(true|false)/g)];
+  assert.equal(endpoints.length, 6);
+  assert.ok(endpoints.every((match) => match[2] === "true"));
 });

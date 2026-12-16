@@ -10,6 +10,19 @@ object VoiceCompanionPolicy {
             .replace(Regex("\\s+"), " ")
             .trim()
 
+    fun responseResourceFor(input: String): Int {
+        val text = normalize(input)
+        return when {
+            text.contains("alone") -> R.string.voice_response_alone
+            text.contains("taxi") || text.contains("cab") || text.contains("ride") -> R.string.voice_response_ride
+            text.contains("home") || text.contains("arrived") -> R.string.voice_response_home
+            text.contains("call") || text.contains("guardian") || text.contains("contact") -> R.string.voice_response_contact
+            text.contains("unsafe") || text.contains("scared") || text.contains("follow") -> R.string.voice_response_unsafe
+            text.contains("safe") -> R.string.voice_response_safe
+            else -> R.string.voice_response_default
+        }
+    }
+
     fun responseFor(input: String): String {
         val text = normalize(input)
         return when {

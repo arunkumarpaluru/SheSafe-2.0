@@ -146,4 +146,11 @@ Please contact me and arrange help.</string>
     <string name="voice_speak_description">Read companion reply aloud</string>
     <string name="voice_stop_description">Stop speech output</string>
     <string name="voice_immediate_help">For immediate assistance, use the main SOS button. Text-to-speech availability depends on voices installed on this device.</string>
+    <string name="voice_response_alone">If you feel unsafe, move toward a well-lit public place or trusted staff. Would you like to contact your trusted people?</string>
+    <string name="voice_response_ride">Check that the vehicle and driver match your booking. Share your trip details with someone you trust and keep your phone accessible.</string>
+    <string name="voice_response_home">I am glad you checked in. If you have reached a safe place, you can end this safety session.</string>
+    <string name="voice_response_contact">You can use the SOS button to message all saved contacts and call your primary contact.</string>
+    <string name="voice_response_unsafe">Move toward people and a staffed, well-lit place if possible. If there is immediate danger, use the SOS button.</string>
+    <string name="voice_response_safe">Thank you for telling me. Stay aware of your surroundings and let a trusted person know when you arrive.</string>
+    <string name="voice_response_default">Choose a check-in topic above. If you need immediate help, use the SOS button.</string>
 </resources>

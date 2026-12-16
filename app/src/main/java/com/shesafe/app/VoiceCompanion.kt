@@ -155,7 +155,7 @@ fun VoiceCompanionCard() {
                 OutlinedButton(
                     onClick = {
                         selectedTopic = label
-                        reply = VoiceCompanionPolicy.responseFor(phrase)
+                        reply = context.getString(VoiceCompanionPolicy.responseResourceFor(phrase))
                         status = "Showing guidance for $label."
                     },
                     modifier = Modifier.fillMaxWidth()

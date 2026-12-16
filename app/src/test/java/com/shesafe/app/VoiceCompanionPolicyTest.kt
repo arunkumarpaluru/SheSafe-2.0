@@ -1,23 +1,16 @@
 package com.shesafe.app
 
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class VoiceCompanionPolicyTest {
-    @Test fun selectsPresetReplyForCommonTravelScenarios() {
-        assertTrue(VoiceCompanionPolicy.responseFor("I am alone").contains("well-lit public place"))
-        assertTrue(VoiceCompanionPolicy.responseFor("My taxi is late").contains("driver match your booking"))
-        assertTrue(VoiceCompanionPolicy.responseFor("I arrived home").contains("glad you checked in"))
-        assertTrue(VoiceCompanionPolicy.responseFor("Please call my guardian").contains("primary contact"))
-        assertTrue(VoiceCompanionPolicy.responseFor("I feel unsafe").contains("staffed, well-lit place"))
-        assertTrue(VoiceCompanionPolicy.responseFor("I am safe").contains("Thank you"))
-    }
-
-    @Test fun unknownTopicPromptsUserToChooseGuidance() {
-        assertTrue(VoiceCompanionPolicy.responseFor("Something else").contains("Choose a check-in topic"))
-    }
-
-    @Test fun emergencyTopicDoesNotClaimToHaveStartedAnAlert() {
-        assertTrue(VoiceCompanionPolicy.responseFor("I need help").contains("SOS button"))
+    @Test fun mapsPresetTopicsToLocalizedResources() {
+        assertEquals(R.string.voice_response_alone, VoiceCompanionPolicy.responseResourceFor("I am alone"))
+        assertEquals(R.string.voice_response_ride, VoiceCompanionPolicy.responseResourceFor("My taxi ride"))
+        assertEquals(R.string.voice_response_home, VoiceCompanionPolicy.responseResourceFor("I arrived home"))
+        assertEquals(R.string.voice_response_contact, VoiceCompanionPolicy.responseResourceFor("Please call my guardian"))
+        assertEquals(R.string.voice_response_unsafe, VoiceCompanionPolicy.responseResourceFor("I feel unsafe"))
+        assertEquals(R.string.voice_response_safe, VoiceCompanionPolicy.responseResourceFor("I am safe"))
+        assertEquals(R.string.voice_response_default, VoiceCompanionPolicy.responseResourceFor("other"))
     }
 }

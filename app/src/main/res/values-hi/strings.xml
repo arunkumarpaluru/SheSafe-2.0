@@ -142,4 +142,11 @@
     <string name="voice_speak_description">सहायक का जवाब ज़ोर से पढ़ें</string>
     <string name="voice_stop_description">आवाज़ रोकें</string>
     <string name="voice_immediate_help">तुरंत सहायता के लिए मुख्य SOS बटन का उपयोग करें। टेक्स्ट-टू-स्पीच इस डिवाइस में उपलब्ध आवाज़ों पर निर्भर करता है।</string>
+    <string name="voice_response_alone">यदि आप असुरक्षित महसूस करें, तो रोशनी वाली सार्वजनिक जगह या विश्वसनीय कर्मचारियों के पास जाएँ। क्या आप अपने विश्वसनीय लोगों से संपर्क करना चाहेंगी?</string>
+    <string name="voice_response_ride">वाहन और चालक की जानकारी अपनी बुकिंग से मिलाएँ। यात्रा का विवरण किसी विश्वसनीय व्यक्ति से साझा करें और फ़ोन पास रखें।</string>
+    <string name="voice_response_home">अच्छा है कि आपने चेक-इन किया। सुरक्षित जगह पहुँच गई हैं, तो यह सुरक्षा सत्र समाप्त कर सकती हैं।</string>
+    <string name="voice_response_contact">आप SOS बटन से सभी सहेजे गए संपर्कों को संदेश भेजने और मुख्य संपर्क को कॉल करने का प्रयास कर सकती हैं।</string>
+    <string name="voice_response_unsafe">यदि संभव हो, लोगों और कर्मचारियों वाली रोशनीदार जगह की ओर जाएँ। तत्काल खतरा हो तो SOS बटन का उपयोग करें।</string>
+    <string name="voice_response_safe">बताने के लिए धन्यवाद। आसपास सतर्क रहें और पहुँचने पर किसी विश्वसनीय व्यक्ति को बताएँ।</string>
+    <string name="voice_response_default">ऊपर चेक-इन का विषय चुनें। तुरंत मदद चाहिए तो SOS बटन का उपयोग करें।</string>
 </resources>
