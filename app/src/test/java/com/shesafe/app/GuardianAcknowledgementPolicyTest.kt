@@ -88,3 +88,13 @@ class GuardianAcknowledgementPolicyTest {
             )
         )
     }
+
+    @Test fun replyLengthLimitCountsUnicodeCodePoints() {
+        val recipient = listOf("+919876543210")
+        assertTrue(GuardianAcknowledgementPolicy.isValidReply(
+            "+919876543210", "😀".repeat(500), recipient
+        ))
+        assertFalse(GuardianAcknowledgementPolicy.isValidReply(
+            "+919876543210", "😀".repeat(501), recipient
+        ))
+    }
