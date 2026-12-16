@@ -5,6 +5,7 @@ Offline-first Android personal-safety application. The app opens directly withou
 **Current status:** development build with local SOS/contact workflows, Safe Journey reminders, encrypted evidence capture, Medical ID, safety tools and opt-in live-location source integrations. GitHub Actions validates backend tests, Android unit tests, lint and APK builds. Firebase project configuration/deployment and physical-device/SIM validation remain outstanding. This is not an emergency-certified or emergency-ready product. Do not rely on it as your only safety measure.
 
 ## Current implemented scope
+- Optional AI Safety Companion text check-in is available only after explicit per-message consent and Firebase configuration. The Android client sends only the submitted text to an authenticated, App Check-protected Firebase callable; the OpenAI credential remains server-side in Firebase Secret Manager. Requests are bounded and rate-limited, and the function does not persist prompt/response content. The AI provider still processes the submitted text, so users must not include identifying or sensitive information. AI does not access contacts, Medical ID, evidence, location, or SOS state and cannot send messages, place calls, or trigger SOS. It is supportive guidance, not emergency services.
 - Android 11+ app shell with system light/dark theme.
 - Local emergency contact list (1–5 contacts) stored on-device.
 - Exactly one primary contact.
@@ -99,3 +100,11 @@ The latest fully successful validation is [GitHub Actions run 49827972062](https
 The successful validation run publishes three temporary artifacts: `SheSafe-2.0-debug`, `SheSafe-2.0-instrumentation`, and `SheSafe-2.0-release-unsigned`. The release artifact is **unsigned** and is not installable as a production release until it is signed with a protected release key. Artifacts expire according to GitHub's retention policy. CI now launches an API 35 Google APIs emulator and executes the Android instrumentation smoke suite with `connectedDebugAndroidTest`; this verifies launcher activity startup in an emulator, but does not replace physical-device, carrier/SIM, GPS, background-execution, or Firebase production testing.
 
 A successful CI build verifies compilation and automated checks; it does not replace installation, carrier/SIM, GPS, background execution, Firebase deployment, guardian-link, or real-device testing. This repository is not yet a production-validated emergency service.
+
+
+## Optional AI companion deployment
+1. Configure the Android Firebase app and deploy the existing Firebase project configuration, Authentication, Firestore rules, Hosting and Functions first.
+2. Register the production App Check provider for the Android app and verify callable App Check enforcement.
+3. Set the provider credential using Firebase Secret Manager, for example `firebase functions:secrets:set OPENAI_API_KEY`. Never put the key in Android resources, source control, CI logs, or the APK.
+4. Deploy Functions and verify `safetyCompanionChat` with an authenticated, App Check-valid device. The feature remains unavailable until these owner-controlled steps are completed.
+5. Review the AI provider's current data-processing and retention terms before enabling the feature for users. The function requests non-persisted Responses API handling (`store: false`), but this is not a promise about all provider-side operational retention.
