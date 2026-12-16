@@ -804,16 +804,16 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
         containerColor = pageBg,
         bottomBar = {
             NavigationBar(containerColor = SheSurface, tonalElevation = 10.dp) {
-                listOf("Home", "Journey", "SOS", "History", "Profile").forEachIndexed { index, label ->
+                listOf("Home", "Journey", "Tools", "History", "Profile").forEachIndexed { index, label ->
                     val icon = when (index) {
                         0 -> "⌂"
                         1 -> "⌖"
-                        2 -> "♥"                        3 -> "◷"
+                        2 -> "✦"                        3 -> "◷"
                         else -> "♙"
                     }
                     NavigationBarItem(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
+                        selected = selectedTab == if (index == 2) 7 else index,
+                        onClick = { selectedTab = if (index == 2) 7 else index },
                         icon = {
                             Text(
                                 icon,
