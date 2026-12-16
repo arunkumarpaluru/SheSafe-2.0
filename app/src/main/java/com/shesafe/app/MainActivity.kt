@@ -1040,7 +1040,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 item {
                     Text("Personal safety", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { selectedTab = 2 }, modifier = Modifier.fillMaxWidth()) { Text("Manage trusted contacts") }
+                        OutlinedButton(onClick = { selectedTab = 9 }, modifier = Modifier.fillMaxWidth()) { Text("Manage trusted contacts") }
                         OutlinedButton(onClick = { selectedTab = 6 }, modifier = Modifier.fillMaxWidth()) { Text("Open Medical ID") }
                         OutlinedButton(onClick = { selectedTab = 7 }, modifier = Modifier.fillMaxWidth()) { Text("Open Safety Tools") }
                         HorizontalDivider()
