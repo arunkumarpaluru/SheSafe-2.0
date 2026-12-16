@@ -72,6 +72,9 @@ class FreshLocationPolicyTest {
 }
 
 class FreshLocationPolicyAdditionalTests {
+    private fun assess(lat: Double = 12.5, lon: Double = 80.2, timestamp: Long = 1_000_000L, now: Long = 1_005_000L, hasAccuracy: Boolean = true, accuracy: Float = 12f) =
+        FreshLocationPolicy.assessment(lat, lon, timestamp, now, hasAccuracy, accuracy)
+
     @Test fun exactlyOneHundredMetersIsNotClassifiedAsLowAccuracy() {
         assertEquals("FRESH DEVICE LOCATION", assess(accuracy = 100f))
         assertEquals("FRESH LOCATION — LOW ACCURACY", assess(accuracy = 100.01f))
