@@ -22,6 +22,8 @@ object PrivacyControls {
         val prefs = try { SecureStorage.preferences(appContext) } catch (_: Exception) { return }
         val purpose = prefs.getString("remote_location_purpose", null)
         val sessionId = prefs.getString("remote_location_session_id", null)
+        val hadRetiredJourneyState = purpose == "JOURNEY" ||
+            prefs.contains("journey_active") || prefs.contains("journey_destination") || prefs.contains("journey_eta")
         if (purpose == "JOURNEY" && !sessionId.isNullOrBlank()) {
             val queued = GuardianShareRevocationScheduler.enqueue(appContext, sessionId)
             prefs.edit().putBoolean("remote_location_sharing_active", false).commit()
@@ -52,14 +54,21 @@ object PrivacyControls {
             }
         }
         runCatching {
-            prefs.edit()
+            val cleanup = prefs.edit()
                 .remove("journey_active")
                 .remove("journey_destination")
                 .remove("journey_eta")
                 .remove("journey_guardian_prompt_enabled")
                 .remove("offline_emergency_resources")
                 .remove("offline_emergency_number")
-                .commit()
+            // Location points shared with the retired journey flow cannot be
+            // attributed safely after upgrade, so purge that legacy history.
+            if (hadRetiredJourneyState) {
+                cleanup.remove("location_session_points")
+                    .remove("location_session_last_fix")
+                    .putBoolean("location_session_active", false)
+            }
+            cleanup.commit()
         }
         LEGACY_PERSONAL_DATA_STORES.forEach { storeName ->
             runCatching { appContext.getSharedPreferences(storeName, Context.MODE_PRIVATE).edit().clear().commit() }
