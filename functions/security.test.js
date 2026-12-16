@@ -25,6 +25,14 @@ test("validates coordinate ranges and rejects stale/future timestamps", () => {
   assert.equal(isValidLocationPoint({ latitude: 0, longitude: 0, capturedAtMillis: String(now) }, now), false);
 });
 
+test("applies live-location age and future-skew thresholds inclusively", () => {
+  const now = 1_800_000_000_000;
+  assert.equal(isLocationStale(now - 120_000, now), false);
+  assert.equal(isLocationStale(now - 120_001, now), true);
+  assert.equal(isLocationStale(now + 60_000, now), false);
+  assert.equal(isLocationStale(now + 60_001, now), true);
+});
+
 test("does not label old or materially future-dated fixes as live", () => {
   const now = 1_800_000_000_000;
   assert.equal(isLocationStale(now, now), false);
