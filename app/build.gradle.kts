@@ -32,6 +32,9 @@ android {
 dependencies {
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-appcheck")
+    debugImplementation("com.google.firebase:firebase-appcheck-debug")
+    releaseImplementation("com.google.firebase:firebase-appcheck-playintegrity")
     implementation("com.google.firebase:firebase-functions")
     // Activity Result permission APIs require FragmentActivity-compatible Fragment APIs.
     implementation("androidx.fragment:fragment-ktx:1.8.5")
