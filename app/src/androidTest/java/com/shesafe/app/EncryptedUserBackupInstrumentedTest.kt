@@ -15,10 +15,10 @@ class EncryptedUserBackupInstrumentedTest {
 
     @Test fun encryptedArchiveRestoresPreferencesAndRejectsWrongPassphrase() {
         val prefs = SecureStorage.preferences(context)
-        prefs.edit().putString("contacts", "original-value").putString("remote_location_session_id", "original-device-session").commit()
+        prefs.edit().putString("contacts", "original-value").putString("remote_location_session_id", "original-device-session").putString("emergency_pin_hash", "old-hash").commit()
         val archive = EncryptedUserBackup.create(context, "correct horse battery staple".toCharArray())
         assertFalse(archive.isEmpty())
-        prefs.edit().putString("contacts", "changed-value").putString("remote_location_session_id", "keep-this-device-only").commit()
+        prefs.edit().putString("contacts", "changed-value").putString("remote_location_session_id", "keep-this-device-only").putString("emergency_pin_hash", "device-only-hash").commit()
 
         val wrongPassword = runCatching {
             EncryptedUserBackup.restore(context, archive, "incorrect passphrase".toCharArray())
@@ -29,8 +29,9 @@ class EncryptedUserBackupInstrumentedTest {
         EncryptedUserBackup.restore(context, archive, "correct horse battery staple".toCharArray())
         assertEquals("original-value", prefs.getString("contacts", null))
         assertEquals("keep-this-device-only", prefs.getString("remote_location_session_id", null))
+        assertEquals("device-only-hash", prefs.getString("emergency_pin_hash", null))
         archive.fill(0)
-        prefs.edit().remove("contacts").remove("remote_location_session_id").commit()
+        prefs.edit().remove("contacts").remove("remote_location_session_id").remove("emergency_pin_hash").commit()
     }
 
     @Test fun rejectsTamperedArchiveWithoutApplyingPreferences() {
