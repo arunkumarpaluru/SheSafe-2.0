@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -35,7 +36,7 @@ object EncryptedUserBackup {
         val stores = JSONObject()
         STORES.forEach { stores.put(it, encode(context.getSharedPreferences(it, Context.MODE_PRIVATE))) }
         val plain = JSONObject().put("format", 1).put("stores", stores).toString().toByteArray(Charsets.UTF_8)
-        require(plain.size <= MAX_BYTES - 36) { "Backup exceeds the 8 MB safety limit." }
+        require(plain.size <= MAX_BYTES - 52) { "Backup exceeds the 8 MB safety limit." }
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
         val key = derive(password, salt)
@@ -188,7 +189,7 @@ fun EncryptedBackupCard() {
             Text("Encrypted backup & restore", style = MaterialTheme.typography.titleLarge)
             Text("Protects emergency contacts, app settings, Medical ID and Safe Journey preferences with PBKDF2-HMAC-SHA256 and AES-256-GCM. The passphrase is never stored.", style = MaterialTheme.typography.bodySmall)
             Text("Not included: evidence files tied to this device's Keystore, imported offline maps, Firebase sessions or Android permissions. Restore replaces the included preference stores.", style = MaterialTheme.typography.bodySmall)
-            OutlinedTextField(value = password, onValueChange = { password = it.take(128) }, label = { Text("Backup passphrase (12+ characters)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = password, onValueChange = { password = it.take(128) }, label = { Text("Backup passphrase (12+ characters)") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
             Button(onClick = { create.launch("shesafe-backup-" + System.currentTimeMillis() + ".shesafe") }, enabled = !busy && password.length >= 12, modifier = Modifier.fillMaxWidth()) {
                 Text(if (busy) "Working…" else "Create encrypted backup")
             }
