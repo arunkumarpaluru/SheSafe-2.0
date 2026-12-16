@@ -76,7 +76,7 @@ class LocationSharingService : Service(), LocationListener {
             stopSelf()
             return START_NOT_STICKY
         }
-        val requestedRemoteId = intent.getStringExtra(EXTRA_REMOTE_SESSION_ID)
+        val requestedRemoteId = intent.getStringExtra(EXTRA_REMOTE_SESSION_ID)?.lowercase()
         val requestedRemotePurpose = intent.getStringExtra(EXTRA_REMOTE_SESSION_PURPOSE)
         if (!requestedRemoteId.isNullOrBlank() &&
             (!GuardianRevocationQueuePolicy.isValidSessionId(requestedRemoteId) ||
