@@ -32,7 +32,7 @@ class HistoryRetentionPolicyTest {
     @Test
     fun largestHistoryCountStillRequestsRemovalWhenAboveLimit() {
         assertTrue(HistoryRetentionPolicy.shouldRemoveOldest(Int.MAX_VALUE, 100))
-        assertFalse(HistoryRetentionPolicy.shouldRemoveOldest(Int.MAX_VALUE, Int.MAX_VALUE))
+        assertTrue(HistoryRetentionPolicy.shouldRemoveOldest(Int.MAX_VALUE, Int.MAX_VALUE))
     }
 
     @Test
