@@ -36,6 +36,7 @@ dependencies {
     debugImplementation("com.google.firebase:firebase-appcheck-debug")
     releaseImplementation("com.google.firebase:firebase-appcheck-playintegrity")
     implementation("com.google.firebase:firebase-functions")
+    implementation("com.google.code.gson:gson:2.11.0")
     // Activity Result permission APIs require FragmentActivity-compatible Fragment APIs.
     implementation("androidx.fragment:fragment-ktx:1.8.5")
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
