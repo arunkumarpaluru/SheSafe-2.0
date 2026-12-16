@@ -123,9 +123,11 @@ class LocationSharingService : Service(), LocationListener {
         } else {
             points.optJSONObject(points.length() - 1)?.optLong("capturedAt")?.takeIf { it > 0L }
         }
-        // Location providers can deliver delayed callbacks. Never append a
-        // duplicate or older fix to the local route history.
-        if (!LocationHistoryPolicy.accepts(previousCapturedAt, location.time)) return
+        // Location providers can deliver delayed callbacks or cached fixes.
+        // Keep the local trail strictly ordered and discard fixes older than
+        // two minutes or implausibly ahead of the device clock.
+        if (!LocationHistoryPolicy.accepts(previousCapturedAt, location.time) ||
+            !LocationHistoryPolicy.isFresh(location.time, System.currentTimeMillis())) return
         points.put(
             JSONObject()
                 .put("latitude", location.latitude)

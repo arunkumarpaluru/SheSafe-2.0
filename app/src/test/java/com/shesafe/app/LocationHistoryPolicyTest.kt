@@ -26,4 +26,26 @@ class LocationHistoryPolicyTest {
         assertFalse(LocationHistoryPolicy.accepts(null, -1L))
         assertFalse(LocationHistoryPolicy.accepts(1_000L, -1L))
     }
+
+    @Test fun acceptsFreshTimestampAtAgeBoundary() {
+        assertTrue(LocationHistoryPolicy.isFresh(880_000L, 1_000_000L))
+    }
+
+    @Test fun rejectsStaleLocationFix() {
+        assertFalse(LocationHistoryPolicy.isFresh(879_999L, 1_000_000L))
+    }
+
+    @Test fun rejectsTimestampTooFarInFuture() {
+        assertFalse(LocationHistoryPolicy.isFresh(1_030_001L, 1_000_000L))
+    }
+
+    @Test fun acceptsTimestampWithinFutureClockSkew() {
+        assertTrue(LocationHistoryPolicy.isFresh(1_030_000L, 1_000_000L))
+    }
+
+    @Test fun rejectsInvalidClockAndCaptureTimestamps() {
+        assertFalse(LocationHistoryPolicy.isFresh(0L, 1_000_000L))
+        assertFalse(LocationHistoryPolicy.isFresh(-1L, 1_000_000L))
+        assertFalse(LocationHistoryPolicy.isFresh(1L, -1L))
+    }
 }
