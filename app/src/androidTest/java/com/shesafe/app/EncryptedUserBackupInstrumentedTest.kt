@@ -15,10 +15,10 @@ class EncryptedUserBackupInstrumentedTest {
 
     @Test fun encryptedArchiveRestoresPreferencesAndRejectsWrongPassphrase() {
         val prefs = SecureStorage.preferences(context)
-        prefs.edit().putString("contacts", "original-value").putString("remote_location_session_id", "original-device-session").putString("emergency_pin_hash", "old-hash").commit()
+        prefs.edit().putString("contacts", "original-value").putString("remote_location_session_id", "original-device-session").putString("emergency_pin_hash", "old-hash").putBoolean("journey_active", true).putLong("journey_eta", 123L).commit()
         val archive = EncryptedUserBackup.create(context, "correct horse battery staple".toCharArray())
         assertFalse(archive.isEmpty())
-        prefs.edit().putString("contacts", "changed-value").putString("remote_location_session_id", "keep-this-device-only").putString("emergency_pin_hash", "device-only-hash").commit()
+        prefs.edit().putString("contacts", "changed-value").putString("remote_location_session_id", "keep-this-device-only").putString("emergency_pin_hash", "device-only-hash").putBoolean("journey_active", false).putLong("journey_eta", 456L).commit()
 
         val wrongPassword = runCatching {
             EncryptedUserBackup.restore(context, archive, "incorrect passphrase".toCharArray())
@@ -30,8 +30,10 @@ class EncryptedUserBackupInstrumentedTest {
         assertEquals("original-value", prefs.getString("contacts", null))
         assertEquals("keep-this-device-only", prefs.getString("remote_location_session_id", null))
         assertEquals("device-only-hash", prefs.getString("emergency_pin_hash", null))
+        assertFalse(prefs.getBoolean("journey_active", true))
+        assertEquals(456L, prefs.getLong("journey_eta", 0L))
         archive.fill(0)
-        prefs.edit().remove("contacts").remove("remote_location_session_id").remove("emergency_pin_hash").commit()
+        prefs.edit().remove("contacts").remove("remote_location_session_id").remove("emergency_pin_hash").remove("journey_active").remove("journey_eta").commit()
     }
 
     @Test fun rejectsTamperedArchiveWithoutApplyingPreferences() {
