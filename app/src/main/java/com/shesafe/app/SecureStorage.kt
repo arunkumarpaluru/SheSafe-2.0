@@ -40,22 +40,21 @@ object SecureStorage {
         val editor = encrypted.edit()
         var allValuesSupported = true
         legacyValues.forEach { (key, value) ->
-            if (!encrypted.contains(key)) {
-                when (value) {
-                    is String -> editor.putString(key, value)
-                    is Boolean -> editor.putBoolean(key, value)
-                    is Int -> editor.putInt(key, value)
-                    is Long -> editor.putLong(key, value)
-                    is Float -> editor.putFloat(key, value)
-                    is Set<*> -> {
-                        if (value.all { it is String }) {
-                            @Suppress("UNCHECKED_CAST")
-                            editor.putStringSet(key, value as Set<String>)
-                        } else {
-                            allValuesSupported = false
-                        }
-                    }
-                    else -> allValuesSupported = false
+            if (encrypted.contains(key)) return@forEach
+            if (!SecureStorageMigrationPolicy.isSupportedValue(value)) {
+                allValuesSupported = false
+                return@forEach
+            }
+
+            when (value) {
+                is String -> editor.putString(key, value)
+                is Boolean -> editor.putBoolean(key, value)
+                is Int -> editor.putInt(key, value)
+                is Long -> editor.putLong(key, value)
+                is Float -> editor.putFloat(key, value)
+                is Set<*> -> {
+                    @Suppress("UNCHECKED_CAST")
+                    editor.putStringSet(key, value as Set<String>)
                 }
             }
         }
