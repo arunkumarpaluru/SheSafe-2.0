@@ -18,6 +18,18 @@ class GuardianAcknowledgementPolicyTest {
         assertFalse(GuardianAcknowledgementPolicy.isEventRecipient("123", recipients))
     }
 
+    @Test fun phoneMatchingUsesAsciiDigitsAndIgnoresAllowedSeparators() {
+        assertTrue(GuardianAcknowledgementPolicy.isEventRecipient(
+            "+91 (98765)-43210", listOf("+919876543210")
+        ))
+        assertFalse(GuardianAcknowledgementPolicy.isEventRecipient(
+            "＋９１ ９８７６５ ４３２１０", listOf("+919876543210")
+        ))
+        assertFalse(GuardianAcknowledgementPolicy.isEventRecipient(
+            "٩١ ٩٨٧٦٥ ٤٣٢١٠", listOf("+919876543210")
+        ))
+    }
+
     @Test fun rejectsBlankPhoneAndBlankReply() {
         val recipients = listOf("+919876543210")
         assertFalse(GuardianAcknowledgementPolicy.isValidReply("", "I'm safe", recipients))
