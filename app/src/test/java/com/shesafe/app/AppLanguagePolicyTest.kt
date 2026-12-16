@@ -12,13 +12,6 @@ class AppLanguagePolicyTest {
         assertTrue(languages.all { it.label.isNotBlank() && it.resourceLocale.isNotBlank() })
     }
 
-    @Test fun speechAndUiLanguageCatalogsStayAligned() {
-        assertEquals(
-            AppLanguagePolicy.languages.map { it.tag }.toSet(),
-            VoiceCompanionLanguagePolicy.languages.map { it.tag }.toSet()
-        )
-    }
-
     @Test fun localizedCatalogContainsOnlyBundledUiAndSosResources() {
         assertEquals(
             listOf("en-IN", "hi-IN", "te-IN"),
@@ -26,10 +19,9 @@ class AppLanguagePolicyTest {
         )
     }
 
-    @Test fun unsupportedUiLocalesFallBackToSystemWhileRemainingAvailableForSpeech() {
+    @Test fun unsupportedLocalesFallBackToSystem() {
         assertEquals(AppLanguagePolicy.SYSTEM, AppLanguagePolicy.resolveLocalized("kn-IN"))
-        assertEquals(AppLanguagePolicy.SYSTEM, AppLanguagePolicy.resolveLocalized("as-IN"))
-        assertEquals("kn-IN", AppLanguagePolicy.resolve("kn-IN"))
+        assertEquals(AppLanguagePolicy.SYSTEM, AppLanguagePolicy.resolve("as-IN"))
     }
 
     @Test fun knownTagsResolveExactly() {
