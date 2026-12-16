@@ -1,8 +1,20 @@
 package com.shesafe.app
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -18,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
+@SuppressLint("NewApi")
 @Composable
 fun VoiceCompanionCard() {
     val context = LocalContext.current
@@ -35,11 +48,10 @@ fun VoiceCompanionCard() {
     var ttsReady by remember { mutableStateOf(false) }
     var utteranceSequence by remember { mutableIntStateOf(0) }
     var activeUtteranceId by remember { mutableStateOf<String?>(null) }
-    var aiPrompt by remember { mutableStateOf("") }
-    var aiStatus by remember { mutableStateOf("AI check-ins are optional and require your explicit consent before text is sent to an external AI service.") }
-    var aiConversation by remember { mutableStateOf(emptyList<FirebaseAiCompanion.Message>()) }
-    var aiConsent by remember { mutableStateOf(false) }
-    var aiBusy by remember { mutableStateOf(false) }
+    var transcript by remember { mutableStateOf("") }
+    var speechStatus by remember { mutableStateOf("Speech recognition is off until you start it.") }
+    var speechRecognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
+    var speechStartRequested by remember { mutableStateOf(false) }
     val effectActive = remember { AtomicBoolean(false) }
     val selectedLanguageName = languages.firstOrNull { it.tag == selectedLanguage }?.label ?: "English"
 
@@ -51,6 +63,92 @@ fun VoiceCompanionCard() {
         "I feel unsafe" to stringResource(R.string.voice_topic_unsafe),
         "I am safe" to stringResource(R.string.voice_topic_safe)
     )
+
+
+    val speechPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) speechStartRequested = true
+        else speechStatus = "Microphone permission was not granted. No audio was recorded."
+    }
+
+    @SuppressLint("NewApi")
+    fun startOfflineRecognition() {
+        if (!OfflineSpeechRecognitionPolicy.isApiSupported(Build.VERSION.SDK_INT)) {
+            speechStatus = "Offline speech recognition requires Android 12 or newer."
+            return
+        }
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            speechPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            return
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            speechStatus = "Offline speech recognition requires Android 12 or newer."
+            return
+        }
+        val available = runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(context) }.getOrDefault(false)
+        if (!OfflineSpeechRecognitionPolicy.canStart(Build.VERSION.SDK_INT, true, available)) {
+            speechStatus = "No on-device speech recognition service is available for this device. Install an offline language pack or continue using text."
+            return
+        }
+        try {
+            speechRecognizer?.destroy()
+            val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+            speechRecognizer = recognizer
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) { speechStatus = "Listening on this device. Speak now." }
+                override fun onBeginningOfSpeech() { speechStatus = "Listening…" }
+                override fun onRmsChanged(rmsdB: Float) = Unit
+                override fun onBufferReceived(buffer: ByteArray?) = Unit
+                override fun onEndOfSpeech() { speechStatus = "Processing speech on this device…" }
+                override fun onError(error: Int) {
+                    speechStatus = when (error) {
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is required."
+                        SpeechRecognizer.ERROR_NO_MATCH -> "No speech was recognized. Try again."
+                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No speech was heard. Try again."
+                        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "The selected language is not available offline on this device."
+                        else -> "Offline speech recognition stopped (error " + error + "). You can still use text."
+                    }
+                }
+                override fun onResults(results: Bundle?) {
+                    val recognized = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                    if (recognized.isNotBlank()) {
+                        transcript = recognized
+                        speechStatus = "Speech transcribed locally. Nothing was sent or saved."
+                    } else {
+                        speechStatus = "No speech was recognized. Try again."
+                    }
+                }
+                override fun onPartialResults(partialResults: Bundle?) = Unit
+                override fun onEvent(eventType: Int, params: Bundle?) = Unit
+            })
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, selectedLanguage)
+                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            }
+            recognizer.startListening(intent)
+            speechStatus = "Starting on-device speech recognition…"
+        } catch (_: Exception) {
+            speechStatus = "Could not start the on-device recognizer. Continue using text."
+        }
+    }
+
+    LaunchedEffect(speechStartRequested) {
+        if (speechStartRequested) {
+            speechStartRequested = false
+            startOfflineRecognition()
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            runCatching { speechRecognizer?.stopListening() }
+            runCatching { speechRecognizer?.destroy() }
+        }
+    }
 
     fun speakReply() {
         val engine = tts
@@ -185,68 +283,20 @@ fun VoiceCompanionCard() {
                     modifier = Modifier.weight(1f).semantics { contentDescription = context.getString(R.string.voice_stop_description) }
                 ) { Text(stringResource(R.string.voice_stop)) }
             }
+
             HorizontalDivider()
-            Text("Optional AI safety check-in", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "This is supportive guidance, not emergency services. If you are in immediate danger, use HELP/SOS or call local emergency services. AI cannot call anyone or trigger SOS.",
-                style = MaterialTheme.typography.bodySmall
-            )
-            Text(
-                "The message you submit and earlier messages in this check-in are sent to SheSafe's Firebase function and an external AI provider. Your location, contacts, Medical ID and evidence are not attached. Do not include names, phone numbers, addresses, passwords or medical records. The app does not save this prompt as chat history.",
-                style = MaterialTheme.typography.bodySmall
-            )
-            OutlinedTextField(
-                value = aiPrompt,
-                onValueChange = { if (it.length <= 1200) aiPrompt = it },
-                label = { Text("What would you like help thinking through?") },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 2,
-                maxLines = 4
-            )
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Checkbox(checked = aiConsent, onCheckedChange = { aiConsent = it })
-                Text("I agree to send this message and earlier messages in this check-in to the external AI service.", style = MaterialTheme.typography.bodySmall)
+            Text("Offline voice input", style = MaterialTheme.typography.titleMedium)
+            Text("Uses Android's on-device speech recognizer when the device has an offline language model. Microphone access starts only when you tap the button. Audio is not uploaded by this feature.", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { startOfflineRecognition() }, modifier = Modifier.fillMaxWidth()) {
+                Text("Start offline voice input")
             }
-            Button(
-                onClick = {
-                    val submitted = aiConversation + FirebaseAiCompanion.Message("user", aiPrompt.trim())
-                    aiConversation = submitted
-                    aiPrompt = ""
-                    aiConsent = false
-                    aiBusy = true
-                    aiStatus = "Connecting to the safety companion…"
-                    FirebaseAiCompanion.send(context, submitted) { result ->
-                        result.onSuccess { reply ->
-                            aiConversation = submitted + FirebaseAiCompanion.Message("assistant", reply)
-                            aiStatus = "Reply received. You can continue this check-in."
-                        }.onFailure { error ->
-                            aiStatus = error.message ?: "AI check-in is unavailable. Use HELP/SOS for urgent assistance."
-                        }
-                        aiBusy = false
-                    }
-                },
-                enabled = aiConsent && !aiBusy && aiPrompt.isNotBlank() && aiConversation.size < 8,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(if (aiBusy) "Waiting for reply…" else "Send message")
+            if (transcript.isNotBlank()) {
+                Text("Recognized text: " + transcript, style = MaterialTheme.typography.bodyMedium)
+                OutlinedButton(onClick = { transcript = "" }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Clear transcript")
+                }
             }
-            OutlinedButton(
-                onClick = {
-                    aiConversation = emptyList()
-                    aiStatus = "New check-in started. Nothing from the previous conversation was saved by the app."
-                },
-                enabled = !aiBusy && aiConversation.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Start new check-in") }
-            aiConversation.forEach { message ->
-                Text(
-                    (if (message.role == "user") "You: " else "Safety Companion: ") + message.content,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-            Text(aiStatus, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelSmall)
-            Text("AI replies may be wrong or incomplete. Verify important information with a trusted person or qualified professional. This feature does not replace SOS.", style = MaterialTheme.typography.labelSmall)
+            Text(speechStatus, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelSmall)
             Text(stringResource(R.string.voice_immediate_help), style = MaterialTheme.typography.labelSmall)
         }
     }

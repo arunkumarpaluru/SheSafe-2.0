@@ -1006,11 +1006,13 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
             if (selectedTab == 7) {
                 item { PageHeading("Safety Tools", "Use attention and exit tools when appropriate. Test these in a safe setting.") }
                 item { SafetyToolsCard() }
+                item { OfflineRoadRoutingCard() }
             }
 
             if (selectedTab == 4) {
                 item { PageHeading("Profile & settings", "Manage device permissions, medical details and safety tools.") }
                 item { AppLanguageSettingsCard() }
+                item { EncryptedBackupCard() }
                 item {
                     Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
