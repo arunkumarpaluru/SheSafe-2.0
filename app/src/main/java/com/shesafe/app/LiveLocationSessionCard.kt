@@ -58,6 +58,20 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
     var pointCount by remember { mutableIntStateOf(readLocationHistory(prefs.getString("location_session_points", "[]")).size) }
     var history by remember { mutableStateOf(readLocationHistory(prefs.getString("location_session_points", "[]")).takeLast(10).reversed()) }
     var status by remember { mutableStateOf<String?>(null) }
+    val exportRouteLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/gpx+xml")) { uri ->
+        if (uri == null) {
+            status = "Route export cancelled."
+        } else {
+            val allPoints = readLocationHistory(prefs.getString("location_session_points", "[]"))
+            val gpx = LocationHistoryExportPolicy.toGpx(allPoints.map { RouteExportPoint(it.latitude, it.longitude, it.capturedAt) })
+            if (gpx == null) status = "No valid ordered route is available to export."
+            else runCatching {
+                val output = context.contentResolver.openOutputStream(uri) ?: error("Could not open the selected file.")
+                output.use { it.write(gpx.toByteArray(Charsets.UTF_8)) }
+                status = "Exported ${allPoints.size} saved GPS points as a GPX file. The file contains sensitive location history."
+            }.onFailure { status = "Could not export route: " + (it.message ?: "file access failed") }
+        }
+    }
     var selectedPhone by remember { mutableStateOf(contacts.firstOrNull { it.primary }?.phone ?: contacts.firstOrNull()?.phone.orEmpty()) }
     var retention by remember { mutableIntStateOf(prefs.getInt("location_session_retention", 500).coerceIn(10, 500)) }
     var remoteConsent by remember { mutableStateOf(false) }
@@ -272,6 +286,11 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
             )
             Text("Keep the most recent $retention location points.", style = MaterialTheme.typography.bodySmall)
             Text("Recent route history", style = MaterialTheme.typography.titleMedium)
+            OutlinedButton(
+                onClick = { exportRouteLauncher.launch("SheSafe-route-${System.currentTimeMillis()}.gpx") },
+                enabled = pointCount > 0,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Export saved route as GPX") }
             Text("The newest ten valid fixes are shown below. Location history stays on this device unless you explicitly share it.", style = MaterialTheme.typography.bodySmall)
             if (history.isEmpty()) {
                 Text("No valid route points have been recorded yet.", style = MaterialTheme.typography.bodySmall)
