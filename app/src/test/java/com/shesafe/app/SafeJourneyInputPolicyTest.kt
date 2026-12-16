@@ -29,6 +29,7 @@ class SafeJourneyInputPolicyTest {
     @Test fun scheduleAlwaysReturnsBoundedNonblankDestination() {
         val result = SafeJourneyInputPolicy.schedule("  ".padEnd(90), 5, 0L)
         assertTrue(result != null)
-        assertEquals(80, result!!.destination.length)
+        assertEquals("your destination", result!!.destination)
+        assertTrue(result.destination.length <= SafeJourneyInputPolicy.MAX_DESTINATION_LENGTH)
     }
 }
