@@ -35,6 +35,11 @@ fun VoiceCompanionCard() {
     var ttsReady by remember { mutableStateOf(false) }
     var utteranceSequence by remember { mutableIntStateOf(0) }
     var activeUtteranceId by remember { mutableStateOf<String?>(null) }
+    var aiPrompt by remember { mutableStateOf("") }
+    var aiStatus by remember { mutableStateOf("AI check-ins are optional and require your explicit consent before text is sent to an external AI service.") }
+    var aiConversation by remember { mutableStateOf(emptyList<FirebaseAiCompanion.Message>()) }
+    var aiConsent by remember { mutableStateOf(false) }
+    var aiBusy by remember { mutableStateOf(false) }
     val effectActive = remember { AtomicBoolean(false) }
     val selectedLanguageName = languages.firstOrNull { it.tag == selectedLanguage }?.label ?: "English"
 
@@ -180,6 +185,68 @@ fun VoiceCompanionCard() {
                     modifier = Modifier.weight(1f).semantics { contentDescription = context.getString(R.string.voice_stop_description) }
                 ) { Text(stringResource(R.string.voice_stop)) }
             }
+            HorizontalDivider()
+            Text("Optional AI safety check-in", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "This is supportive guidance, not emergency services. If you are in immediate danger, use HELP/SOS or call local emergency services. AI cannot call anyone or trigger SOS.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            Text(
+                "The message you submit and earlier messages in this check-in are sent to SheSafe's Firebase function and an external AI provider. Your location, contacts, Medical ID and evidence are not attached. Do not include names, phone numbers, addresses, passwords or medical records. The app does not save this prompt as chat history.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            OutlinedTextField(
+                value = aiPrompt,
+                onValueChange = { if (it.length <= 1200) aiPrompt = it },
+                label = { Text("What would you like help thinking through?") },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2,
+                maxLines = 4
+            )
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Checkbox(checked = aiConsent, onCheckedChange = { aiConsent = it })
+                Text("I agree to send this message and earlier messages in this check-in to the external AI service.", style = MaterialTheme.typography.bodySmall)
+            }
+            Button(
+                onClick = {
+                    val submitted = aiConversation + FirebaseAiCompanion.Message("user", aiPrompt.trim())
+                    aiConversation = submitted
+                    aiPrompt = ""
+                    aiConsent = false
+                    aiBusy = true
+                    aiStatus = "Connecting to the safety companion…"
+                    FirebaseAiCompanion.send(context, submitted) { result ->
+                        result.onSuccess { reply ->
+                            aiConversation = submitted + FirebaseAiCompanion.Message("assistant", reply)
+                            aiStatus = "Reply received. You can continue this check-in."
+                        }.onFailure { error ->
+                            aiStatus = error.message ?: "AI check-in is unavailable. Use HELP/SOS for urgent assistance."
+                        }
+                        aiBusy = false
+                    }
+                },
+                enabled = aiConsent && !aiBusy && aiPrompt.isNotBlank() && aiConversation.size < 8,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (aiBusy) "Waiting for reply…" else "Send message")
+            }
+            OutlinedButton(
+                onClick = {
+                    aiConversation = emptyList()
+                    aiStatus = "New check-in started. Nothing from the previous conversation was saved by the app."
+                },
+                enabled = !aiBusy && aiConversation.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Start new check-in") }
+            aiConversation.forEach { message ->
+                Text(
+                    (if (message.role == "user") "You: " else "Safety Companion: ") + message.content,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            Text(aiStatus, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelSmall)
+            Text("AI replies may be wrong or incomplete. Verify important information with a trusted person or qualified professional. This feature does not replace SOS.", style = MaterialTheme.typography.labelSmall)
             Text(stringResource(R.string.voice_immediate_help), style = MaterialTheme.typography.labelSmall)
         }
     }
