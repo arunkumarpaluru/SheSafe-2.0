@@ -79,6 +79,28 @@ class LocationShareSessionPolicyTest {
         assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example:8443/share.html#$token", now + 60_000L, now, 60, "shesafe.example"))
     }
 
+    @Test fun rejectsLookalikeHostsAndEncodedViewerPaths() {
+        assertFalse(LocationShareSessionPolicy.isValid(
+            id, "https://shesafe.example.attacker/share.html#$token",
+            now + 60_000L, now, 60, "shesafe.example"
+        ))
+        assertFalse(LocationShareSessionPolicy.isValid(
+            id, "https://sub.shesafe.example/share.html#$token",
+            now + 60_000L, now, 60, "shesafe.example"
+        ))
+        assertFalse(LocationShareSessionPolicy.isValid(
+            id, "https://shesafe.example/%73hare.html#$token",
+            now + 60_000L, now, 60, "shesafe.example"
+        ))
+    }
+
+    @Test fun acceptsExplicitDefaultHttpsPort() {
+        assertTrue(LocationShareSessionPolicy.isValid(
+            id, "https://shesafe.example:443/share.html#$token",
+            now + 60_000L, now, 60, "shesafe.example"
+        ))
+    }
+
     @Test fun rejectsUrlsWithCredentialsOrMissingHost() {
         assertFalse(LocationShareSessionPolicy.isValid(id, "https://user:pass@shesafe.example/share.html#$token", now + 60_000L, now, 60, "shesafe.example"))
         assertFalse(LocationShareSessionPolicy.isValid(id, "https:///share.html#$token", now + 60_000L, now, 60, "shesafe.example"))
