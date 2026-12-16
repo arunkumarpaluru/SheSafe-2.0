@@ -28,6 +28,13 @@ class SmsStatusPolicyTest {
         assertEquals("Delivery report unavailable for one or more parts", SmsStatusPolicy.aggregate(listOf("FAILED"), true))
     }
 
+    @Test fun pendingDeliveryWithNoConfirmationsReportsZeroOfTotal() {
+        assertEquals(
+            "Delivery report pending: 0 of 1 parts confirmed",
+            SmsStatusPolicy.aggregate(listOf("Pending"), true)
+        )
+    }
+
     @Test fun pendingSendDoesNotClaimCarrierSubmission() {
         assertEquals("Pending: 0 of 1 parts confirmed", SmsStatusPolicy.aggregate(listOf("Pending"), false))
     }
