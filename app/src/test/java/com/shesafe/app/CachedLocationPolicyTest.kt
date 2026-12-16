@@ -82,3 +82,9 @@ class CachedLocationPolicyTest {
         assertEquals("Last known location — low accuracy", assess(accuracy = 100.01f))
     }
 }
+    @Test fun ageMinutesUsesWholeElapsedMinutesWithoutRoundingUp() {
+        assertEquals(0L, CachedLocationPolicy.ageMinutes(1_000_000L, 1_059_999L))
+        assertEquals(1L, CachedLocationPolicy.ageMinutes(1_000_000L, 1_060_000L))
+        assertEquals(1L, CachedLocationPolicy.ageMinutes(1_000_000L, 1_119_999L))
+        assertEquals(2L, CachedLocationPolicy.ageMinutes(1_000_000L, 1_120_000L))
+    }
