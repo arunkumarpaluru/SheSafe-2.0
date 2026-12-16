@@ -20,6 +20,7 @@ This repository contains a Firebase backend scaffold for time-limited manual and
 
 - The Android app authenticates as the session owner.
 - Callable functions create, update and revoke sessions. Owner identity is checked server-side.
+- Session UUIDs are validated and canonicalized to lowercase before Firestore document lookups so case variants cannot address a different record.
 - Random 256-bit bearer tokens are sent to guardians; only SHA-256 hashes are stored.
 - Firestore client rules deny all direct reads and writes. Only trusted server functions use the Admin SDK.
 - Guardian viewer links expire after 5–1440 minutes (default 60) and can be revoked by the owner.
