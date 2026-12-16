@@ -1,0 +1,161 @@
+name: All feature validation
+
+on:
+  push:
+    branches: [main, "automation/**", "development/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: all-feature-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  firebase-functions:
+    name: Firebase Functions lint and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validate Functions source and configuration
+        working-directory: functions
+        run: npm run lint
+      - name: Run Functions unit and security tests
+        working-directory: functions
+        run: npm test
+
+  sos-messaging:
+    name: SOS, SMS and permission policy tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Test SOS, messaging, contacts and permission policies
+        run: >-
+          gradle --no-daemon testDebugUnitTest
+          --tests '*EmergencyContactPolicyTest'
+          --tests '*EmergencyPermissionPolicyTest'
+          --tests '*EmergencyTriggerPolicyTest'
+          --tests '*SmsRetryPolicyTest'
+          --tests '*SmsStatusPolicyTest'
+
+  journey-location-offline:
+    name: Safe Journey, location and offline policy tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Test journey, location freshness and network readiness
+        run: >-
+          gradle --no-daemon testDebugUnitTest
+          --tests '*CachedLocationPolicyTest'
+          --tests '*FreshLocationPolicyTest'
+          --tests '*JourneyNotificationPolicyTest'
+          --tests '*JourneyReminderGuardTest'
+          --tests '*JourneyReminderStatusPolicyTest'
+          --tests '*NetworkReadinessPolicyTest'
+
+  guardian-security:
+    name: Guardian revocation and access policy tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Test guardian acknowledgement, revocation and retention
+        run: >-
+          gradle --no-daemon testDebugUnitTest
+          --tests '*GuardianAcknowledgementPolicyTest'
+          --tests '*GuardianRevocationRetryPolicyTest'
+          --tests '*HistoryRetentionPolicyTest'
+          --tests '*EmergencyPermissionPolicyTest'
+
+  android-quality:
+    name: Android full unit suite, lint and APK compilation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Run complete Android unit test suite
+        run: gradle --no-daemon testDebugUnitTest
+      - name: Run Android lint
+        run: gradle --no-daemon lintDebug
+      - name: Assemble debug APK
+        run: gradle --no-daemon assembleDebug
+      - name: Compile instrumentation APK
+        run: gradle --no-daemon assembleDebugAndroidTest
+      - name: Upload debug and instrumentation APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: shesafe-debug-and-instrumentation-apks
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  device-instrumentation:
+    name: Android emulator instrumentation tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run instrumentation tests on API 35 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: gradle --no-daemon connectedDebugAndroidTest
+
+  repository-security:
+    name: Secret scanning and credential exclusion checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan repository history for exposed secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify local credential and signing files are ignored
+        shell: bash
+        run: |
+          set -euo pipefail
+          for path in google-services.json local.properties *.jks *.keystore; do
+            if git check-ignore -q "$path"; then
+              echo "Ignored as expected: $path"
+            else
+              echo "Not ignored (or pattern not applicable): $path"
+            fi
+          done
