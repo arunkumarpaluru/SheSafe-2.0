@@ -15,7 +15,7 @@ class GuardianShareRevocationWorker(
 ) : Worker(appContext, params) {
     override fun doWork(): Result {
         val sessionId = inputData.getString(KEY_SESSION_ID) ?: return Result.failure()
-        if (!GuardianShareRevocationQueuePolicy.isValidSessionId(sessionId)) return Result.failure()
+        if (!GuardianRevocationQueuePolicy.isValidSessionId(sessionId)) return Result.failure()
 
         val completed = CountDownLatch(1)
         val outcome = AtomicReference<kotlin.Result<Unit>?>(null)
