@@ -30,6 +30,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import java.text.DateFormat
 import java.util.Date
@@ -287,9 +290,9 @@ fun EvidenceCaptureCard() {
                 Text(if (recording) "Stop and save audio" else "Record audio evidence")
             }
             if (recording) {
-                Text("● RECORDING — microphone active", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleSmall)
+                Text("● RECORDING — microphone active", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleSmall)
             }
-            status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            status?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall) }
             Text("Saved evidence: ${items.size}", style = MaterialTheme.typography.titleMedium)
             items.forEach { item ->
                 val isAudio = item.file.name.startsWith("evidence_audio_")

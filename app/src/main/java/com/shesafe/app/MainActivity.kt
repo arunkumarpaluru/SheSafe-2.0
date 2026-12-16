@@ -1104,7 +1104,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         Text("Privacy and data controls", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
                         Text("Delete locally stored emergency contacts, medical details, event history and Safe Journey reminder data. This cannot be undone.", style = MaterialTheme.typography.bodySmall, color = muted)
                         OutlinedButton(onClick = { clearPersonalDataConfirm = true }, modifier = Modifier.fillMaxWidth()) { Text("Delete all local safety data") }
-                        privacyMessage?.let { Text(it, color = muted, style = MaterialTheme.typography.bodySmall) }
+                        privacyMessage?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = muted, style = MaterialTheme.typography.bodySmall) }
                     }
                 }
                 item {

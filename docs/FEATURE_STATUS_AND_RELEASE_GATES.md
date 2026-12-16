@@ -22,7 +22,7 @@ This document distinguishes implemented source behavior, platform limitations an
 | Readiness diagnostics | Reports contact setup, permissions, location provider, validated internet, cellular hardware capabilities, battery and power-saver status | Does not verify active SIM registration, signal strength, carrier delivery or emergency-service reachability |
 | Low-battery alert | Optional local notification on Android low-battery broadcast; clears on battery-okay broadcast | Does not send SOS or contact anyone; notification permission/channel required |
 | Encrypted local storage | Keystore-backed encrypted preferences for core safety records; explicit delete-all action clears encrypted records and dedicated legacy Medical ID/Safe Journey stores | App-level PIN/duress-PIN gate is intentionally absent; Android device lock remains separate. Legacy migration, Keystore failure and deletion behavior need device testing |
-| Accessibility | Descriptive labels on SOS button, safety feature tiles and bottom-navigation icons | Broader TalkBack, font scaling, contrast, touch-target and dialog-announcement audit remains |
+| Accessibility | Descriptive labels on SOS button, safety feature tiles and bottom-navigation icons; polite live-region status updates for guardian, location and resource actions; assertive recording-state announcement | Broader TalkBack traversal, font scaling, contrast, touch-target and dialog-announcement audit remains |
 
 ## Navigation
 

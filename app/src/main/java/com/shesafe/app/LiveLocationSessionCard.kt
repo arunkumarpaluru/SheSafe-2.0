@@ -22,6 +22,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import java.text.DateFormat
@@ -357,7 +360,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-            status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            status?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall) }
             Text(
                 if (remoteActive) "Remote location updates are enabled only because you opted in. Stop sharing to revoke the guardian link. Android may stop background services or location updates; check the viewer's timestamp."
                 else "Local collection does not upload coordinates. Remote guardian sharing stays off unless you explicitly enable it above. Review the SMS recipient and message before sending.",
