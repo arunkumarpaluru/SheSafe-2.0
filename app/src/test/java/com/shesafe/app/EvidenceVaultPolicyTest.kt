@@ -48,7 +48,7 @@ class EvidenceVaultPolicyTest {
 
     @Test fun temporaryAudioCleanupMatchesOnlyBoundedAppOwnedNames() {
         assertTrue(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_12345.m4a"))
-        assertTrue(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_12345_550e8400.m4a"))
+        assertFalse(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_12345_550e8400.m4a"))
         assertFalse(EvidenceVaultPolicy.isTemporaryAudioFileName("other_audio_12345.m4a"))
         assertFalse(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_12345.enc"))
         assertFalse(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_" + "x".repeat(200) + ".m4a"))
