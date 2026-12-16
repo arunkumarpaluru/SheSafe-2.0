@@ -54,4 +54,32 @@ class PrivacyControlsInstrumentedTest {
         assertTrue(context.getSharedPreferences("medical_id_local", Context.MODE_PRIVATE).all.isEmpty())
         assertTrue(context.getSharedPreferences("safe_journey", Context.MODE_PRIVATE).all.isEmpty())
     }
+    @Test
+    fun retiredFeatureDataIsPurgedDuringUpgrade() {
+        val prefs = SecureStorage.preferences(context)
+        prefs.edit()
+            .putBoolean("journey_active", true)
+            .putString("journey_destination", "Old destination")
+            .putLong("journey_eta", 123456L)
+            .putBoolean("journey_guardian_prompt_enabled", true)
+            .putString("offline_emergency_resources", "[{}]")
+            .putString("offline_emergency_number", "112")
+            .commit()
+        context.getSharedPreferences("safe_journey", Context.MODE_PRIVATE)
+            .edit().putString("destination", "Old destination").commit()
+        context.getSharedPreferences("voice_companion", Context.MODE_PRIVATE)
+            .edit().putString("language", "hi-IN").commit()
+
+        PrivacyControls.removeRetiredFeatureData(context)
+
+        assertFalse(prefs.contains("journey_active"))
+        assertFalse(prefs.contains("journey_destination"))
+        assertFalse(prefs.contains("journey_eta"))
+        assertFalse(prefs.contains("journey_guardian_prompt_enabled"))
+        assertFalse(prefs.contains("offline_emergency_resources"))
+        assertFalse(prefs.contains("offline_emergency_number"))
+        assertTrue(context.getSharedPreferences("safe_journey", Context.MODE_PRIVATE).all.isEmpty())
+        assertTrue(context.getSharedPreferences("voice_companion", Context.MODE_PRIVATE).all.isEmpty())
+    }
+
 }
