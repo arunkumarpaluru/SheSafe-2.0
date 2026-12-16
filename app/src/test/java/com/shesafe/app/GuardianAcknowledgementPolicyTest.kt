@@ -34,6 +34,19 @@ class GuardianAcknowledgementPolicyTest {
         )
     }
 
+    @Test fun rejectsBidirectionalAndZeroWidthFormattingCharactersInReplies() {
+        val recipients = listOf("+919876543210")
+        assertFalse(GuardianAcknowledgementPolicy.isValidReply(
+            "+919876543210", "I'm safe\u202E", recipients
+        ))
+        assertFalse(GuardianAcknowledgementPolicy.isValidReply(
+            "+919876543210", "I'm\u200Bs safe", recipients
+        ))
+        assertTrue(GuardianAcknowledgementPolicy.isValidReply(
+            "+919876543210", "I'm safe\nI will call soon.", recipients
+        ))
+    }
+
     @Test fun rejectsRepliesLongerThanFiveHundredCharacters() {
         assertFalse(
             GuardianAcknowledgementPolicy.isValidReply(
