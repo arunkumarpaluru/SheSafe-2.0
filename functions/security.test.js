@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { isValidShareToken, isValidLocationPoint, isLocationStale } = require("./security");
+const { isValidShareToken, isValidLocationPoint, isNewerLocationPoint, isLocationStale } = require("./security");
 
 test("accepts only a 256-bit base64url share token shape", () => {
   assert.equal(isValidShareToken("A".repeat(43)), true);
@@ -32,4 +32,13 @@ test("does not label old or materially future-dated fixes as live", () => {
   assert.equal(isLocationStale(now + 60_001, now), true);
   assert.equal(isLocationStale(now + 30_000, now), false);
   assert.equal(isLocationStale(Number.NaN, now), true);
+});
+
+test("accepts only strictly newer location updates", () => {
+  assert.equal(isNewerLocationPoint(null, 1_800_000_000_000), true);
+  assert.equal(isNewerLocationPoint(1_800_000_000_000, 1_800_000_000_001), true);
+  assert.equal(isNewerLocationPoint(1_800_000_000_000, 1_800_000_000_000), false);
+  assert.equal(isNewerLocationPoint(1_800_000_000_001, 1_800_000_000_000), false);
+  assert.equal(isNewerLocationPoint(null, Number.NaN), false);
+  assert.equal(isNewerLocationPoint(Number.NaN, 1_800_000_000_000), false);
 });
