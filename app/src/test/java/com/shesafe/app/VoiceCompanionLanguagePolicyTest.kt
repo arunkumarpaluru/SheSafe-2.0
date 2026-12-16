@@ -16,10 +16,16 @@ class VoiceCompanionLanguagePolicyTest {
     @Test fun resolvesMissingOrUnsupportedSavedLanguageToEnglish() {
         assertEquals("en-IN", VoiceCompanionLanguagePolicy.resolveSelection(null))
         assertEquals("en-IN", VoiceCompanionLanguagePolicy.resolveSelection("xx-XX"))
-        assertEquals("te-IN", VoiceCompanionLanguagePolicy.resolveSelection("te-IN"))\n        assertEquals("te-IN", VoiceCompanionLanguagePolicy.resolveSelection("te-in"))\n        assertEquals("te-IN", VoiceCompanionLanguagePolicy.resolveSelection("TE-IN"))
+        assertEquals("te-IN", VoiceCompanionLanguagePolicy.resolveSelection("te-IN"))
+        assertEquals("te-IN", VoiceCompanionLanguagePolicy.resolveSelection("te-in"))
+        assertEquals("te-IN", VoiceCompanionLanguagePolicy.resolveSelection("TE-IN"))
     }
 
-    @Test fun acceptsSupportedLocaleTagsWithoutCaseSensitivity() {\n        assertTrue(VoiceCompanionLanguagePolicy.isValidLanguageTag("TE-in"))\n    }\n\n    @Test fun rejectsLocaleTagsOutsideThePublishedLanguageList() {
+    @Test fun acceptsSupportedLocaleTagsWithoutCaseSensitivity() {
+        assertTrue(VoiceCompanionLanguagePolicy.isValidLanguageTag("TE-in"))
+    }
+
+    @Test fun rejectsLocaleTagsOutsideThePublishedLanguageList() {
         assertFalse(VoiceCompanionLanguagePolicy.isValidLanguageTag("xx-XX"))
         assertFalse(VoiceCompanionLanguagePolicy.isValidLanguageTag(""))
     }
