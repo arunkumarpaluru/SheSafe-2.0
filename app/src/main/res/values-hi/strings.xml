@@ -12,4 +12,29 @@
     <string name="sos_secondary_language_summary">SOS की दूसरी भाषा: %1$s</string>
     <string name="secondary_sos_language_title">SOS की दूसरी भाषा</string>
     <string name="secondary_sos_language_description">वैकल्पिक: आपातकालीन SMS में दूसरी भाषा का संदेश जोड़ें। इससे ऐप की स्क्रीन की भाषा नहीं बदलती।</string>
+
+    <string name="journey_title">सुरक्षित यात्रा</string>
+    <string name="journey_description">पहुंचने पर चेक-इन की याद दिलाने का समय तय करें। अभिभावक को सूचना देना वैकल्पिक है और आपकी पुष्टि आवश्यक है।</string>
+    <string name="journey_guardian_prompt">चेक-इन छूटने पर अभिभावक को सूचना देने का विकल्प दें</string>
+    <string name="journey_live_location">इस यात्रा के दौरान लाइव लोकेशन साझा करें</string>
+    <string name="journey_destination">गंतव्य (वैकल्पिक)</string>
+    <string name="journey_checkin_minutes">कितने मिनट बाद चेक-इन करें (1–1440)</string>
+    <string name="journey_share_link">अभिभावक लिंक साझा करें</string>
+    <string name="journey_safe_checkin">मैं सुरक्षित हूँ — चेक-इन करें</string>
+    <string name="journey_cancel">यात्रा रिमाइंडर रद्द करें</string>
+    <string name="journey_start">यात्रा चेक-इन शुरू करें</string>
+    <string name="medical_id_title">आपातकालीन मेडिकल ID</string>
+    <string name="medical_id_description">वैकल्पिक स्वास्थ्य जानकारी इस डिवाइस पर स्थानीय रूप से सहेजी जाती है।</string>
+    <string name="medical_id_include_sos">SOS SMS में मेडिकल ID शामिल करें</string>
+    <string name="medical_id_include_warning">डिफ़ॉल्ट रूप से बंद। चालू करने पर ये विवरण सभी सहेजे गए आपातकालीन संपर्कों के साथ साझा होंगे।</string>
+    <string name="medical_blood_group">रक्त समूह</string>
+    <string name="medical_allergies">एलर्जी</string>
+    <string name="medical_conditions">चिकित्सीय स्थितियाँ</string>
+    <string name="medical_medications">वर्तमान दवाएँ</string>
+    <string name="medical_note">आपातकालीन चिकित्सीय टिप्पणी</string>
+    <string name="medical_save">मेडिकल ID सहेजें</string>
+    <string name="permission_center_title">अनुमति केंद्र</string>
+    <string name="permission_center_description">इन अनुमतियों को Android नियंत्रित करता है। माइक्रोफ़ोन की अनुमति केवल ऑडियो रिकॉर्ड करने का विकल्प चुनने पर माँगी जाती है।</string>
+    <string name="permission_request">सुविधा अनुमतियाँ माँगें</string>
+    <string name="permission_background_location">बैकग्राउंड लोकेशन सेट करें</string>
 </resources>

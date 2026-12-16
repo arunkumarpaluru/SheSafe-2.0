@@ -99,6 +99,7 @@ object PrivacyControls {
         try { LocationSharingService.stop(appContext) } catch (_: Exception) { }
         try { EvidenceCaptureRuntime.stopAndDiscard() } catch (_: Exception) { }
         val evidenceDeleted = try { EvidenceVault.clearAll(appContext) } catch (_: Exception) { false }
+        val offlineMapDeleted = try { OfflineMbtilesStore.delete(appContext) } catch (_: Exception) { false }
 
         try {
             WorkManager.getInstance(appContext).cancelUniqueWork("shesafe-safe-journey-checkin")
@@ -110,6 +111,6 @@ object PrivacyControls {
             manager.cancel(4204)
             manager.cancel(4301)
         } catch (_: Exception) { }
-        return legacyDeleted && evidenceDeleted
+        return legacyDeleted && evidenceDeleted && offlineMapDeleted
     }
 }

@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -818,7 +819,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     }
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
                         Text("SheSafe 2.0", fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, color = ink)
-                        Text("YOUR PERSONAL SAFETY COMPANION", fontSize = 9.sp, letterSpacing = 1.1.sp, color = muted)
+                        Text(stringResource(R.string.home_tagline), fontSize = 9.sp, letterSpacing = 1.1.sp, color = muted)
                     }
                     Surface(shape = CircleShape, color = Color.White) {
                         Text("♡", Modifier.padding(horizontal = 13.dp, vertical = 7.dp), color = pink, fontSize = 25.sp)
@@ -831,7 +832,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE3ED))) {
                         Box(Modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 18.dp), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text(if (selectedTab == 2) "Emergency SOS" else "Your safety comes first", color = ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                                Text(if (selectedTab == 2) stringResource(R.string.emergency_sos) else stringResource(R.string.home_safety_first), color = ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                                 Button(
                                     onClick = { confirm = true },
                                     modifier = Modifier.size(if (selectedTab == 2) 176.dp else 154.dp).semantics { contentDescription = "Open emergency SOS confirmation. If confirmed, SheSafe attempts SMS to all saved contacts and calls the primary contact." },
@@ -841,12 +842,12 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text("☎", fontSize = 28.sp, color = Color.White)
-                                        Text("HELP", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                                        Text(stringResource(R.string.help_action), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
                                         Text("SOS", fontSize = 16.sp, color = Color.White)
                                     }
                                 }
-                                Text("Sends an emergency SMS to your saved contacts and calls your primary contact.", style = MaterialTheme.typography.bodySmall, color = muted)
-                                Text("Shake trigger works while the app is open.", style = MaterialTheme.typography.labelSmall, color = muted)
+                                Text(stringResource(R.string.home_sos_description), style = MaterialTheme.typography.bodySmall, color = muted)
+                                Text(stringResource(R.string.home_shake_description), style = MaterialTheme.typography.labelSmall, color = muted)
                             }
                         }
                     }
@@ -858,15 +859,15 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Safety services", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
-                                Text("DEVICE STATUS", fontSize = 9.sp, color = muted, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.home_safety_services), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
+                                Text(stringResource(R.string.home_device_status), fontSize = 9.sp, color = muted, fontWeight = FontWeight.Bold)
                             }
                             SafetyReadinessCard(SafetyReadiness.inspect(appContext, contacts.size, EmergencyContactPolicy.hasExactlyOnePrimary(contacts.size, contacts.count { it.primary })))
                         }
                     }
                 }
                 item {
-                    Text("Your safety tools", modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
+                    Text(stringResource(R.string.home_safety_tools), modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             FeatureTile("⌖", "Safe Journey", "Check-in timer", Modifier.weight(1f)) { selectedTab = 1 }
@@ -885,10 +886,10 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("✓", color = Color(0xFF16833C), fontSize = 24.sp, fontWeight = FontWeight.Bold)
                             Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                                Text("Readiness check", fontWeight = FontWeight.Bold, color = Color(0xFF176B35))
-                                Text("Review permissions and emergency contacts before you need them.", color = Color(0xFF477454), style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.home_readiness_check), fontWeight = FontWeight.Bold, color = Color(0xFF176B35))
+                                Text(stringResource(R.string.home_readiness_description), color = Color(0xFF477454), style = MaterialTheme.typography.bodySmall)
                             }
-                            TextButton(onClick = { selectedTab = 4 }) { Text("Review") }
+                            TextButton(onClick = { selectedTab = 4 }) { Text(stringResource(R.string.review_action)) }
                         }
                     }
                 }
@@ -897,12 +898,12 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("Trusted contacts", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
-                                    Text(contacts.size.toString() + " of 5 saved", color = muted, style = MaterialTheme.typography.bodySmall)
+                                    Text(stringResource(R.string.trusted_contacts_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
+                                    Text(stringResource(R.string.contacts_saved_count, contacts.size), color = muted, style = MaterialTheme.typography.bodySmall)
                                 }
-                                TextButton(onClick = { selectedTab = 9 }) { Text("Manage") }
+                                TextButton(onClick = { selectedTab = 9 }) { Text(stringResource(R.string.manage_action)) }
                             }
-                            if (contacts.isEmpty()) Text("Add someone you trust so they can receive an emergency alert.", color = muted, style = MaterialTheme.typography.bodySmall)
+                            if (contacts.isEmpty()) Text(stringResource(R.string.trusted_contacts_empty), color = muted, style = MaterialTheme.typography.bodySmall)
                             else contacts.forEach { c -> Text((if (c.primary) "★  " else "•  ") + c.name + "  ·  " + c.phone, color = ink) }
                         }
                     }
@@ -924,19 +925,19 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                     Column(Modifier.weight(1f)) {
                                         Text(c.name, fontWeight = FontWeight.Bold, color = ink)
                                         Text(c.phone, style = MaterialTheme.typography.bodySmall, color = muted)
-                                        if (c.primary) Text("PRIMARY CONTACT", color = pink, style = MaterialTheme.typography.labelSmall)
+                                        if (c.primary) Text(stringResource(R.string.primary_contact_label), color = pink, style = MaterialTheme.typography.labelSmall)
                                     }
-                                    if (!c.primary) TextButton(onClick = { persist(contacts.map { it.copy(primary = it.id == c.id) }) }) { Text("Make primary") }
+                                    if (!c.primary) TextButton(onClick = { persist(contacts.map { it.copy(primary = it.id == c.id) }) }) { Text(stringResource(R.string.make_primary_action)) }
                                     TextButton(onClick = {
                                         val left = contacts.filterNot { it.id == c.id }
                                         persist(if (left.isNotEmpty() && left.none { it.primary }) left.mapIndexed { i, v -> v.copy(primary = i == 0) } else left)
-                                    }) { Text("Remove") }
+                                    }) { Text(stringResource(R.string.remove_action)) }
                                 }
                                 HorizontalDivider(color = Color(0xFFF4DCE6))
                             }
                             if (contacts.size < 5) {
-                                OutlinedTextField(name, { name = it.take(60); contactError = null }, label = { Text("Contact name (max 60 characters)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                                OutlinedTextField(phone, { phone = it.take(24); contactError = null }, label = { Text("Phone with country code") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(name, { name = it.take(60); contactError = null }, label = { Text(stringResource(R.string.contact_name_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(phone, { phone = it.take(24); contactError = null }, label = { Text(stringResource(R.string.contact_phone_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                                 Button(
                                     onClick = {
                                         val validation = EmergencyContactPolicy.validate(name, phone, contacts.map { it.phone })
@@ -950,13 +951,13 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                     enabled = EmergencyContactPolicy.validate(name, phone, contacts.map { it.phone }).error == null,
                                     modifier = Modifier.fillMaxWidth(),
                                     colors = ButtonDefaults.buttonColors(containerColor = pink)
-                                ) { Text("＋  Add trusted contact") }
+                                ) { Text(stringResource(R.string.add_trusted_contact_action)) }
                                 contactError?.let { Text(it, color = Color(0xFFD34A62), style = MaterialTheme.typography.bodySmall) }
-                            } else Text("You have reached the five-contact limit.", color = muted)
+                            } else Text(stringResource(R.string.contact_limit_reached), color = muted)
                         }
                     }
                 }
-                item { Text("Emergency SMS is sent to all saved contacts. The phone call is placed only to the primary contact.", color = muted, style = MaterialTheme.typography.bodySmall) }
+                item { Text(stringResource(R.string.sos_contact_delivery_note), color = muted, style = MaterialTheme.typography.bodySmall) }
             }
 
             if (selectedTab == 3) {
@@ -1008,8 +1009,8 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 item {
                     Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Permission center", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
-                            Text("Android controls these permissions. The microphone is requested only when you choose to record audio.", style = MaterialTheme.typography.bodySmall, color = muted)
+                            Text(stringResource(R.string.permission_center_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
+                            Text(stringResource(R.string.permission_center_description), style = MaterialTheme.typography.bodySmall, color = muted)
                             val permissionChecks = listOf("SMS" to Manifest.permission.SEND_SMS, "Phone calls" to Manifest.permission.CALL_PHONE, "Precise location" to Manifest.permission.ACCESS_FINE_LOCATION, "Microphone" to Manifest.permission.RECORD_AUDIO) +
                                 (if (android.os.Build.VERSION.SDK_INT >= 33) listOf("Notifications" to Manifest.permission.POST_NOTIFICATIONS) else emptyList())
                             permissionChecks.forEach { (label, permission) ->
@@ -1019,8 +1020,8 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                     Text(if (granted) "Granted" else "Not granted", color = if (granted) Color(0xFF16833C) else Color(0xFFD34A62), style = MaterialTheme.typography.labelMedium)
                                 }
                             }
-                            Button(onClick = onRequestPermissions, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = pink)) { Text("Request feature permissions") }
-                            OutlinedButton(onClick = onRequestBackgroundLocation, modifier = Modifier.fillMaxWidth()) { Text("Set up background location") }
+                            Button(onClick = onRequestPermissions, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = pink)) { Text(stringResource(R.string.permission_request)) }
+                            OutlinedButton(onClick = onRequestBackgroundLocation, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.permission_background_location)) }
                         }
                     }
                 }
@@ -1133,8 +1134,8 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     )
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
-        title = { Text("Send emergency alert?") },
-        text = { Text("This attempts carrier SMS to every saved contact and calls your primary contact. Use test numbers only until fully tested.") },
+        title = { Text(stringResource(R.string.sos_confirm_title)) },
+        text = { Text(stringResource(R.string.sos_confirm_body)) },
         confirmButton = { TextButton(onClick = {
             confirm = false
             if (countdownSeconds <= 0) {
@@ -1145,14 +1146,14 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 countdownRemaining = countdownSeconds
                 countdownActive = true
             }
-        }) { Text(if (countdownSeconds == 0) "Send now" else "Start countdown") } },
-        dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } }
+        }) { Text(if (countdownSeconds == 0) stringResource(R.string.send_now_action) else stringResource(R.string.start_countdown_action)) } },
+        dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.cancel_action)) } }
     )
     if (countdownActive) AlertDialog(
         onDismissRequest = { countdownActive = false; countdownRemaining = 0 },
-        title = { Text("SOS starts in $countdownRemaining seconds", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) },
-        text = { Text("Cancel now if this was accidental. No SMS or call has been started yet.") },
-        confirmButton = { TextButton(onClick = { countdownActive = false; countdownRemaining = 0; result = "SOS cancelled before sending. No alert was sent." }) { Text("Cancel SOS") } },
+        title = { Text(stringResource(R.string.sos_countdown_title, countdownRemaining), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) },
+        text = { Text(stringResource(R.string.sos_countdown_body)) },
+        confirmButton = { TextButton(onClick = { countdownActive = false; countdownRemaining = 0; result = "SOS cancelled before sending. No alert was sent." }) { Text(stringResource(R.string.cancel_sos_action)) } },
         dismissButton = {}
     )
     LaunchedEffect(countdownActive) {
@@ -1378,15 +1379,15 @@ private fun SafeJourneyCard() {
     }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Safe Journey", style = MaterialTheme.typography.titleLarge)
-            Text("Set an arrival check-in reminder. Guardian notification is optional and always requires your confirmation.", style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.journey_title), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.journey_description), style = MaterialTheme.typography.bodySmall)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Offer guardian notification if check-in is missed")
+                    Text(stringResource(R.string.journey_guardian_prompt))
                     Text("If you still have not checked in 10 minutes after the due reminder, SheSafe offers a notification with an SMS draft to your primary contact. You review and send it.", style = MaterialTheme.typography.bodySmall)
                 }
                 Switch(
@@ -1405,7 +1406,7 @@ private fun SafeJourneyCard() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Share live location during this journey")
+                    Text(stringResource(R.string.journey_live_location))
                     Text(
                         if (!journeyLocationPermissionGranted) "Grant foreground location permission first. Sharing is off by default."
                         else "Optional and off by default. Creates a temporary guardian link; latest fixes upload while the visible location service runs. Check-in or cancellation revokes the link.",
@@ -1420,8 +1421,8 @@ private fun SafeJourneyCard() {
             }
             if (creatingJourneyShare) Text("Creating temporary guardian link…", style = MaterialTheme.typography.bodySmall)
             if (!notificationsEnabled) Text("Notifications are disabled. You can still save and view the journey ETA here, but Android may not show the reminder notification.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            OutlinedTextField(destination, { destination = it }, label = { Text("Destination (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(4) }, label = { Text("Check-in after minutes (1–1440)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(destination, { destination = it }, label = { Text(stringResource(R.string.journey_destination)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(4) }, label = { Text(stringResource(R.string.journey_checkin_minutes)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             journeyMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             if (active) {
                 Text("Journey reminder active for: " + SafeJourneyStore.destination(context))
@@ -1432,7 +1433,7 @@ private fun SafeJourneyCard() {
                             .putExtra(Intent.EXTRA_TEXT, "My temporary SheSafe Safe Journey location link: " + journeyShareUrl)
                         runCatching { context.startActivity(Intent.createChooser(sendIntent, "Share guardian location link")) }
                             .onFailure { journeyMessage = "Could not open share options: " + (it.message ?: "unknown error") }
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Share guardian link") }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.journey_share_link)) }
                 }
                 when (reminderStatus) {
                     JourneyReminderStatusPolicy.Status.SCHEDULED -> Text("Check-in is scheduled for " + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(SafeJourneyStore.eta(context))), style = MaterialTheme.typography.bodySmall)
@@ -1443,12 +1444,12 @@ private fun SafeJourneyCard() {
                     val cleared = SafeJourneyStore.checkIn(context)
                     if (cleared) { active = false; journeyShareUrl = null }
                     journeyMessage = if (cleared) "Journey checked in. Any journey guardian link has been revoked." else "Could not save check-in; reminder remains active."
-                }, modifier = Modifier.fillMaxWidth()) { Text("I'm safe — check in") }
+                }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.journey_safe_checkin)) }
                 OutlinedButton(onClick = {
                     val cleared = SafeJourneyStore.checkIn(context)
                     if (cleared) { active = false; journeyShareUrl = null }
                     journeyMessage = if (cleared) "Journey reminder cancelled. Any journey guardian link has been revoked." else "Could not cancel reminder; it remains active."
-                }, modifier = Modifier.fillMaxWidth()) { Text("Cancel journey reminder") }
+                }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.journey_cancel)) }
             } else {
                 Button(
                     onClick = {
@@ -1463,7 +1464,7 @@ private fun SafeJourneyCard() {
                     },
                     enabled = minutes.toIntOrNull()?.let { it in 1..1440 } == true,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Start journey check-in") }
+                ) { Text(stringResource(R.string.journey_start)) }
             }
         }
     }
@@ -1491,12 +1492,12 @@ private fun MedicalIdCard() {
     }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Emergency Medical ID", style = MaterialTheme.typography.titleLarge)
-            Text("Optional health information stored locally on this device.", style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.medical_id_title), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.medical_id_description), style = MaterialTheme.typography.bodySmall)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Include Medical ID in SOS SMS")
-                    Text("Off by default. When enabled, these details are shared with every saved emergency contact.", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.medical_id_include_sos))
+                    Text(stringResource(R.string.medical_id_include_warning), style = MaterialTheme.typography.bodySmall)
                 }
                 Switch(checked = includeInSos, onCheckedChange = {
                     includeInSos = it
@@ -1505,15 +1506,15 @@ private fun MedicalIdCard() {
             }
             TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Hide medical details" else "Edit medical details") }
             if (expanded) {
-                OutlinedTextField(blood, { blood = it }, label = { Text("Blood group") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(allergies, { allergies = it }, label = { Text("Allergies") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(conditions, { conditions = it }, label = { Text("Medical conditions") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(medications, { medications = it }, label = { Text("Current medications") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(note, { note = it }, label = { Text("Emergency medical note") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(blood, { blood = it }, label = { Text(stringResource(R.string.medical_blood_group)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(allergies, { allergies = it }, label = { Text(stringResource(R.string.medical_allergies)) }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(conditions, { conditions = it }, label = { Text(stringResource(R.string.medical_conditions)) }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(medications, { medications = it }, label = { Text(stringResource(R.string.medical_medications)) }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.medical_note)) }, modifier = Modifier.fillMaxWidth())
                 Button(onClick = {
                     MedicalIdStore.save(context, MedicalProfile(blood, allergies, conditions, medications, note))
                     saved = true
-                }, modifier = Modifier.fillMaxWidth()) { Text("Save Medical ID") }
+                }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.medical_save)) }
                 if (saved) Text("Saved on this device.", color = MaterialTheme.colorScheme.primary)
             } else {
                 val profile = MedicalIdStore.load(context)

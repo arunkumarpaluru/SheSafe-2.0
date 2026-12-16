@@ -16,4 +16,29 @@ Please contact me and arrange help.</string>
     <string name="language_off">Off</string>
     <string name="primary_language_summary">Primary language: %1$s</string>
     <string name="sos_secondary_language_summary">SOS secondary language: %1$s</string>
+
+    <string name="journey_title">Safe Journey</string>
+    <string name="journey_description">Set an arrival check-in reminder. Guardian notification is optional and always requires your confirmation.</string>
+    <string name="journey_guardian_prompt">Offer guardian notification if check-in is missed</string>
+    <string name="journey_live_location">Share live location during this journey</string>
+    <string name="journey_destination">Destination (optional)</string>
+    <string name="journey_checkin_minutes">Check-in after minutes (1–1440)</string>
+    <string name="journey_share_link">Share guardian link</string>
+    <string name="journey_safe_checkin">I am safe — check in</string>
+    <string name="journey_cancel">Cancel journey reminder</string>
+    <string name="journey_start">Start journey check-in</string>
+    <string name="medical_id_title">Emergency Medical ID</string>
+    <string name="medical_id_description">Optional health information stored locally on this device.</string>
+    <string name="medical_id_include_sos">Include Medical ID in SOS SMS</string>
+    <string name="medical_id_include_warning">Off by default. When enabled, these details are shared with every saved emergency contact.</string>
+    <string name="medical_blood_group">Blood group</string>
+    <string name="medical_allergies">Allergies</string>
+    <string name="medical_conditions">Medical conditions</string>
+    <string name="medical_medications">Current medications</string>
+    <string name="medical_note">Emergency medical note</string>
+    <string name="medical_save">Save Medical ID</string>
+    <string name="permission_center_title">Permission center</string>
+    <string name="permission_center_description">Android controls these permissions. The microphone is requested only when you choose to record audio.</string>
+    <string name="permission_request">Request feature permissions</string>
+    <string name="permission_background_location">Set up background location</string>
 </resources>

@@ -12,4 +12,29 @@
     <string name="sos_secondary_language_summary">SOS రెండవ భాష: %1$s</string>
     <string name="secondary_sos_language_title">SOS రెండవ భాష</string>
     <string name="secondary_sos_language_description">ఐచ్ఛికం: అత్యవసర SMSలకు రెండవ భాష సందేశాన్ని జోడించవచ్చు. ఇది యాప్ స్క్రీన్ భాషను మార్చదు.</string>
+
+    <string name="journey_title">సురక్షిత ప్రయాణం</string>
+    <string name="journey_description">చేరుకున్నప్పుడు చెక్-ఇన్ గుర్తు చేసే సమయాన్ని సెట్ చేయండి. సంరక్షకుడికి సమాచారం ఇవ్వడం ఐచ్ఛికం; మీ నిర్ధారణ తప్పనిసరి.</string>
+    <string name="journey_guardian_prompt">చెక్-ఇన్ మిస్ అయితే సంరక్షకుడికి సమాచారం ఇవ్వడానికి సూచించండి</string>
+    <string name="journey_live_location">ఈ ప్రయాణంలో లైవ్ లొకేషన్ పంచుకోండి</string>
+    <string name="journey_destination">గమ్యం (ఐచ్ఛికం)</string>
+    <string name="journey_checkin_minutes">ఎన్ని నిమిషాల తర్వాత చెక్-ఇన్ (1–1440)</string>
+    <string name="journey_share_link">సంరక్షకుడి లింక్‌ను పంచుకోండి</string>
+    <string name="journey_safe_checkin">నేను సురక్షితంగా ఉన్నాను — చెక్-ఇన్</string>
+    <string name="journey_cancel">ప్రయాణ రిమైండర్‌ను రద్దు చేయండి</string>
+    <string name="journey_start">ప్రయాణ చెక్-ఇన్ ప్రారంభించండి</string>
+    <string name="medical_id_title">అత్యవసర మెడికల్ ID</string>
+    <string name="medical_id_description">ఐచ్ఛిక ఆరోగ్య సమాచారం ఈ పరికరంలోనే నిల్వ చేయబడుతుంది.</string>
+    <string name="medical_id_include_sos">SOS SMSలో మెడికల్ ID చేర్చండి</string>
+    <string name="medical_id_include_warning">డిఫాల్ట్‌గా ఆఫ్‌లో ఉంటుంది. ఆన్ చేస్తే ఈ వివరాలు సేవ్ చేసిన అన్ని అత్యవసర పరిచయాలతో పంచబడతాయి.</string>
+    <string name="medical_blood_group">రక్త వర్గం</string>
+    <string name="medical_allergies">అలర్జీలు</string>
+    <string name="medical_conditions">వైద్య పరిస్థితులు</string>
+    <string name="medical_medications">ప్రస్తుతం వాడుతున్న మందులు</string>
+    <string name="medical_note">అత్యవసర వైద్య గమనిక</string>
+    <string name="medical_save">మెడికల్ ID సేవ్ చేయండి</string>
+    <string name="permission_center_title">అనుమతుల కేంద్రం</string>
+    <string name="permission_center_description">ఈ అనుమతులను Android నియంత్రిస్తుంది. మీరు ఆడియో రికార్డ్ చేయాలని ఎంచుకున్నప్పుడే మైక్రోఫోన్ అనుమతి అడుగుతుంది.</string>
+    <string name="permission_request">ఫీచర్ అనుమతులు అడగండి</string>
+    <string name="permission_background_location">బ్యాక్‌గ్రౌండ్ లొకేషన్ సెటప్ చేయండి</string>
 </resources>

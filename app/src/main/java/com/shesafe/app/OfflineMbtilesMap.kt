@@ -154,7 +154,10 @@ object OfflineMbtilesStore {
 
     fun delete(context: Context): Boolean {
         val file = mapFile(context)
-        return !file.exists() || file.delete()
+        val temp = File(context.filesDir, "$FILE_NAME.importing")
+        val mapDeleted = !file.exists() || file.delete()
+        val tempDeleted = !temp.exists() || temp.delete()
+        return mapDeleted && tempDeleted
     }
 
     fun loadSnapshot(context: Context, points: List<OfflineRoutePoint>): OfflineMapSnapshot? {
