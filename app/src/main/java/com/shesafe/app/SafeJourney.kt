@@ -363,3 +363,33 @@ class GuardianShareRevocationWorker(context: Context, params: WorkerParameters) 
         }
     }
 }
+
+/** Retries remote one-time guardian-link revocation before/after local privacy deletion. */
+class GuardianAcknowledgementRevocationWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
+    companion object {
+        const val KEY_SESSION_ID = "guardian_ack_revocation_session_id"
+        fun workName(sessionId: String) = "shesafe-guardian-ack-revoke-$sessionId"
+    }
+
+    override fun doWork(): Result {
+        val sessionId = inputData.getString(KEY_SESSION_ID)?.takeIf { it.isNotBlank() }
+            ?: return Result.failure()
+        return try {
+            val auth = com.google.firebase.auth.FirebaseAuth.getInstance()
+            if (auth.currentUser == null) Tasks.await(auth.signInAnonymously(), 20, TimeUnit.SECONDS)
+            Tasks.await(
+                FirebaseFunctions.getInstance("asia-south1")
+                    .getHttpsCallable("revokeGuardianAcknowledgement")
+                    .call(mapOf("sessionId" to sessionId)),
+                20, TimeUnit.SECONDS
+            )
+            Result.success()
+        } catch (error: Exception) {
+            val cause = error.cause ?: error
+            val code = (cause as? com.google.firebase.functions.FirebaseFunctionsException)?.code?.name
+            if (code == "NOT_FOUND") Result.success()
+            else if (GuardianRevocationRetryPolicy.shouldRetry(code, runAttemptCount)) Result.retry()
+            else Result.failure()
+        }
+    }
+}

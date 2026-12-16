@@ -69,4 +69,22 @@
 <string name="sos_countdown_title">SOS %1$d సెకన్లలో ప్రారంభమవుతుంది</string>
 <string name="sos_countdown_body">ఇది పొరపాటున జరిగితే ఇప్పుడే రద్దు చేయండి. ఇంకా SMS లేదా కాల్ ప్రారంభం కాలేదు.</string>
 <string name="cancel_sos_action">SOS రద్దు చేయండి</string>
+
+    <string name="guardian_response_title">సంరక్షకుడి స్పందన</string>
+    <string name="guardian_response_intro">సేవ్ చేసిన పరిచయం నుంచి ఒకసారి నిర్ధారణ కోరండి లేదా వేరుగా మాన్యువల్ నోట్ నమోదు చేయండి.</string>
+    <string name="guardian_phone_label">సంరక్షకుడి ఫోన్ నంబర్ (సేవ్ చేసిన SOS పరిచయం)</string>
+    <string name="guardian_link_section">ఒకసారి మాత్రమే ఉపయోగించే సంరక్షక నిర్ధారణ</string>
+    <string name="guardian_link_explanation">సేవ్ చేసిన పరిచయం కోసం ప్రైవేట్ లింక్ సృష్టించండి. లింక్ 12 గంటల్లో ముగుస్తుంది; ఒక్కసారి మాత్రమే ఉపయోగించవచ్చు. ఇది లింక్‌కు ప్రాప్యతను మాత్రమే నిర్ధారిస్తుంది; వ్యక్తి గుర్తింపు లేదా SIM యాజమాన్యాన్ని కాదు.</string>
+    <string name="guardian_create_link">సంరక్షక నిర్ధారణ లింక్ సృష్టించండి</string>
+    <string name="guardian_link_status">లింక్ స్థితి: %1$s</string>
+    <string name="guardian_response_label">సంరక్షకుడి స్పందన: %1$s</string>
+    <string name="guardian_link_expiry">లింక్ ముగింపు సమయం: %1$s</string>
+    <string name="guardian_review_sms">నిర్ధారణ SMSను సమీక్షించండి</string>
+    <string name="guardian_refresh_status">నిర్ధారణ స్థితిని రిఫ్రెష్ చేయండి</string>
+    <string name="guardian_create_another">మరో నిర్ధారణ అభ్యర్థన సృష్టించండి</string>
+    <string name="guardian_manual_note">మాన్యువల్ నోట్ (ధృవీకరించబడలేదు)</string>
+    <string name="guardian_manual_reply_label">అందిన స్పందన (గరిష్ఠం 500 అక్షరాలు)</string>
+    <string name="guardian_manual_save">మాన్యువల్ స్పందన నోట్ సేవ్ చేయండి</string>
+    <string name="guardian_manual_update">మాన్యువల్ స్పందన నోట్ నవీకరించండి</string>
+    <string name="guardian_link_disclaimer">మాన్యువల్ నోట్లు ధృవీకరించబడవు. లింక్ నిర్ధారణ ప్రైవేట్ లింక్ ప్రాప్యతను మాత్రమే సూచిస్తుంది; వ్యక్తి గుర్తింపు లేదా SIM యాజమాన్యాన్ని కాదు.</string>
 </resources>

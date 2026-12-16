@@ -69,4 +69,22 @@
 <string name="sos_countdown_title">SOS %1$d सेकंड में शुरू होगा</string>
 <string name="sos_countdown_body">यदि यह गलती से हुआ है तो अभी रद्द करें। अभी तक कोई SMS या कॉल शुरू नहीं हुई है।</string>
 <string name="cancel_sos_action">SOS रद्द करें</string>
+
+    <string name="guardian_response_title">अभिभावक की प्रतिक्रिया</string>
+    <string name="guardian_response_intro">सहेजे गए संपर्क से एक बार की पुष्टि माँगें या अलग से मैन्युअल नोट दर्ज करें।</string>
+    <string name="guardian_phone_label">अभिभावक का फोन नंबर (सहेजा गया SOS संपर्क)</string>
+    <string name="guardian_link_section">एक बार की अभिभावक पुष्टि</string>
+    <string name="guardian_link_explanation">सहेजे गए संपर्क के लिए निजी लिंक बनाएँ। लिंक 12 घंटे में समाप्त होगा और केवल एक बार उपयोग किया जा सकता है। यह लिंक तक पहुँच की पुष्टि करता है, व्यक्ति की पहचान या फोन स्वामित्व की नहीं।</string>
+    <string name="guardian_create_link">अभिभावक पुष्टि लिंक बनाएँ</string>
+    <string name="guardian_link_status">लिंक स्थिति: %1$s</string>
+    <string name="guardian_response_label">अभिभावक की प्रतिक्रिया: %1$s</string>
+    <string name="guardian_link_expiry">लिंक समाप्त होगा: %1$s</string>
+    <string name="guardian_review_sms">पुष्टि SMS की समीक्षा करें</string>
+    <string name="guardian_refresh_status">पुष्टि स्थिति रीफ़्रेश करें</string>
+    <string name="guardian_create_another">एक और पुष्टि अनुरोध बनाएँ</string>
+    <string name="guardian_manual_note">मैन्युअल नोट (असत्यापित)</string>
+    <string name="guardian_manual_reply_label">मिली प्रतिक्रिया (अधिकतम 500 अक्षर)</string>
+    <string name="guardian_manual_save">मैन्युअल प्रतिक्रिया नोट सहेजें</string>
+    <string name="guardian_manual_update">मैन्युअल प्रतिक्रिया नोट अपडेट करें</string>
+    <string name="guardian_link_disclaimer">मैन्युअल नोट असत्यापित हैं। लिंक पुष्टि केवल निजी लिंक तक पहुँच को दर्शाती है, व्यक्ति की पहचान या SIM स्वामित्व को नहीं।</string>
 </resources>

@@ -178,7 +178,7 @@ exports.createGuardianAcknowledgement = onCall({ region: REGION, enforceAppCheck
     }
     const resetWindow = windowStartedAt == null || now - windowStartedAt >= 60 * 60 * 1000;
     tx.create(sessionRef, {
-      ownerUid: uid, eventId, recipientPhone, status: "pending",
+      ownerUid: uid, eventId, recipientPhone, tokenHash: hashToken(token), status: "pending",
       createdAt: Timestamp.fromMillis(now), expiresAt, acknowledgedAt: null, response: null
     });
     tx.create(tokenRef, {
@@ -251,4 +251,29 @@ exports.getGuardianAcknowledgement = onCall({ region: REGION, enforceAppCheck: f
     acknowledgedAtMillis: session.acknowledgedAt?.toMillis?.() ?? null,
     expiresAtMillis: session.expiresAt.toMillis()
   };
+});
+
+
+exports.revokeGuardianAcknowledgement = onCall({ region: REGION, enforceAppCheck: true }, async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Authentication required.");
+  const sessionId = clean(request.data?.sessionId, 80);
+  if (!sessionId) throw new HttpsError("invalid-argument", "Session ID required.");
+  const uid = request.auth.uid;
+  const sessionRef = db.collection("guardianAcknowledgements").doc(sessionId);
+  await db.runTransaction(async (tx) => {
+    const sessionSnap = await tx.get(sessionRef);
+    if (!sessionSnap.exists) return;
+    const session = sessionSnap.data();
+    if (session.ownerUid !== uid) throw new HttpsError("permission-denied", "Not the acknowledgement owner.");
+    const tokenHash = session.tokenHash;
+    let tokenRef = null;
+    let tokenSnap = null;
+    if (typeof tokenHash === "string" && /^[a-f0-9]{64}$/.test(tokenHash)) {
+      tokenRef = db.collection("guardianAcknowledgementTokens").doc(tokenHash);
+      tokenSnap = await tx.get(tokenRef);
+    }
+    tx.delete(sessionRef);
+    if (tokenRef && tokenSnap?.exists) tx.delete(tokenRef);
+  });
+  return { revoked: true };
 });

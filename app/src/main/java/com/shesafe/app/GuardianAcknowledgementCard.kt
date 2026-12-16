@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -57,10 +58,11 @@ fun GuardianAcknowledgementCard(eventId: String) {
         val request = currentEvent?.optJSONObject("guardianAcknowledgementRequest")
         if (request != null) {
             requestSessionId = request.optString("sessionId").takeIf { it.isNotBlank() }
+            phone = request.optString("phone").ifBlank { phone }
             requestLink = request.optString("shareUrl").takeIf { it.isNotBlank() }
             requestStatus = request.optString("status", "pending")
             requestExpiry = request.optLong("expiresAt", 0L)
-            requestResponse = request.optString("response").takeIf { it.isNotBlank() }
+            requestResponse = request.optString("response").takeIf { it.isNotBlank() && it != "null" }
         }
         val ack = currentEvent?.optJSONObject("guardianAcknowledgement")
         if (ack != null) {
@@ -72,20 +74,20 @@ fun GuardianAcknowledgementCard(eventId: String) {
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Guardian response", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.guardian_response_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                "Request a one-time acknowledgement from a saved contact, or record a separate manual note.",
+                stringResource(R.string.guardian_response_intro),
                 style = MaterialTheme.typography.bodySmall
             )
             OutlinedTextField(
                 value = phone,
                 onValueChange = { phone = it.take(24); status = null },
-                label = { Text("Guardian phone number (saved SOS contact)") },
+                label = { Text(stringResource(R.string.guardian_phone_label)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
-            Text("One-time guardian acknowledgement", style = MaterialTheme.typography.titleSmall)
-            Text("Create a private link for a saved contact. The link expires after 12 hours and can be used once. This confirms link possession, not personal identity or phone ownership.", style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.guardian_link_section), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.guardian_link_explanation), style = MaterialTheme.typography.bodySmall)
             if (requestSessionId.isNullOrBlank()) {
                 Button(
                     onClick = {
@@ -131,11 +133,11 @@ fun GuardianAcknowledgementCard(eventId: String) {
                     },
                     enabled = phone.isNotBlank() && !requestBusy,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(if (requestBusy) "Creating link…" else "Create guardian acknowledgement link") }
+                ) { Text(if (requestBusy) "Creating link…" else stringResource(R.string.guardian_create_link)) }
             } else {
-                Text("Link status: " + requestStatus.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodyMedium)
-                requestResponse?.let { Text("Guardian response: " + it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
-                if (requestExpiry > 0L) Text("Link expires: " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(requestExpiry)), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.guardian_link_status, requestStatus.replaceFirstChar { it.uppercase() }), style = MaterialTheme.typography.bodyMedium)
+                requestResponse?.let { Text(stringResource(R.string.guardian_response_label, it), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
+                if (requestExpiry > 0L) Text(stringResource(R.string.guardian_link_expiry, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(requestExpiry))), style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(
                     onClick = {
                         val eventRequest = findEvent()?.optJSONObject("guardianAcknowledgementRequest")
@@ -151,7 +153,7 @@ fun GuardianAcknowledgementCard(eventId: String) {
                     },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !requestLink.isNullOrBlank()
-                ) { Text("Review acknowledgement SMS") }
+                ) { Text(stringResource(R.string.guardian_review_sms)) }
                 OutlinedButton(
                     onClick = {
                         val id = requestSessionId
@@ -191,13 +193,40 @@ fun GuardianAcknowledgementCard(eventId: String) {
                     },
                     enabled = !requestBusy,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(if (requestBusy) "Checking…" else "Refresh acknowledgement status") }
+                ) { Text(if (requestBusy) "Checking…" else stringResource(R.string.guardian_refresh_status)) }
+                if (requestStatus == "acknowledged" || requestStatus == "expired") {
+                    OutlinedButton(
+                        onClick = {
+                            val oldSessionId = requestSessionId
+                            if (!oldSessionId.isNullOrBlank()) {
+                                val revoke = androidx.work.OneTimeWorkRequestBuilder<GuardianAcknowledgementRevocationWorker>()
+                                    .setInputData(androidx.work.Data.Builder()
+                                        .putString(GuardianAcknowledgementRevocationWorker.KEY_SESSION_ID, oldSessionId)
+                                        .build())
+                                    .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 30, java.util.concurrent.TimeUnit.SECONDS)
+                                    .build()
+                                androidx.work.WorkManager.getInstance(context).enqueueUniqueWork(
+                                    GuardianAcknowledgementRevocationWorker.workName(oldSessionId),
+                                    androidx.work.ExistingWorkPolicy.KEEP,
+                                    revoke
+                                )
+                            }
+                            requestSessionId = null
+                            requestLink = null
+                            requestStatus = "none"
+                            requestResponse = null
+                            requestExpiry = 0L
+                            status = "You can create another one-time request for this or another saved contact."
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(stringResource(R.string.guardian_create_another)) }
+                }
             }
-            Text("Manual note (unverified)", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.guardian_manual_note), style = MaterialTheme.typography.titleSmall)
             OutlinedTextField(
                 value = reply,
                 onValueChange = { reply = it.take(500); status = null },
-                label = { Text("Reply received (up to 500 characters)") },
+                label = { Text(stringResource(R.string.guardian_manual_reply_label)) },
                 modifier = Modifier.fillMaxWidth()
             )
             Button(
@@ -237,11 +266,11 @@ fun GuardianAcknowledgementCard(eventId: String) {
                 },
                 enabled = phone.isNotBlank() && reply.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()
-            ) { Text(if (saved == null) "Save manual response note" else "Update manual response note") }
+            ) { Text(if (saved == null) stringResource(R.string.guardian_manual_save) else stringResource(R.string.guardian_manual_update)) }
             saved?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
             status?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             Text(
-                "Manual notes are unverified. A link acknowledgement confirms access to the private one-time link, not the person's identity or SIM.",
+                stringResource(R.string.guardian_link_disclaimer),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
             )

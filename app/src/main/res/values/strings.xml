@@ -73,4 +73,22 @@ Please contact me and arrange help.</string>
 <string name="sos_countdown_title">SOS starts in %1$d seconds</string>
 <string name="sos_countdown_body">Cancel now if this was accidental. No SMS or call has been started yet.</string>
 <string name="cancel_sos_action">Cancel SOS</string>
+
+    <string name="guardian_response_title">Guardian response</string>
+    <string name="guardian_response_intro">Request a one-time acknowledgement from a saved contact, or record a separate manual note.</string>
+    <string name="guardian_phone_label">Guardian phone number (saved SOS contact)</string>
+    <string name="guardian_link_section">One-time guardian acknowledgement</string>
+    <string name="guardian_link_explanation">Create a private link for a saved contact. The link expires after 12 hours and can be used once. This confirms link possession, not personal identity or phone ownership.</string>
+    <string name="guardian_create_link">Create guardian acknowledgement link</string>
+    <string name="guardian_link_status">Link status: %1$s</string>
+    <string name="guardian_response_label">Guardian response: %1$s</string>
+    <string name="guardian_link_expiry">Link expires: %1$s</string>
+    <string name="guardian_review_sms">Review acknowledgement SMS</string>
+    <string name="guardian_refresh_status">Refresh acknowledgement status</string>
+    <string name="guardian_create_another">Create another acknowledgement request</string>
+    <string name="guardian_manual_note">Manual note (unverified)</string>
+    <string name="guardian_manual_reply_label">Reply received (up to 500 characters)</string>
+    <string name="guardian_manual_save">Save manual response note</string>
+    <string name="guardian_manual_update">Update manual response note</string>
+    <string name="guardian_link_disclaimer">Manual notes are unverified. Link acknowledgements confirm possession of a private one-time link, not the person's identity or SIM.</string>
 </resources>
