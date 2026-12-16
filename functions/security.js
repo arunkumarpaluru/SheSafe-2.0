@@ -18,7 +18,7 @@ function isValidLocationPoint({ latitude, longitude, capturedAtMillis }, now = D
 }
 
 function isLocationStale(capturedAtMillis, now = Date.now()) {
-  if (!Number.isFinite(capturedAtMillis)) return true;
+  if (!Number.isFinite(capturedAtMillis) || !Number.isFinite(now)) return true;
   const ageMs = now - capturedAtMillis;
   return ageMs < -ALLOWED_FUTURE_CLOCK_SKEW_MS || ageMs > LIVE_LOCATION_MAX_AGE_MS;
 }
