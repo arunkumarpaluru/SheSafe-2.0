@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "908598609262",
+    "project_id": "shesafe-12687",
+    "storage_bucket": "shesafe-12687.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:908598609262:android:8d1c07cf445c500c8a2d7f",
+        "android_client_info": {
+          "package_name": "com.shesafe.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCWWrL7nD7-e89Ylz0NOAzS7pJG6gAFaww"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

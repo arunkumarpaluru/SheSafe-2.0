@@ -51,8 +51,13 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-private val ShePink = Color(0xFFE91E63)
-private val SheViolet = Color(0xFF673AB7)
+private val ShePink = Color(0xFFFF4D78)
+private val SheViolet = Color(0xFF9B5DE5)
+private val SheBackground = Color(0xFF100B20)
+private val SheSurface = Color(0xFF261B3B)
+private val SheSurfaceVariant = Color(0xFF34264D)
+private val SheOnSurface = Color(0xFFF8F1FF)
+private val SheMuted = Color(0xFFC6B6D8)
 data class EmergencyContact(val id: String, val name: String, val phone: String, val primary: Boolean)
 data class EmergencyEvent(val id: String, val time: String, val result: String, val contactCount: Int, val recipients: List<String>)
 
@@ -442,8 +447,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             .setMessage("SOS has already been triggered. If you agree, SheSafe will create a temporary private guardian link and upload the latest location while the visible location service runs. You choose whether to send the link by SMS. Sharing expires automatically and can be stopped in Profile & settings.")
             .setNegativeButton("Not now", null)
             .setPositiveButton("Start live sharing") { _, _ ->
-                val hasLocation = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-                    ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                val hasLocation = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||                    ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 if (!hasLocation) {
                     Toast.makeText(this, "Grant location permission before starting live sharing.", Toast.LENGTH_LONG).show()
                     return@setPositiveButton
@@ -749,10 +753,19 @@ private object SafetyResultStore { var lastResult by mutableStateOf("No emergenc
 
 @Composable
 private fun SheSafeTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
     MaterialTheme(
-        colorScheme = if (dark) darkColorScheme(primary = Color(0xFFFF80AB), secondary = Color(0xFFB39DDB), background = Color(0xFF1B1028))
-        else lightColorScheme(primary = ShePink, secondary = SheViolet, background = Color(0xFFFFF7FB)),
+        colorScheme = darkColorScheme(
+            primary = ShePink,
+            onPrimary = Color.White,
+            secondary = SheViolet,
+            background = SheBackground,
+            onBackground = SheOnSurface,
+            surface = SheSurface,
+            onSurface = SheOnSurface,
+            surfaceVariant = SheSurfaceVariant,
+            onSurfaceVariant = SheMuted,
+            error = Color(0xFFFF6B75)
+        ),
         content = content
     )
 }
@@ -780,33 +793,33 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     val history = SafetyHistoryStore.events
     fun persist(list: List<EmergencyContact>) { contacts = list; save(list) }
 
-    val pageBg = Color(0xFFFFF5F8)
-    val ink = Color(0xFF351326)
-    val muted = Color(0xFF684B5A)
-    val pink = Color(0xFFE91E63)
+    val pageBg = SheBackground
+    val ink = SheOnSurface
+    val muted = SheMuted
+    val pink = ShePink
     val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
 
     Scaffold(
         containerColor = pageBg,
         bottomBar = {
-            NavigationBar(containerColor = Color.White, tonalElevation = 10.dp) {
-                listOf("Home", "Journey", "SOS", "History", "Profile").forEachIndexed { index, label ->
+            NavigationBar(containerColor = SheSurface, tonalElevation = 10.dp) {
+                listOf("Home", "Journey", "Tools", "History", "Profile").forEachIndexed { index, label ->
                     val icon = when (index) {
                         0 -> "⌂"
                         1 -> "⌖"
-                        2 -> "♥"                        3 -> "◷"
+                        2 -> "✦"                        3 -> "◷"
                         else -> "♙"
                     }
                     NavigationBarItem(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
+                        selected = selectedTab == if (index == 2) 7 else index,
+                        onClick = { selectedTab = if (index == 2) 7 else index },
                         icon = {
                             Text(
                                 icon,
                                 
                                 fontSize = if (index == 2) 22.sp else 20.sp,                                fontWeight = FontWeight.Bold
                             )                        },
-                        label = { Text(label, style = MaterialTheme.typography.labelSmall) },                        colors = NavigationBarItemDefaults.colors(selectedIconColor = pink, selectedTextColor = pink, indicatorColor = Color(0xFFFFE0EB))
+                        label = { Text(label, style = MaterialTheme.typography.labelSmall) },                        colors = NavigationBarItemDefaults.colors(selectedIconColor = pink, selectedTextColor = pink, indicatorColor = SheSurfaceVariant)
                     )                }
             }
         }
@@ -824,7 +837,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     }
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
                         Text("SheSafe 2.0", fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, color = ink)
-                        Text(stringResource(R.string.home_tagline), fontSize = 9.sp, letterSpacing = 1.1.sp, color = muted)
+                        Text("Your personal safety companion", fontSize = 11.sp, letterSpacing = 0.2.sp, color = muted)
                     }
                     Surface(shape = CircleShape, color = Color.White) {
                         Text("♡", Modifier.padding(horizontal = 13.dp, vertical = 7.dp), color = pink, fontSize = 25.sp)
@@ -834,10 +847,10 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
 
             if (selectedTab == 0 || selectedTab == 2) {
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE3ED))) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = SheSurfaceVariant)) {
                         Box(Modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 18.dp), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text(if (selectedTab == 2) stringResource(R.string.emergency_sos) else stringResource(R.string.home_safety_first), color = ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                                Text(if (selectedTab == 2) stringResource(R.string.emergency_sos) else "Hello! You’re not alone.", color = ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
                                 Button(
                                     onClick = { confirm = true },
                                     modifier = Modifier.size(if (selectedTab == 2) 176.dp else 154.dp).semantics { contentDescription = "Open emergency SOS confirmation. If confirmed, SheSafe attempts SMS to all saved contacts and calls the primary contact." },
@@ -861,7 +874,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
 
             if (selectedTab == 0) {
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = SheSurface)) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.home_safety_services), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
@@ -880,26 +893,30 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                             FeatureTile("♧", "Trusted Contacts", contacts.size.toString() + " saved", Modifier.weight(1f)) { selectedTab = 9 }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            FeatureTile("✦", "Safety Tools", "Alarm & torch", Modifier.weight(1f)) { selectedTab = 7 }
+                            FeatureTile("✦", "Loud Alarm", "Deter & attract help", Modifier.weight(1f)) { selectedTab = 7 }
+                            FeatureTile("▣", "Flashlight", "SOS torch control", Modifier.weight(1f)) { selectedTab = 7 }
                             FeatureTile("◉", "Safety Companion", "Guided voice check-in", Modifier.weight(1f)) { selectedTab = 5 }
-                            FeatureTile("⚙", "Permissions", "Device access", Modifier.weight(1f)) { selectedTab = 4 }
                         }
-                    }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            FeatureTile("●", "Record Evidence", "Audio / video capture", Modifier.weight(1f)) { selectedTab = 10 }
+                            FeatureTile("⌖", "Live Location", "Share with guardians", Modifier.weight(1f)) { selectedTab = 11 }
+                            FeatureTile("⚙", "Permissions", "Device access", Modifier.weight(1f)) { selectedTab = 4 }
+                        }                    }
                 }
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color(0xFFF0FAF2))) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = SheSurface)) {
                         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("✓", color = Color(0xFF16833C), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                            Text("✓", color = Color(0xFF52D6A1), fontSize = 24.sp, fontWeight = FontWeight.Bold)
                             Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                                Text(stringResource(R.string.home_readiness_check), fontWeight = FontWeight.Bold, color = Color(0xFF176B35))
-                                Text(stringResource(R.string.home_readiness_description), color = Color(0xFF477454), style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.home_readiness_check), fontWeight = FontWeight.Bold, color = SheOnSurface)
+                                Text(stringResource(R.string.home_readiness_description), color = SheMuted, style = MaterialTheme.typography.bodySmall)
                             }
                             TextButton(onClick = { selectedTab = 4 }) { Text(stringResource(R.string.review_action)) }
                         }
                     }
                 }
                  item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = SheSurfaceVariant)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
@@ -923,7 +940,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
             if (selectedTab == 9) {
                 item { PageHeading("Trusted contacts", "Add up to five people. Choose exactly one primary contact for the emergency call.") }
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = SheSurfaceVariant)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             contacts.forEach { c ->
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -938,7 +955,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                         persist(if (left.isNotEmpty() && left.none { it.primary }) left.mapIndexed { i, v -> v.copy(primary = i == 0) } else left)
                                     }) { Text(stringResource(R.string.remove_action)) }
                                 }
-                                HorizontalDivider(color = Color(0xFFF4DCE6))
+                                HorizontalDivider(color = SheSurfaceVariant)
                             }
                             if (contacts.size < 5) {
                                 OutlinedTextField(name, { name = it.take(60); contactError = null }, label = { Text(stringResource(R.string.contact_name_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -965,15 +982,26 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 item { Text(stringResource(R.string.sos_contact_delivery_note), color = muted, style = MaterialTheme.typography.bodySmall) }
             }
 
+            if (selectedTab == 10) {
+                item { PageHeading("Evidence Vault", "Capture and manage evidence on this device.") }
+                item { EvidenceCaptureCard() }
+            }
+
+            if (selectedTab == 11) {
+                item { PageHeading("Live Location Sharing", "Share a temporary location link with trusted contacts.") }
+                item { SosLiveLocationConsentCard() }
+                item { LiveLocationSessionCard(contacts) }
+            }
+
             if (selectedTab == 3) {
                 item { PageHeading("Emergency history", "Review previous SOS events and carrier status reports.") }
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = SheSurfaceVariant)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(history.size.toString() + " recorded events", color = muted)
                             if (history.isEmpty()) Text("No emergency events recorded yet.", color = muted)
                             history.forEach { event ->
-                                HorizontalDivider(color = Color(0xFFF4DCE6))
+                                HorizontalDivider(color = SheSurface)
                                 Text(event.time, fontWeight = FontWeight.Bold, color = ink)
                                 Text("Event ID: " + event.id, style = MaterialTheme.typography.labelSmall, color = muted)
                                 Text("Contacts: " + event.contactCount)
@@ -1014,7 +1042,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 item { AppLanguageSettingsCard() }
                 item { EncryptedBackupCard() }
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = SheSurfaceVariant)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(stringResource(R.string.permission_center_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
                             Text(stringResource(R.string.permission_center_description), style = MaterialTheme.typography.bodySmall, color = muted)
@@ -1183,8 +1211,8 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
 @Composable
 private fun PageHeading(title: String, subtitle: String) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Color(0xFF351326))
-        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color(0xFF684B5A))
+        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = SheOnSurface)
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = SheMuted)
     }
 }
 
@@ -1195,15 +1223,15 @@ private fun FeatureTile(icon: String, title: String, subtitle: String, modifier:
             contentDescription = "$title. $subtitle"
         },
         shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = if (enabled) Color.White else Color(0xFFF4EDF0)),
+        colors = CardDefaults.cardColors(containerColor = if (enabled) SheSurface else SheSurfaceVariant),
         onClick = onClick,
         enabled = enabled,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(Modifier.fillMaxSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text(icon, fontSize = 27.sp, color = Color(0xFFE91E63), fontWeight = FontWeight.Bold)
-            Text(title, fontWeight = FontWeight.Bold, color = Color(0xFF351326), style = MaterialTheme.typography.labelMedium)
-            Text(subtitle, color = Color(0xFF896779), style = MaterialTheme.typography.labelSmall)
+            Text(icon, fontSize = 27.sp, color = ShePink, fontWeight = FontWeight.Bold)
+            Text(title, fontWeight = FontWeight.Bold, color = SheOnSurface, style = MaterialTheme.typography.labelMedium)
+            Text(subtitle, color = SheMuted, style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -1333,8 +1361,7 @@ private fun SafeJourneyCard() {
                 .commit()
             journeyShareUrl = session.shareUrl
             runCatching { LocationSharingService.start(context, session.sessionId, "JOURNEY") }
-                .onFailure {
-                    FirebaseLocationSharing.stopSession(session.sessionId)
+                .onFailure {                    FirebaseLocationSharing.stopSession(session.sessionId)
                     SecureStorage.preferences(context).edit().remove("remote_location_session_id")
                         .remove("remote_location_share_url").remove("remote_location_purpose")
                         .putBoolean("remote_location_sharing_active", false).commit()

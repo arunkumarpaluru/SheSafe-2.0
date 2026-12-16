@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   debug-apk:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - name: Check out source
@@ -57,14 +57,19 @@ jobs:
           ANDROID_I_WANT_MY_TCG: 'yes'
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_2
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader -no-snapshot -no-audio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
-          script: gradle --no-daemon connectedDebugAndroidTest
+          script: |
+            gradle --no-daemon connectedDebugAndroidTest || {
+              echo 'Instrumentation failed; collecting emulator crash diagnostics.'
+              adb logcat -d -t 3000 | grep -E 'FATAL EXCEPTION|AndroidRuntime|Process:|INSTRUMENTATION_RESULT|am_crash' || true
+              exit 1
+            }
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -103,6 +108,16 @@ jobs:
 
           if [ -n "$FIREBASE_ANDROID_CONFIG_BASE64" ]; then
             printf '%s' "$FIREBASE_ANDROID_CONFIG_BASE64" | base64 --decode > app/google-services.json
+          elif [ -f app/google-services.json ]; then
+            echo "Using the checked-in Firebase Android configuration."
+          elif [ "$signing_count" -eq 4 ]; then
+            echo "::error::A signed release requires app/google-services.json or FIREBASE_ANDROID_CONFIG_BASE64."
+            exit 1
+          else
+            echo "Firebase Android config is not configured; release artifact will be a local/test build only."
+          fi
+
+          if [ -f app/google-services.json ]; then
             node -e '
               const fs = require("node:fs");
               const config = JSON.parse(fs.readFileSync("app/google-services.json", "utf8"));
@@ -112,11 +127,6 @@ jobs:
               }
             '
             echo "Firebase Android configuration validated for com.shesafe.app."
-          elif [ "$signing_count" -eq 4 ]; then
-            echo "::error::A signed production release requires FIREBASE_ANDROID_CONFIG_BASE64. Refusing to sign an APK without Firebase project configuration."
-            exit 1
-          else
-            echo "Firebase Android config is not configured; release artifact will be a local/test build only."
           fi
 
           if [ "$signing_count" -eq 4 ]; then
