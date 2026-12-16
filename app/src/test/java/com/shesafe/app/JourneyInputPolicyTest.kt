@@ -24,6 +24,16 @@ class JourneyInputPolicyTest {
         assertEquals("safe place", JourneyInputPolicy.sanitizeDestination("safe\u061C place"))
     }
 
+    @Test fun destinationSanitizerCollapsesUnicodeWhitespace() {
+        assertEquals("Central station", JourneyInputPolicy.sanitizeDestination("Central\u00A0station"))
+        assertEquals("Central station", JourneyInputPolicy.sanitizeDestination("Central\u2003station"))
+    }
+
+    @Test fun destinationSanitizerNeverSplitsSupplementaryCharacters() {
+        assertEquals("A".repeat(79), JourneyInputPolicy.sanitizeDestination("A".repeat(79) + "😀"))
+        assertEquals("A".repeat(78) + "😀", JourneyInputPolicy.sanitizeDestination("A".repeat(78) + "😀"))
+    }
+
     @Test fun boundsDestinationLength() {
         assertEquals(
             JourneyInputPolicy.MAX_DESTINATION_LENGTH,
