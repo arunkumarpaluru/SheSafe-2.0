@@ -36,6 +36,10 @@ class FreshLocationPolicyTest {
         assertNull(assess(lat = Double.NaN))
     }
 
+    @Test fun rejectsNegativeClockValues() {
+        assertNull(assess(timestamp = 1_000L, now = -1L))
+    }
+
     @Test fun rejectsMissingAndFarFutureTimestamps() {
         assertNull(assess(timestamp = 0L))
         assertNull(assess(timestamp = 1_040_001L, now = 1_000_000L))
