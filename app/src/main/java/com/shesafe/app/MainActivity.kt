@@ -50,7 +50,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -213,7 +212,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         GuardianShareRevocationScheduler.restorePending(this)
         setContent {
             SheSafeTheme {
-                SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestFeaturePermissions, ::requestBackgroundLocation, permissionRevision)
+                SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::requestFeaturePermissions, ::requestBackgroundLocation, permissionRevision)
             }
         }
     }
@@ -587,17 +586,6 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         prefs.edit().putString("event_history", history.toString()).commit()
     }
 
-    private fun readHistory(): List<EmergencyEvent> {
-        val raw = SecureStorage.preferences(this).getString("event_history", "[]") ?: "[]"
-        return try {
-            val array = JSONArray(raw)
-            (0 until array.length()).map { i ->
-                val item = array.getJSONObject(i)
-                EmergencyEvent(item.optString("eventId", "Unknown event"), item.optString("time", "Unknown time"), item.optString("result", "No result recorded"), item.optInt("contactCount", 0), (0 until (item.optJSONArray("recipients")?.length() ?: 0)).map { j -> item.optJSONArray("recipients")!!.optJSONObject(j)?.let { it.optString("name") + ": SMS " + it.optString("sentStatus", "Pending") + "; delivery " + it.optString("deliveryStatus", "Awaiting report") } ?: "Recipient status unavailable" })
-            }.reversed()
-        } catch (_: Exception) { emptyList() }
-    }
-
     private fun lastKnownLocationText(freshLocation: Location? = null): String {
         val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -822,7 +810,7 @@ private fun SheSafeTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<EmergencyContact>) -> Unit, onHelp: (List<EmergencyContact>) -> Unit, loadHistory: () -> List<EmergencyEvent>, onRequestPermissions: () -> Unit, onRequestBackgroundLocation: () -> Unit, permissionRevision: Int) {
+private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<EmergencyContact>) -> Unit, onHelp: (List<EmergencyContact>) -> Unit, onRequestPermissions: () -> Unit, onRequestBackgroundLocation: () -> Unit, permissionRevision: Int) {
     var contacts by remember { mutableStateOf(load()) }
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
@@ -838,8 +826,6 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     var countdownActive by remember { mutableStateOf(false) }
     var clearPersonalDataConfirm by remember { mutableStateOf(false) }
     var privacyMessage by remember { mutableStateOf<String?>(null) }
-    var contactsExpanded by remember { mutableStateOf(true) }
-    var historyExpanded by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableIntStateOf(0) }
     val history = SafetyHistoryStore.events
     fun persist(list: List<EmergencyContact>) { contacts = list; save(list) }
