@@ -41,6 +41,13 @@ class CachedLocationPolicyTest {
         assertNull(assess(accuracy = -1f))
     }
 
+    @Test fun acceptsSmallFutureSkewNearLongTimestampLimit() {
+        assertEquals(
+            "Last known device location",
+            assess(timestamp = Long.MAX_VALUE, now = Long.MAX_VALUE - 10L)
+        )
+    }
+
     @Test fun accuracyIsIgnoredWhenNotProvided() {
         assertEquals("Last known device location", assess(hasAccuracy = false, accuracy = Float.NaN))
     }
