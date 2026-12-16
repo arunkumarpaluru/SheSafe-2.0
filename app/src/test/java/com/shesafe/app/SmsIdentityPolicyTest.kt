@@ -58,4 +58,12 @@ class SmsIdentityPolicyAdditionalTests {
         assertTrue(variants.none { it == base })
     }
 
+    @Test fun retryWorkNamesSeparateRecipientsEventsAndAttempts() {
+        val phone = "+919876543210"
+        val base = SmsIdentityPolicy.uniqueRetryWorkName("event-1", phone, 0)
+        assertNotEquals(base, SmsIdentityPolicy.uniqueRetryWorkName("event-2", phone, 0))
+        assertNotEquals(base, SmsIdentityPolicy.uniqueRetryWorkName("event-1", "+919876543211", 0))
+        assertNotEquals(base, SmsIdentityPolicy.uniqueRetryWorkName("event-1", phone, 1))
+    }
+
 }
