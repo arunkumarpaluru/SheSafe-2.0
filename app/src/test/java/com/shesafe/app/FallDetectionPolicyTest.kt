@@ -38,4 +38,23 @@ class FallDetectionPolicyTest {
         policy.reset()
         assertFalse(policy.onAcceleration(9.8f, 20_000))
     }
+
+    @Test fun rejectsStaleFreeFallAndInvalidSensorValues() {
+        val policy = FallDetectionPolicy()
+        assertFalse(policy.onAcceleration(1.0f, 1_000))
+        assertFalse(policy.onAcceleration(24.0f, 3_000))
+        assertFalse(policy.onAcceleration(Float.NaN, 3_100))
+        assertFalse(policy.onAcceleration(Float.POSITIVE_INFINITY, 3_200))
+        assertFalse(policy.onAcceleration(9.8f, 20_000))
+    }
+
+    @Test fun reportsAtMostOneCandidateUntilReset() {
+        val policy = FallDetectionPolicy()
+        assertFalse(policy.onAcceleration(1.0f, 1_000))
+        assertFalse(policy.onAcceleration(24.0f, 1_300))
+        assertTrue(policy.onAcceleration(9.8f, 9_300))
+        assertFalse(policy.onAcceleration(9.8f, 20_000))
+        policy.reset()
+        assertFalse(policy.onAcceleration(9.8f, 21_000))
+    }
 }
