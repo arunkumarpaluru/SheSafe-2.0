@@ -32,6 +32,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import java.text.DateFormat
 import java.util.Date
@@ -110,7 +115,7 @@ fun EvidenceCaptureCard() {
                     audioPlayer = null
                     playingFile = null
                 }
-                status = "Audio playback finished."
+                status = context.getString(R.string.evidence_status_audio_playback_finished)
             }
             player.setOnErrorListener { mp, _, _ ->
                 runCatching { mp.release() }
@@ -120,18 +125,18 @@ fun EvidenceCaptureCard() {
                     audioPlayer = null
                     playingFile = null
                 }
-                status = "Audio playback failed."
+                status = context.getString(R.string.evidence_status_audio_playback_failed)
                 true
             }
             player.prepare()
             player.start()
             audioPlayer = player
             playingFile = file.name
-            status = "Playing decrypted audio from memory. No plaintext file was created."
+            status = context.getString(R.string.evidence_status_audio_playing)
         } catch (_: Exception) {
             source.close()
             if (activeAudioSource === source) activeAudioSource = null
-            status = "Could not play this encrypted audio recording."
+            status = context.getString(R.string.evidence_status_audio_play_failed)
         }
     }
 
@@ -148,9 +153,9 @@ fun EvidenceCaptureCard() {
                     val bytes = file.readBytes()
                     try {
                         status = if (EvidenceVault.saveAudio(context, bytes)) {
-                            "Audio evidence encrypted and saved privately on this device."
+                            context.getString(R.string.evidence_status_audio_saved)
                         } else {
-                            "Could not encrypt or save audio. The temporary recording was discarded."
+                            context.getString(R.string.evidence_status_audio_save_failed)
                         }
                     } finally {
                         bytes.fill(0)
@@ -158,7 +163,7 @@ fun EvidenceCaptureCard() {
                     items = EvidenceVault.list(context)
                 }
             } catch (_: Exception) {
-                status = "Recording ended before a valid audio clip was available."
+                status = context.getString(R.string.evidence_status_recording_invalid)
                 runCatching { activeRecorder.release() }
             }
         }
@@ -169,7 +174,7 @@ fun EvidenceCaptureCard() {
 
     fun startAudioCapture() {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            status = "Microphone permission is required before recording."
+            status = context.getString(R.string.evidence_status_microphone_required)
             return
         }
         var pendingRecorder: MediaRecorder? = null
@@ -185,7 +190,7 @@ fun EvidenceCaptureCard() {
             newRecorder.setOnInfoListener { _, what, _ ->
                 if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED) {
                     stopAudioCapture(save = true)
-                    status = "Audio reached the local size limit and was saved if valid."
+                    status = context.getString(R.string.evidence_status_audio_limit)
                 }
             }
             newRecorder.prepare()
@@ -194,18 +199,18 @@ fun EvidenceCaptureCard() {
             recorder = newRecorder
             pendingRecorder = null
             recording = true
-            status = "Recording audio. Keep this screen visible; tap Stop to encrypt and save."
+            status = context.getString(R.string.evidence_status_recording)
         } catch (_: Exception) {
             runCatching { pendingRecorder?.release() }
             temporaryAudio?.delete()
             temporaryAudio = null
             recording = false
-            status = "Could not start microphone recording on this device."
+            status = context.getString(R.string.evidence_status_recording_start_failed)
         }
     }
 
     val audioPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) startAudioCapture() else status = "Microphone permission denied. Audio recording remains off."
+        if (granted) startAudioCapture() else status = context.getString(R.string.evidence_status_microphone_denied)
     }
 
     DisposableEffect(lifecycleOwner, recording) {
@@ -213,7 +218,7 @@ fun EvidenceCaptureCard() {
             if (event == Lifecycle.Event.ON_STOP) {
                 if (recording) {
                     stopAudioCapture(save = true)
-                    status = "Recording stopped when SheSafe left the foreground."
+                    status = context.getString(R.string.evidence_status_recording_background)
                 }
                 stopPlayback()
             }
@@ -227,13 +232,13 @@ fun EvidenceCaptureCard() {
     }
     val capture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
         if (bitmap == null) {
-            status = "No photo was captured."
+            status = context.getString(R.string.evidence_status_photo_cancelled)
         } else if (EvidenceVault.savePhoto(context, bitmap)) {
             preview = bitmap
             items = EvidenceVault.list(context)
-            status = "Photo encrypted and saved privately on this device."
+            status = context.getString(R.string.evidence_status_photo_saved)
         } else {
-            status = "Could not encrypt or save the photo. It was not retained by SheSafe."
+            status = context.getString(R.string.evidence_status_photo_save_failed)
         }
     }
 
@@ -248,18 +253,18 @@ fun EvidenceCaptureCard() {
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("Evidence capture", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.evidence_capture_title), style = MaterialTheme.typography.titleLarge)
             Text(
-                "Capture photos or audio only when you choose to. Both are encrypted with an Android Keystore key and stored in this app's private, non-backed-up storage. Nothing is uploaded or sent to contacts. Limits: photos up to 12 MB and 4096×4096 pixels, audio up to 20 MB, and 100 MB total. Delete older evidence to free space.",
+                stringResource(R.string.evidence_capture_description),
                 style = MaterialTheme.typography.bodySmall
             )
             Button(onClick = { capture.launch(null) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Capture evidence photo")
+                Text(stringResource(R.string.evidence_capture_photo_action))
             }
             preview?.let { bitmap ->
                 Image(
                     bitmap = bitmap.asImageBitmap(),
-                    contentDescription = "Most recently captured evidence photo",
+                    contentDescription = stringResource(R.string.evidence_photo_preview_description),
                     modifier = Modifier.fillMaxWidth().size(180.dp)
                 )
             }
@@ -272,46 +277,60 @@ fun EvidenceCaptureCard() {
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (recording) "Stop and save audio" else "Record audio evidence")
+                Text(stringResource(if (recording) R.string.evidence_audio_save_action else R.string.evidence_audio_record_action))
             }
             if (recording) {
-                Text("● RECORDING — microphone active", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleSmall)
+                Text("● " + stringResource(R.string.evidence_recording_active), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleSmall)
             }
-            status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            Text("Saved evidence: ${items.size}", style = MaterialTheme.typography.titleMedium)
+            status?.let { message ->
+                Text(
+                    message,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Text(stringResource(R.string.evidence_saved_count, items.size), style = MaterialTheme.typography.titleMedium)
             items.forEach { item ->
                 val isAudio = item.file.name.startsWith("evidence_audio_")
+                val mediaLabel = context.getString(if (isAudio) R.string.evidence_media_audio else R.string.evidence_media_photo)
+                val capturedAtLabel = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+                    .format(Date(item.capturedAt))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        "${if (isAudio) "Audio" else "Photo"} • " +
-                            DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.capturedAt)),
+                        "$mediaLabel • $capturedAtLabel",
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall
                     )
                     if (isAudio) {
                         OutlinedButton(onClick = {
                             if (playingFile == item.file.name) stopPlayback() else playAudio(item.file)
-                        }) { Text(if (playingFile == item.file.name) "Stop" else "Play") }
+                        }, modifier = Modifier.semantics {
+                            contentDescription = context.getString(if (playingFile == item.file.name) R.string.evidence_audio_stop_description else R.string.evidence_audio_play_description, capturedAtLabel)
+                        }) { Text(stringResource(if (playingFile == item.file.name) R.string.evidence_audio_stop_action else R.string.evidence_audio_play_action)) }
                     } else {
                         OutlinedButton(onClick = {
                             preview = EvidenceVault.loadPhoto(context, item.file)
-                            status = if (preview == null) "This photo could not be decrypted. Check device security state." else "Private photo opened."
-                        }) { Text("View") }
+                            status = if (preview == null) context.getString(R.string.evidence_status_photo_open_failed) else context.getString(R.string.evidence_status_photo_opened)
+                        }, modifier = Modifier.semantics {
+                            contentDescription = context.getString(R.string.evidence_photo_view_description, capturedAtLabel)
+                        }) { Text(stringResource(R.string.evidence_photo_view_action)) }
                     }
                     OutlinedButton(onClick = {
                         if (playingFile == item.file.name) stopPlayback()
                         if (EvidenceVault.delete(context, item.file)) {
                             items = EvidenceVault.list(context)
-                            if (items.none { it.file == item.file }) status = "Evidence item deleted."
-                        } else status = "Could not delete this evidence item."
-                    }) { Text("Delete") }
+                            if (items.none { it.file == item.file }) status = context.getString(R.string.evidence_status_item_deleted)
+                        } else status = context.getString(R.string.evidence_status_item_delete_failed)
+                    }, modifier = Modifier.semantics {
+                        contentDescription = context.getString(R.string.evidence_item_delete_description, mediaLabel, capturedAtLabel)
+                    }) { Text(stringResource(R.string.evidence_item_delete_action)) }
                 }
             }
             Text(
-                "Photos and audio are captured only after an explicit user action and stored encrypted in app-private, non-backed-up storage. Audio playback decrypts into memory only and stops when the app leaves the foreground. Nothing is uploaded or sent. This is not a guarantee of legal admissibility; follow local recording laws and prioritize personal safety.",
+                stringResource(R.string.evidence_footer_disclaimer),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
             )
