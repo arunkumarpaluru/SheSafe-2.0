@@ -30,7 +30,7 @@ private data class CachedEmergencyResource(
     val phone: String,
     val latitude: Double?,
     val longitude: Double?,
-    val verifiedAt: Long
+    val savedAt: Long
 )
 
 @Composable
@@ -58,7 +58,7 @@ fun OfflineEmergencyResourcesCard() {
                     .put("phone", item.phone)
                     .put("latitude", item.latitude ?: JSONObject.NULL)
                     .put("longitude", item.longitude ?: JSONObject.NULL)
-                    .put("verifiedAt", item.verifiedAt)
+                    .put("savedAt", item.savedAt)
             )
         }
         if (prefs.edit().putString("offline_emergency_resources", array.toString()).commit()) {
@@ -109,7 +109,12 @@ fun OfflineEmergencyResourcesCard() {
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(item.name + " • " + item.category, style = MaterialTheme.typography.titleSmall)
                     Text(item.address, style = MaterialTheme.typography.bodySmall)
-                    Text("Details last verified by you: " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.verifiedAt)), style = MaterialTheme.typography.labelSmall)
+                    Text("Saved on this device: " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.savedAt)), style = MaterialTheme.typography.labelSmall)
+                    when (EmergencyResourceFreshnessPolicy.assess(item.savedAt, System.currentTimeMillis())) {
+                        EmergencyResourceFreshness.STALE -> Text("Review this entry: it was saved more than 180 days ago. Confirm the address and phone before relying on it.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        EmergencyResourceFreshness.UNKNOWN -> Text("Save date is unavailable. Verify the details before relying on this entry.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        EmergencyResourceFreshness.RECENT -> Unit
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (item.phone.isNotBlank()) OutlinedButton(onClick = {
                             runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(item.phone)))) }
@@ -143,7 +148,7 @@ private fun loadCachedResources(raw: String?): List<CachedEmergencyResource> {
             CachedEmergencyResource(
                 item.optString("id"), item.optString("name"), item.optString("category"),
                 item.optString("address"), item.optString("phone"), lat, lon,
-                item.optLong("verifiedAt")
+                item.optLong("savedAt", item.optLong("verifiedAt"))
             )
         }
     } catch (_: Exception) { emptyList() }
