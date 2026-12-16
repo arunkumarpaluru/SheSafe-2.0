@@ -18,5 +18,8 @@ class PrivacyDataDeletionPolicyTest {
         assertNull(PrivacyDataDeletionPolicy.remoteSessionToRevoke(session, false))
         assertNull(PrivacyDataDeletionPolicy.remoteSessionToRevoke(null, true))
         assertNull(PrivacyDataDeletionPolicy.remoteSessionToRevoke("not-a-session", true))
+        assertNull(PrivacyDataDeletionPolicy.remoteSessionToRevoke("123e4567e89b12d3a456426614174000", true))
+        assertNull(PrivacyDataDeletionPolicy.remoteSessionToRevoke("-------- -------- -------- --------", true))
+        assertNull(PrivacyDataDeletionPolicy.remoteSessionToRevoke("123e4567-e89b-12d3-a456-42661417400g", true))
     }
 }

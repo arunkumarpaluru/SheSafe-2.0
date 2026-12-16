@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -32,6 +33,7 @@ fun SafetyToolsCard() {
     var fakeCallDelaySeconds by remember { mutableIntStateOf(5) }
     var fakeCallStatus by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    var fakeCallJob by remember { mutableStateOf<Job?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
     val cameraPermission = rememberLauncherForActivityResult(
@@ -64,6 +66,7 @@ fun SafetyToolsCard() {
 
     DisposableEffect(Unit) {
         onDispose {
+            fakeCallJob?.cancel()
             setSafetyTorch(context, false)
         }
     }
@@ -124,7 +127,7 @@ fun SafetyToolsCard() {
             )
             OutlinedTextField(
                 value = fakeCaller,
-                onValueChange = { fakeCaller = it.take(40) },
+                onValueChange = { fakeCaller = FakeCallPolicy.normalizeCallerName(it) },
                 label = { Text("Displayed caller name") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -132,23 +135,33 @@ fun SafetyToolsCard() {
             Text("Call delay: $fakeCallDelaySeconds seconds", style = MaterialTheme.typography.bodySmall)
             Slider(
                 value = fakeCallDelaySeconds.toFloat(),
-                onValueChange = { fakeCallDelaySeconds = it.toInt().coerceIn(0, 60) },
+                onValueChange = { fakeCallDelaySeconds = FakeCallPolicy.normalizeDelaySeconds(it.toInt()) },
                 valueRange = 0f..60f,
                 steps = 11
             )
             OutlinedButton(
                 onClick = {
+                    fakeCallJob?.cancel()
+                    fakeCallVisible = false
                     fakeCallStatus = "Simulation scheduled."
-                    scope.launch {
+                    fakeCallJob = scope.launch {
                         delay(fakeCallDelaySeconds * 1000L)
                         fakeCallVisible = true
                         fakeCallStatus = "Simulated call displayed."
+                        fakeCallJob = null
                     }
                 },
                 enabled = fakeCaller.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()
             ) { Text(if (fakeCallDelaySeconds == 0) "Show simulated incoming call" else "Schedule simulated call") }
             fakeCallStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            if (fakeCallJob?.isActive == true) {
+                TextButton(onClick = {
+                    fakeCallJob?.cancel()
+                    fakeCallJob = null
+                    fakeCallStatus = "Scheduled simulation cancelled."
+                }) { Text("Cancel scheduled call") }
+            }
             error?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }

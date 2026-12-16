@@ -18,7 +18,6 @@ object EvidenceVault {
     private const val KEY_ALIAS = "shesafe_evidence_aes_key"
     private const val STORE = "AndroidKeyStore"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
-    private const val MAX_PLAINTEXT_BYTES = 48 * 1024 * 1024
 
     data class EvidenceItem(val file: File, val capturedAt: Long)
 

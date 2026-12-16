@@ -61,7 +61,7 @@ internal object PrivacyDataDeletionPolicy {
 
     fun remoteSessionToRevoke(sessionId: String?, sharingActive: Boolean): String? {
         if (!sharingActive || sessionId.isNullOrBlank() || sessionId.length > 80) return null
-        if (!sessionId.matches(Regex("[A-Fa-f0-9-]{36}"))) return null
+        if (!sessionId.matches(Regex("[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}"))) return null
         return sessionId
     }
 }
