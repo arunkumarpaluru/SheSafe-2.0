@@ -121,7 +121,7 @@ object EvidenceVault {
         return try {
             val safeParent = directory(context).canonicalFile
             val candidate = file.canonicalFile
-            if (candidate.parentFile != safeParent || !candidate.name.endsWith(".enc")) return null
+            if (candidate.parentFile != safeParent || !EvidenceVaultPolicy.isEncryptedEvidenceFileName(candidate.name)) return null
             if (!EvidenceVaultPolicy.isValidEncryptedFileSize(candidate.length())) return null
             val bytes = candidate.readBytes()
             var iv: ByteArray? = null
@@ -161,7 +161,7 @@ object EvidenceVault {
 
     fun list(context: Context): List<EvidenceItem> =
         directory(context).listFiles()?.filter {
-            it.isFile && it.name.startsWith("evidence_") && it.name.endsWith(".enc") &&
+            it.isFile && EvidenceVaultPolicy.isEncryptedEvidenceFileName(it.name) &&
                 EvidenceVaultPolicy.isValidEncryptedFileSize(it.length())
         }
             ?.sortedByDescending { it.lastModified() }
@@ -170,7 +170,7 @@ object EvidenceVault {
     fun delete(context: Context, file: File): Boolean {
         val safeParent = directory(context).canonicalFile
         val candidate = file.canonicalFile
-        return candidate.parentFile == safeParent && candidate.name.endsWith(".enc") && candidate.delete()
+        return candidate.parentFile == safeParent && EvidenceVaultPolicy.isEncryptedEvidenceFileName(candidate.name) && candidate.delete()
     }
 
     /** Deletes every encrypted evidence file and its dedicated Keystore key. */
