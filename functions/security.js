@@ -3,9 +3,15 @@
 const SHARE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const LIVE_LOCATION_MAX_AGE_MS = 2 * 60 * 1000;
 const ALLOWED_FUTURE_CLOCK_SKEW_MS = 60 * 1000;
+const DEFAULT_SESSION_MINUTES = 60;
 
 function isValidShareToken(value) {
   return typeof value === "string" && SHARE_TOKEN_PATTERN.test(value);
+}
+
+function sessionDurationMinutes(value) {
+  if (value === undefined) return DEFAULT_SESSION_MINUTES;
+  return Number.isInteger(value) && value >= 5 && value <= 1440 ? value : null;
 }
 
 function isValidLocationPoint({ latitude, longitude, capturedAtMillis }, now = Date.now()) {
@@ -23,4 +29,4 @@ function isLocationStale(capturedAtMillis, now = Date.now()) {
   return ageMs < -ALLOWED_FUTURE_CLOCK_SKEW_MS || ageMs > LIVE_LOCATION_MAX_AGE_MS;
 }
 
-module.exports = { isValidShareToken, isValidLocationPoint, isLocationStale };
+module.exports = { isValidShareToken, sessionDurationMinutes, isValidLocationPoint, isLocationStale };
