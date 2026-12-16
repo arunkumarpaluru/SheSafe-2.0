@@ -48,6 +48,14 @@ class FreshLocationPolicyTest {
         assertEquals("FRESH DEVICE LOCATION", assess(timestamp = Long.MAX_VALUE, now = Long.MAX_VALUE))
     }
 
+    @Test fun acceptsFutureTimestampAtThirtySecondSkewBoundary() {
+        assertEquals("FRESH DEVICE LOCATION", assess(timestamp = 1_030_000L, now = 1_000_000L))
+    }
+
+    @Test fun rejectsFutureTimestampOneMillisecondBeyondSkewBoundary() {
+        assertNull(assess(timestamp = 1_030_001L, now = 1_000_000L))
+    }
+
     @Test fun rejectsMissingAndFarFutureTimestamps() {
         assertNull(assess(timestamp = 0L))
         assertNull(assess(timestamp = 1_040_001L, now = 1_000_000L))
