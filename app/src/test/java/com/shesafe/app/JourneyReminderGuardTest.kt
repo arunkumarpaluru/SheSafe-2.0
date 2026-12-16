@@ -50,6 +50,12 @@ class JourneyGuardianEscalationPolicyTest {
         assertFalse(JourneyGuardianEscalationPolicy.shouldOffer(true, "   "))
     }
 
+    @Test fun rejectsMalformedPrimaryPhoneForGuardianSmsPrompt() {
+        assertFalse(JourneyGuardianEscalationPolicy.shouldOffer(true, "+++"))
+        assertFalse(JourneyGuardianEscalationPolicy.shouldOffer(true, "123456"))
+        assertFalse(JourneyGuardianEscalationPolicy.shouldOffer(true, "abc1234567"))
+    }
+
     @Test fun enabledGuardianEscalationWithPrimaryContactOffersSmsAction() {
         assertTrue(JourneyGuardianEscalationPolicy.shouldOffer(true, "+911234567890"))
     }
