@@ -123,6 +123,8 @@ class LocationShareSessionPolicyTest {
     }
 }
 
+class LocationShareSessionPolicyAdditionalTests {
+
     @Test fun expiryParserRejectsIntegralDoublesOutsideSafeIntegerRange() {
         assertTrue(LocationShareSessionPolicy.parseExpiryMillis(9_007_199_254_740_991.0) == 9_007_199_254_740_991L)
         assertFalse(LocationShareSessionPolicy.parseExpiryMillis(9_007_199_254_740_992.0) != null)
@@ -149,3 +151,5 @@ class LocationShareSessionPolicyTest {
         assertTrue(LocationShareSessionPolicy.parseExpiryMillis(Long.MAX_VALUE) == Long.MAX_VALUE)
         assertFalse(LocationShareSessionPolicy.parseExpiryMillis(Long.MIN_VALUE) != null)
     }
+
+}
