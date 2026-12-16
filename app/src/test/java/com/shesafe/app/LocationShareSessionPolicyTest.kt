@@ -145,3 +145,7 @@ class LocationShareSessionPolicyTest {
             id, shareUrl, now + 60_000L, now, 60, "   "
         ))
     }
+    @Test fun expiryParserPreservesExactLongValuesWithoutFloatingPointConversion() {
+        assertTrue(LocationShareSessionPolicy.parseExpiryMillis(Long.MAX_VALUE) == Long.MAX_VALUE)
+        assertFalse(LocationShareSessionPolicy.parseExpiryMillis(Long.MIN_VALUE) != null)
+    }
