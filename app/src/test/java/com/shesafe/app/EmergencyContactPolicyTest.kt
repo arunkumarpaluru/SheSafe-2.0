@@ -177,4 +177,9 @@ class EmergencyContactPolicyAdditionalTests {
         assertEquals(5, EmergencyContactPolicy.normalizeStoredContacts(contacts).size)
     }
 
+    @Test fun contactNameSanitizationPreservesEmojiJoinerSequences() {
+        val family = "👨‍👩‍👧‍👦"
+        assertEquals(family, EmergencyContactPolicy.validate(family, "9876543210", emptyList()).name)
+    }
+
 }
