@@ -61,8 +61,8 @@
       if (!terminal) detail.textContent = "The link may have expired, been revoked, or the service may be offline.";
     } finally {
       requestInFlight = false;
-      button.disabled = false;
-      button.hidden = false;
+      button.disabled = terminal;
+      button.hidden = terminal;
     }
   }
 
