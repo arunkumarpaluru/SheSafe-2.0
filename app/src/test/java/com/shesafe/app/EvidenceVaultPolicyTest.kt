@@ -110,4 +110,32 @@ class EvidenceVaultPolicyTest {
         assertFalse(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_12345678901234567890.m4a"))
     }
 
+
+    @Test fun encryptedEvidenceValidationUsesTheMatchingMediaLimit() {
+        val overhead = EvidenceVaultPolicy.ENCRYPTED_FILE_OVERHEAD_BYTES.toLong()
+        val photo = "evidence_1760000000000_550e8400-e29b-41d4-a716-446655440000.enc"
+        val audio = "evidence_audio_1760000000000_550e8400-e29b-41d4-a716-446655440000.enc"
+
+        assertTrue(EvidenceVaultPolicy.isValidEncryptedEvidenceFile(
+            photo, EvidenceVaultPolicy.MAX_PHOTO_BYTES.toLong() + overhead
+        ))
+        assertFalse(EvidenceVaultPolicy.isValidEncryptedEvidenceFile(
+            photo, EvidenceVaultPolicy.MAX_PHOTO_BYTES.toLong() + overhead + 1L
+        ))
+        assertTrue(EvidenceVaultPolicy.isValidEncryptedEvidenceFile(
+            audio, EvidenceVaultPolicy.MAX_AUDIO_BYTES.toLong() + overhead
+        ))
+        assertFalse(EvidenceVaultPolicy.isValidEncryptedEvidenceFile(
+            audio, EvidenceVaultPolicy.MAX_AUDIO_BYTES.toLong() + overhead + 1L
+        ))
+    }
+
+    @Test fun encryptedEvidenceValidationRejectsUnknownNamesAndTruncatedFiles() {
+        assertFalse(EvidenceVaultPolicy.isValidEncryptedEvidenceFile("evidence_backup.enc", 1024L))
+        assertFalse(EvidenceVaultPolicy.isValidEncryptedEvidenceFile(
+            "evidence_1760000000000_550e8400-e29b-41d4-a716-446655440000.enc",
+            EvidenceVaultPolicy.ENCRYPTED_FILE_OVERHEAD_BYTES.toLong()
+        ))
+    }
+
 }
