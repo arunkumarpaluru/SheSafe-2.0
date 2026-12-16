@@ -61,4 +61,13 @@ class EvidenceVaultPolicyTest {
         assertTrue(EvidenceVaultPolicy.isValidIvSize(16))
         assertFalse(EvidenceVaultPolicy.isValidIvSize(17))
     }
+    @Test fun temporaryAudioFileNameAcceptsExactLengthLimitOnly() {
+        val prefix = "evidence_audio_"
+        val suffix = ".m4a"
+        val atLimit = prefix + "x".repeat(128 - prefix.length - suffix.length) + suffix
+        val overLimit = prefix + "x".repeat(129 - prefix.length - suffix.length) + suffix
+        assertTrue(EvidenceVaultPolicy.isTemporaryAudioFileName(atLimit))
+        assertFalse(EvidenceVaultPolicy.isTemporaryAudioFileName(overLimit))
+    }
+
 }
