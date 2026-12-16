@@ -55,6 +55,8 @@ class GuardianRevocationQueuePolicyTest {
     }
 }
 
+class GuardianRevocationQueuePolicyAdditionalTests {
+
     @Test fun normalizesUuidCaseBeforeDeduplicatingQueueEntries() {
         assertEquals(
             listOf(id(1)),
@@ -78,3 +80,5 @@ class GuardianRevocationQueuePolicyTest {
         assertEquals(100, GuardianRevocationQueuePolicy.normalize(withCaseDuplicate).size)
         assertNull(GuardianRevocationQueuePolicy.add(withCaseDuplicate, id(101)))
     }
+
+}
