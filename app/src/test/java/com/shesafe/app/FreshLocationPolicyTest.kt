@@ -46,6 +46,13 @@ class FreshLocationPolicyTest {
         assertNull(assess(accuracy = -1f))
     }
 
+    @Test fun acceptsSmallFutureSkewNearLongTimestampLimit() {
+        assertEquals(
+            "FRESH DEVICE LOCATION",
+            assess(timestamp = Long.MAX_VALUE, now = Long.MAX_VALUE - 10L)
+        )
+    }
+
     @Test fun unknownAccuracyCanStillBeReportedAsFresh() {
         assertEquals("FRESH DEVICE LOCATION", assess(hasAccuracy = false, accuracy = Float.NaN))
     }
