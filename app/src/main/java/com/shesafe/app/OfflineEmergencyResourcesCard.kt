@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -66,34 +67,34 @@ fun OfflineEmergencyResourcesCard() {
         }
         if (prefs.edit().putString("offline_emergency_resources", array.toString()).commit()) {
             resources = items
-            status = "Saved locally on this device."
-        } else status = "Could not save this emergency resource."
+            status = context.getString(R.string.offline_saved)
+        } else status = context.getString(R.string.offline_save_failed)
     }
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Offline emergency resources", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.offline_resources_title), style = MaterialTheme.typography.titleLarge)
             Text(
-                "Save hospitals, police stations, pharmacies or trusted local services while online. SheSafe keeps these entries locally so you can view them without a connection. Verify every detail yourself before relying on it.",
+                stringResource(R.string.offline_resources_intro),
                 style = MaterialTheme.typography.bodySmall
             )
-            OutlinedTextField(name, { name = it.take(80) }, label = { Text("Service name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(category, { category = it.take(40) }, label = { Text("Category (hospital, police, pharmacy…)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(address, { address = it.take(200) }, label = { Text("Address / locality") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(phone, { phone = it.take(24) }, label = { Text("Phone (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(name, { name = it.take(80) }, label = { Text(stringResource(R.string.offline_service_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(category, { category = it.take(40) }, label = { Text(stringResource(R.string.offline_category)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(address, { address = it.take(200) }, label = { Text(stringResource(R.string.offline_address)) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(phone, { phone = it.take(24) }, label = { Text(stringResource(R.string.offline_phone)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(latitude, { latitude = it.take(16) }, label = { Text("Latitude (optional)") }, modifier = Modifier.weight(1f), singleLine = true)
-                OutlinedTextField(longitude, { longitude = it.take(16) }, label = { Text("Longitude (optional)") }, modifier = Modifier.weight(1f), singleLine = true)
+                OutlinedTextField(latitude, { latitude = it.take(16) }, label = { Text(stringResource(R.string.offline_latitude)) }, modifier = Modifier.weight(1f), singleLine = true)
+                OutlinedTextField(longitude, { longitude = it.take(16) }, label = { Text(stringResource(R.string.offline_longitude)) }, modifier = Modifier.weight(1f), singleLine = true)
             }
             Button(
                 onClick = {
                     val lat = latitude.toDoubleOrNull()
                     val lon = longitude.toDoubleOrNull()
                     when {
-                        name.isBlank() || category.isBlank() || address.isBlank() -> status = "Enter a service name, category and address."
-                        phone.isNotBlank() && phone.any { !(it.isDigit() || it in "+- ()") } -> status = "Check the phone number format."
-                        (latitude.isNotBlank() || longitude.isNotBlank()) && (lat == null || lon == null || lat !in -90.0..90.0 || lon !in -180.0..180.0) -> status = "Enter valid latitude and longitude together, or leave both blank."
-                        resources.size >= 100 -> status = "The offline list is full (100 entries). Delete an entry before adding another."
+                        name.isBlank() || category.isBlank() || address.isBlank() -> status = context.getString(R.string.offline_invalid_fields)
+                        phone.isNotBlank() && phone.any { !(it.isDigit() || it in "+- ()") } -> status = context.getString(R.string.offline_invalid_phone)
+                        (latitude.isNotBlank() || longitude.isNotBlank()) && (lat == null || lon == null || lat !in -90.0..90.0 || lon !in -180.0..180.0) -> status = context.getString(R.string.offline_invalid_coordinates)
+                        resources.size >= 100 -> status = context.getString(R.string.offline_limit)
                         else -> {
                             val item = CachedEmergencyResource(
                                 java.util.UUID.randomUUID().toString(), name.trim(), category.trim(),
@@ -105,35 +106,35 @@ fun OfflineEmergencyResourcesCard() {
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Save offline resource") }
+            ) { Text(stringResource(R.string.offline_save)) }
             status?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
-            Text("Saved resources: ${resources.size}/100", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.offline_saved_count, resources.size), style = MaterialTheme.typography.titleMedium)
             resources.forEach { item ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(item.name + " • " + item.category, style = MaterialTheme.typography.titleSmall)
                     Text(item.address, style = MaterialTheme.typography.bodySmall)
-                    Text("Saved on this device: " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.savedAt)), style = MaterialTheme.typography.labelSmall)
+                    Text(stringResource(R.string.offline_saved_date, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.savedAt))), style = MaterialTheme.typography.labelSmall)
                     when (EmergencyResourceFreshnessPolicy.assess(item.savedAt, System.currentTimeMillis())) {
-                        EmergencyResourceFreshness.STALE -> Text("Review this entry: it was saved more than 180 days ago. Confirm the address and phone before relying on it.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                        EmergencyResourceFreshness.UNKNOWN -> Text("Save date is unavailable. Verify the details before relying on this entry.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        EmergencyResourceFreshness.STALE -> Text(stringResource(R.string.offline_stale), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        EmergencyResourceFreshness.UNKNOWN -> Text(stringResource(R.string.offline_unknown_date), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         EmergencyResourceFreshness.RECENT -> Unit
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (item.phone.isNotBlank()) OutlinedButton(onClick = {
                             runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(item.phone)))) }
-                                .onFailure { status = "Could not open the phone dialer." }
-                        }) { Text("Call") }
+                                .onFailure { status = context.getString(R.string.offline_dialer_failed) }
+                        }) { Text(stringResource(R.string.offline_call)) }
                         if (item.latitude != null && item.longitude != null) OutlinedButton(onClick = {
                             val uri = Uri.parse("geo:${item.latitude},${item.longitude}?q=${item.latitude},${item.longitude}(${Uri.encode(item.name)})")
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
-                                .onFailure { status = "No map application is available." }
-                        }) { Text("Map") }
-                        OutlinedButton(onClick = { persist(resources.filterNot { it.id == item.id }) }) { Text("Delete") }
+                                .onFailure { status = context.getString(R.string.offline_map_failed) }
+                        }) { Text(stringResource(R.string.offline_map)) }
+                        OutlinedButton(onClick = { persist(resources.filterNot { it.id == item.id }) }) { Text(stringResource(R.string.offline_delete)) }
                     }
                 }
             }
             Text(
-                "Offline limitation: these are user-saved records, not a downloaded map or an automatically verified directory. Phone coverage, service availability and addresses may change. No emergency service is contacted automatically.",
+                stringResource(R.string.offline_limitations),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
             )
