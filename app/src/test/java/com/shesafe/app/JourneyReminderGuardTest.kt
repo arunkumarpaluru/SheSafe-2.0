@@ -47,7 +47,11 @@ class JourneyGuardianEscalationPolicyTest {
     @Test fun enabledGuardianEscalationRequiresPrimaryContact() {
         assertFalse(JourneyGuardianEscalationPolicy.shouldOffer(true, null))
         assertFalse(JourneyGuardianEscalationPolicy.shouldOffer(true, ""))
-        assertFalse(JourneyGuardianEscalationPolicy.shouldOffer(true, "   "))\n        assertFalse(JourneyGuardianEscalationPolicy.shouldOffer(true, "+++"))\n        assertFalse(JourneyGuardianEscalationPolicy.shouldOffer(true, "123456"))\n        assertFalse(JourneyGuardianEscalationPolicy.shouldOffer(true, "abc1234567"))\n        assertFalse(JourneyGuardianEscalationPolicy.shouldOffer(true, "+1234567890123456"))
+        assertFalse(JourneyGuardianEscalationPolicy.shouldOffer(true, "   "))
+        assertFalse(JourneyGuardianEscalationPolicy.shouldOffer(true, "+++"))
+        assertFalse(JourneyGuardianEscalationPolicy.shouldOffer(true, "123456"))
+        assertFalse(JourneyGuardianEscalationPolicy.shouldOffer(true, "abc1234567"))
+        assertFalse(JourneyGuardianEscalationPolicy.shouldOffer(true, "+1234567890123456"))
     }
 
     @Test fun enabledGuardianEscalationWithPrimaryContactOffersSmsAction() {
