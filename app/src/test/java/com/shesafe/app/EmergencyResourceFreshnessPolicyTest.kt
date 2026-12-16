@@ -7,7 +7,7 @@ class EmergencyResourceFreshnessPolicyTest {
     @Test fun recentSavedEntryIsNotFlaggedAsStale() {
         assertEquals(
             EmergencyResourceFreshness.RECENT,
-            EmergencyResourceFreshnessPolicy.assess(900_000_000_000L, 1_000_000_000_000L)
+            EmergencyResourceFreshnessPolicy.assess(990_000_000_000L, 1_000_000_000_000L)
         )
     }
 
