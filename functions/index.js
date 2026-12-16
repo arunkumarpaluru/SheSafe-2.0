@@ -2,7 +2,7 @@ const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https")
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const crypto = require("node:crypto");
-const { isValidShareToken, isValidLocationPoint, isLocationStale } = require("./security");
+const { isValidShareToken, isValidLocationPoint, isNewerLocationPoint, isLocationStale } = require("./security");
 
 initializeApp();
 const db = getFirestore();
@@ -58,6 +58,10 @@ exports.updateSharedLocation = onCall({ region: REGION, enforceAppCheck: false }
     const session = snap.data();
     if (session.ownerUid !== request.auth.uid) throw new HttpsError("permission-denied", "Not the session owner.");
     if (!session.active || session.expiresAt.toMillis() <= Date.now()) throw new HttpsError("failed-precondition", "Sharing session expired or stopped.");
+    const previousCapturedAtMillis = session.lastLocation?.capturedAt?.toMillis?.() ?? null;
+    if (!isNewerLocationPoint(previousCapturedAtMillis, capturedAtMillis)) {
+      throw new HttpsError("failed-precondition", "An older or duplicate location update cannot replace newer data.");
+    }
     tx.update(ref, {
       lastLocation: {
         latitude, longitude,
