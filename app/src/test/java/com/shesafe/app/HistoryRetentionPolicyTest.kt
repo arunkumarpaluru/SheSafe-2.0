@@ -17,6 +17,12 @@ class HistoryRetentionPolicyTest {
     }
 
     @Test
+    fun invalidRequestedLimitUsesDefaultRetentionCap() {
+        assertFalse(HistoryRetentionPolicy.shouldRemoveOldest(100, 11))
+        assertTrue(HistoryRetentionPolicy.shouldRemoveOldest(101, 11))
+    }
+
+    @Test
     fun removesOldestEntriesOnlyAboveConfiguredLimit() {
         assertFalse(HistoryRetentionPolicy.shouldRemoveOldest(10, 10))
         assertTrue(HistoryRetentionPolicy.shouldRemoveOldest(11, 10))
