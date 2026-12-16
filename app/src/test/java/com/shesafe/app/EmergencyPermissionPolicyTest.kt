@@ -43,9 +43,13 @@ class EmergencyPermissionPolicyTest {
         )
     }
 }
+
+class EmergencyPermissionPolicyAdditionalTests {
     @Test fun blankSmsPermissionDoesNotSuppressValidCallPermission() {
         assertEquals(
             listOf("CALL_PHONE"),
             EmergencyPermissionPolicy.missingCriticalPermissions(false, false, " ", "CALL_PHONE")
         )
     }
+
+}
