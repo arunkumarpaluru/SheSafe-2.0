@@ -46,3 +46,9 @@ class LocationUploadThrottlePolicyTest {
         assertFalse(LocationUploadThrottlePolicy.shouldUpload(true, "550e8400-e29b-41d4-a716-446655440000", false, 10L, -1L))
     }
 }
+
+    @Test fun firstUploadIsAllowedAtMonotonicClockZeroWhenNoPriorUploadExists() {
+        assertTrue(LocationUploadThrottlePolicy.shouldUpload(
+            true, "550e8400-e29b-41d4-a716-446655440000", false, 0L, null
+        ))
+    }
