@@ -30,5 +30,8 @@ object AppLanguagePolicy {
         AppLanguage("اردو", "ur-IN", "ur")
     )
     const val SYSTEM = "system"
-    fun resolve(tag: String?): String = if (tag == SYSTEM) SYSTEM else languages.firstOrNull { it.tag == tag }?.tag ?: SYSTEM
+    fun resolve(tag: String?): String = when {
+        tag.equals(SYSTEM, ignoreCase = true) -> SYSTEM
+        else -> languages.firstOrNull { it.tag.equals(tag, ignoreCase = true) }?.tag ?: SYSTEM
+    }
 }
