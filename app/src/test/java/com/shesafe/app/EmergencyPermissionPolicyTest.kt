@@ -52,4 +52,11 @@ class EmergencyPermissionPolicyAdditionalTests {
         )
     }
 
+    @Test fun duplicatePermissionIdentifiersAreReturnedOnlyOnce() {
+        assertEquals(
+            listOf("CALL_PHONE"),
+            EmergencyPermissionPolicy.missingCriticalPermissions(false, false, "CALL_PHONE", "CALL_PHONE")
+        )
+    }
+
 }
