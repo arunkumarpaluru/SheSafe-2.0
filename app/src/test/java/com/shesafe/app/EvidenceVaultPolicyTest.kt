@@ -78,4 +78,16 @@ class EvidenceVaultPolicyTest {
         assertFalse(EvidenceVaultPolicy.isEncryptedAudioFileName("evidence_audio_1760000000000_550e8400-e29b-11d4-a716-446655440000.enc"))
     }
 
+    @Test fun encryptedEvidenceNamesMustMatchGeneratedPhotoOrAudioPattern() {
+        assertTrue(EvidenceVaultPolicy.isEncryptedEvidenceFileName(
+            "evidence_1760000000000_550e8400-e29b-41d4-a716-446655440000.enc"
+        ))
+        assertTrue(EvidenceVaultPolicy.isEncryptedEvidenceFileName(
+            "evidence_audio_1760000000000_550e8400-e29b-41d4-a716-446655440000.enc"
+        ))
+        assertFalse(EvidenceVaultPolicy.isEncryptedEvidenceFileName("evidence_backup.enc"))
+        assertFalse(EvidenceVaultPolicy.isEncryptedEvidenceFileName("evidence_1760000000000_bad-id.enc"))
+        assertFalse(EvidenceVaultPolicy.isEncryptedEvidenceFileName("evidence_audio_1760000000000_bad-id.enc"))
+    }
+
 }
