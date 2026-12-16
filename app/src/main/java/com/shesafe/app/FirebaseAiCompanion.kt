@@ -7,16 +7,21 @@ import com.google.firebase.functions.FirebaseFunctions
 
 /**
  * Optional server-mediated AI check-in. The API credential stays in Firebase
- * Secret Manager; only the text the user explicitly submits is sent.
+ * Secret Manager; only text the user explicitly submits is sent.
  */
 object FirebaseAiCompanion {
+    data class Message(val role: String, val content: String)
+
     fun isConfigured(context: Context): Boolean =
         runCatching { FirebaseApp.getApps(context.applicationContext).isNotEmpty() }.getOrDefault(false)
 
-    fun send(context: Context, message: String, onResult: (Result<String>) -> Unit) {
-        val prompt = message.trim()
-        if (prompt.isEmpty() || prompt.length > 1200) {
-            onResult(Result.failure(IllegalArgumentException("Enter between 1 and 1200 characters.")))
+    fun send(context: Context, messages: List<Message>, onResult: (Result<String>) -> Unit) {
+        val normalized = messages.map { Message(it.role, it.content.trim()) }
+        val totalChars = normalized.sumOf { it.content.length }
+        if (normalized.isEmpty() || normalized.size > 8 || normalized.last().role != "user" ||
+            normalized.any { it.role !in setOf("user", "assistant") || it.content.isEmpty() || it.content.length > 1200 } ||
+            totalChars > 4000) {
+            onResult(Result.failure(IllegalArgumentException("Start a new check-in or shorten the message.")))
             return
         }
         if (!isConfigured(context)) {
@@ -26,7 +31,7 @@ object FirebaseAiCompanion {
         fun invoke() {
             FirebaseFunctions.getInstance("asia-south1")
                 .getHttpsCallable("safetyCompanionChat")
-                .call(mapOf("messages" to listOf(mapOf("role" to "user", "content" to prompt))))
+                .call(mapOf("messages" to normalized.map { mapOf("role" to it.role, "content" to it.content) }))
                 .addOnSuccessListener { result ->
                     val data = result.data as? Map<*, *>
                     val reply = data?.get("reply") as? String
