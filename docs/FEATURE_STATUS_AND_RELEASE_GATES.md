@@ -38,7 +38,7 @@ Primary bottom navigation: Home, Journey, SOS, History and Profile. Dedicated fe
 - Continuous/periodic location tracking with explicit start/stop controls, data minimization, retention and Android background-execution review.
 - Expanded Safe Journey functionality only where safe and consent-based; current implementation is a local ETA reminder and user-reviewed guardian SMS composer, not route tracking or automatic messaging.
 - Broader accessibility audit, including TalkBack traversal, dynamic announcements, large text, contrast and touch targets.
-- Full UI localization, including RTL layout validation. Voice language selection does not mean the app UI is translated.
+- Full UI localization, including RTL layout validation. The app-language selector currently offers only bundled English, Hindi and Telugu resources for navigation and SOS text; other listed Indian languages remain available to speech features only and do not translate app screens. Voice language selection does not mean the app UI is translated.
 - Optional downloadable on-device speech models; no model is bundled, and device availability varies.
 - Additional SOS false-trigger evaluation and physical-device tuning; hardware and voice triggers currently bypass the manual countdown.
 - Offline maps and cached nearby services, subject to data freshness and offline-storage review.
