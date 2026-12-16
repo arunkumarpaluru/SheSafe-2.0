@@ -69,7 +69,7 @@ exports.updateSharedLocation = onCall({ region: REGION, enforceAppCheck: false }
 
 exports.stopLocationShare = onCall({ region: REGION, enforceAppCheck: false }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Authentication required.");
-  const sessionId = request.data?.sessionId;
+  const sessionId = normalizeSessionId(request.data?.sessionId);
   if (!sessionId) throw new HttpsError("invalid-argument", "Valid session ID required.");
   const ref = db.collection("locationSessions").doc(sessionId);
   await db.runTransaction(async (tx) => {
