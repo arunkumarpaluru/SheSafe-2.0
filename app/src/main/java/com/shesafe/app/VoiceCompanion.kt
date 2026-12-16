@@ -82,6 +82,10 @@ fun VoiceCompanionCard() {
             speechPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
             return
         }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            speechStatus = "Offline speech recognition requires Android 12 or newer."
+            return
+        }
         val available = runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(context) }.getOrDefault(false)
         if (!OfflineSpeechRecognitionPolicy.canStart(Build.VERSION.SDK_INT, true, available)) {
             speechStatus = "No on-device speech recognition service is available for this device. Install an offline language pack or continue using text."
