@@ -127,3 +127,12 @@ class LocationShareSessionPolicyTest {
         assertTrue(LocationShareSessionPolicy.parseExpiryMillis(9_007_199_254_740_991.0) == 9_007_199_254_740_991L)
         assertFalse(LocationShareSessionPolicy.parseExpiryMillis(9_007_199_254_740_992.0) != null)
     }
+
+    @Test fun minimumSessionDurationHonorsExactMaximumClockSkew() {
+        assertTrue(LocationShareSessionPolicy.isValid(
+            id, shareUrl, now + 10L * 60_000L, now, 5, "shesafe.example"
+        ))
+        assertFalse(LocationShareSessionPolicy.isValid(
+            id, shareUrl, now + 10L * 60_000L + 1L, now, 5, "shesafe.example"
+        ))
+    }
