@@ -105,4 +105,9 @@ class EvidenceVaultPolicyTest {
         assertFalse(EvidenceVaultPolicy.isValidEncryptedAudioFileSize(-1L))
     }
 
+    @Test fun temporaryAudioCacheTimestampHasNineteenDigitUpperBound() {
+        assertTrue(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_1234567890123456789.m4a"))
+        assertFalse(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_12345678901234567890.m4a"))
+    }
+
 }
