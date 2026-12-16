@@ -78,12 +78,12 @@ class OfflineRoadGraph private constructor(private val edges: Map<RoadNode, List
             val root = JsonParser.parseString(String(bytes, Charsets.UTF_8)).asJsonObject
             require(root.stringValue("type") == "FeatureCollection") { "Import a GeoJSON FeatureCollection of road LineStrings." }
             val features = root.arrayValue("features") ?: error("GeoJSON features are missing.")
-            require(features.length() in 1..50_000) { "GeoJSON must contain 1 to 50,000 features." }
+            require(features.size() in 1..50_000) { "GeoJSON must contain 1 to 50,000 features." }
             val adjacency = HashMap<RoadNode, MutableMap<RoadNode, Double>>()
             fun addLine(coordinates: JsonArray) {
-                require(coordinates.length() >= 2) { "Each road line must have at least two coordinates." }
+                require(coordinates.size() >= 2) { "Each road line must have at least two coordinates." }
                 var previous: RoadNode? = null
-                for (i in 0 until coordinates.length()) {
+                for (i in 0 until coordinates.size()) {
                     val pair = coordinates[i].takeIf { it.isJsonArray }?.asJsonArray ?: error("Invalid GeoJSON coordinate.")
                     require(pair.size() >= 2) { "GeoJSON coordinate needs longitude and latitude." }
                     val lon = pair[0].asDouble
@@ -104,7 +104,7 @@ class OfflineRoadGraph private constructor(private val edges: Map<RoadNode, List
                     previous = node
                 }
             }
-            for (i in 0 until features.length()) {
+            for (i in 0 until features.size()) {
                 val geometry = features[i].takeIf { it.isJsonObject }?.asJsonObject?.objectValue("geometry") ?: continue
                 when (geometry.stringValue("type")) {
                     "LineString" -> geometry.arrayValue("coordinates")?.let(::addLine)
