@@ -107,5 +107,11 @@ class GuardianAcknowledgementPolicyAdditionalTests {
             "+919876543210", "I'm safe$supplementaryFormat", listOf("+919876543210")
         ))
     }
+    @Test fun guardianPhoneNormalizationAcceptsSevenToFifteenDigitsOnly() {
+        assertEquals("1234567", GuardianAcknowledgementPolicy.normalizePhone("1234567"))
+        assertEquals("+123456789012345", GuardianAcknowledgementPolicy.normalizePhone("+123456789012345"))
+        assertEquals("", GuardianAcknowledgementPolicy.normalizePhone("123456"))
+        assertEquals("", GuardianAcknowledgementPolicy.normalizePhone("1234567890123456"))
+    }
 
 }
