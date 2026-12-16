@@ -14,7 +14,7 @@ class EncryptedUserBackupInstrumentedTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     @Test fun encryptedArchiveRestoresPreferencesAndRejectsWrongPassphrase() {
-        val prefs = context.getSharedPreferences("safety_local_encrypted", Context.MODE_PRIVATE)
+        val prefs = SecureStorage.preferences(context)
         prefs.edit().putString("backup_roundtrip_test", "original-value").commit()
         val archive = EncryptedUserBackup.create(context, "correct horse battery staple".toCharArray())
         assertFalse(archive.isEmpty())
