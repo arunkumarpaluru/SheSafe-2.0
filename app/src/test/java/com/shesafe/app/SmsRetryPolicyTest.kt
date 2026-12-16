@@ -146,6 +146,8 @@ class SmsRetryPolicyTest {
     }
 }
 
+class SmsRetryPolicyAdditionalTests {
+
     @Test fun callbackIdentityAcceptsMaximumMultipartCountAndRejectsBeyondIt() {
         assertEquals(true, SmsRetryPolicy.isValidCallback(254, 255, 0, 0, 255))
         assertEquals(false, SmsRetryPolicy.isValidCallback(255, 256, 0, 0, 256))
@@ -155,3 +157,5 @@ class SmsRetryPolicyTest {
         assertNull(SmsRetryPolicy.failedSegments(List(256) { "FAILED" }))
         assertEquals(emptyList<Int>(), SmsRetryPolicy.failedSegments(List(255) { "OK" }))
     }
+
+}
