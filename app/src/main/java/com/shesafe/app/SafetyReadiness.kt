@@ -54,9 +54,9 @@ object SafetyReadiness {
         } catch (_: Exception) { -1 }
         val messagingHardware = context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_MESSAGING)
         val callingHardware = context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_CALLING)
-        val airplaneMode = try {
+        val airplaneMode: Boolean? = try {
             Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1
-        } catch (_: Exception) { false }
+        } catch (_: Exception) { null }
         val cellularStatus = CellularReadinessPolicy.assess(airplaneMode, messagingHardware, callingHardware)
         val accelerometer = try { (context.getSystemService(Context.SENSOR_SERVICE) as android.hardware.SensorManager).getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER) != null } catch (_: Exception) { false }
         val microphone = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
