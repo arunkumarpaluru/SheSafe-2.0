@@ -151,5 +151,10 @@ class LocationShareSessionPolicyAdditionalTests {
         assertTrue(LocationShareSessionPolicy.parseExpiryMillis(Long.MAX_VALUE) == Long.MAX_VALUE)
         assertFalse(LocationShareSessionPolicy.parseExpiryMillis(Long.MIN_VALUE) != null)
     }
+    @Test fun acceptsHttpsSchemeRegardlessOfSchemeLetterCase() {
+        assertTrue(LocationShareSessionPolicy.isValid(
+            id, "HTTPS://shesafe.example/share.html#$token", now + 60_000L, now, 60, "shesafe.example"
+        ))
+    }
 
 }
