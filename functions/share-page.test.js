@@ -28,6 +28,7 @@ async function loadSharePage(response, hash = "#valid-token") {
   const document = {
     hidden: false,
     getElementById(id) { return elements[id]; },
+    createElement(tagName) { return { tagName }; },
     addEventListener() {}
   };
   const context = {
@@ -86,4 +87,24 @@ test("makes the refresh control available while waiting for the first fix", asyn
   assert.equal(elements.refresh.hidden, false);
   assert.equal(elements.refresh.disabled, false);
   assert.equal(elements.status.textContent, "Sharing is active. Waiting for the first GPS update.");
+});
+
+test("renders a live location as a safe external Maps link", async () => {
+  const elements = await loadSharePage({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      status: "live",
+      updatedAt: Date.now(),
+      location: { latitude: 12.34, longitude: 56.78, accuracyMeters: 12 }
+    })
+  });
+
+  assert.equal(elements.status.textContent, "Location update received");
+  assert.match(elements.detail.textContent, /Accuracy: 12 m/);
+  assert.equal(elements.map.children.length, 1);
+  assert.equal(elements.map.children[0].tagName, "a");
+  assert.equal(elements.map.children[0].href, "https://www.google.com/maps?q=12.34%2C56.78");
+  assert.equal(elements.map.children[0].target, "_blank");
+  assert.equal(elements.map.children[0].rel, "noopener noreferrer");
 });
