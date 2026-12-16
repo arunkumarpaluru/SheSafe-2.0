@@ -12,17 +12,19 @@ internal object GuardianRevocationQueuePolicy {
 
     fun normalize(sessionIds: List<String>): List<String> =
         sessionIds.filter { isValidSessionId(it) }
+            .map { it.lowercase() }
             .distinct()
             .take(MAX_PENDING)
 
     fun add(sessionIds: List<String>, sessionId: String): List<String>? {
         if (!isValidSessionId(sessionId)) return null
+        val canonicalId = sessionId.lowercase()
         val safe = normalize(sessionIds)
-        if (sessionId in safe) return safe
+        if (canonicalId in safe) return safe
         if (safe.size >= MAX_PENDING) return null
-        return safe + sessionId
+        return safe + canonicalId
     }
 
     fun remove(sessionIds: List<String>, sessionId: String): List<String> =
-        normalize(sessionIds).filterNot { it == sessionId }
+        normalize(sessionIds).filterNot { it.equals(sessionId, ignoreCase = true) }
 }
