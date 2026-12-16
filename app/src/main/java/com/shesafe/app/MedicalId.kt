@@ -31,7 +31,7 @@ object MedicalProfilePolicy {
             }
         }
         return truncateCodePoints(
-            sanitized.replace(Regex("[ \\t]*\\n[ \\t]*"), "\\n").trim(),
+            sanitized.replace(Regex("[ \t]*\n[ \t]*"), "\n").trim(),
             limit
         )
     }
