@@ -6,6 +6,10 @@ import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.media.ToneGenerator
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -33,6 +37,50 @@ fun SafetyToolsCard() {
     var fakeCallStatus by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
+    var fallMonitoring by remember { mutableStateOf(false) }
+    var fallCandidate by remember { mutableStateOf(false) }
+    var fallStatus by remember { mutableStateOf("Off — no motion data is monitored.") }
+    val fallPolicy = remember { FallDetectionPolicy() }
+
+    DisposableEffect(fallMonitoring) {
+        if (fallMonitoring) {
+            val manager = context.getSystemService(android.content.Context.SENSOR_SERVICE) as SensorManager
+            val accelerometer = manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+            if (accelerometer == null) {
+                fallMonitoring = false
+                fallStatus = "This device has no accelerometer."
+                onDispose { }
+            } else {
+                fallPolicy.reset()
+                val listener = object : SensorEventListener {
+                    override fun onSensorChanged(event: SensorEvent) {
+                        if (event.sensor.type != Sensor.TYPE_ACCELEROMETER) return
+                        val values = event.values
+                        val magnitude = kotlin.math.sqrt(values[0] * values[0] + values[1] * values[1] + values[2] * values[2])
+                        if (fallPolicy.onAcceleration(magnitude, System.currentTimeMillis())) {
+                            fallCandidate = true
+                            fallStatus = "Possible fall pattern detected. Please check your condition."
+                        }
+                    }
+                    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+                }
+                if (!manager.registerListener(listener, accelerometer, SensorManager.SENSOR_DELAY_NORMAL)) {
+                    fallMonitoring = false
+                    fallStatus = "Could not start the motion sensor."
+                    onDispose { }
+                } else {
+                    fallStatus = "Monitoring while this screen is open. No automatic alert is sent."
+                    onDispose {
+                        manager.unregisterListener(listener)
+                        fallPolicy.reset()
+                    }
+                }
+            }
+        } else {
+            fallPolicy.reset()
+            onDispose { }
+        }
+    }
 
     val cameraPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -117,6 +165,18 @@ fun SafetyToolsCard() {
                 )
             }
             HorizontalDivider()
+            Text("Fall detection (experimental)", style = MaterialTheme.typography.titleMedium)
+            Text("Optional foreground-only motion monitoring. A possible fall pattern requires a free-fall-like movement, impact and reduced movement. It can miss real falls or flag ordinary activity.", style = MaterialTheme.typography.bodySmall)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Monitor while Safety Tools is open", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Switch(checked = fallMonitoring, onCheckedChange = { enabled ->
+                    fallCandidate = false
+                    fallMonitoring = enabled
+                    if (!enabled) fallStatus = "Off — sensor monitoring stopped."
+                })
+            }
+            Text(fallStatus, style = MaterialTheme.typography.bodySmall)
+            HorizontalDivider()
             Text("Fake incoming call", style = MaterialTheme.typography.titleMedium)
             Text(
                 "Shows a clearly simulated call screen as an excuse to step away. It does not place a real call.",
@@ -153,6 +213,20 @@ fun SafetyToolsCard() {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         }
+    }
+
+    if (fallCandidate) {
+        AlertDialog(
+            onDismissRequest = { fallCandidate = false },
+            title = { Text("Possible fall detected") },
+            text = { Text("This is only a motion-based prompt, not a confirmed fall. If you need help, use the app's SOS controls. No message or call has been sent.") },
+            confirmButton = {
+                TextButton(onClick = { fallCandidate = false; fallStatus = "User dismissed the fall prompt." }) { Text("I'm okay") }
+            },
+            dismissButton = {
+                TextButton(onClick = { fallCandidate = false; fallStatus = "Check your condition and use SOS controls if needed." }) { Text("Check SOS options") }
+            }
+        )
     }
 
     if (fakeCallVisible) {
