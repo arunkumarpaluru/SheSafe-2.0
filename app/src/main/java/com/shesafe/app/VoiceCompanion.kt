@@ -1,8 +1,19 @@
 package com.shesafe.app
 
+import android.Manifest
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -35,6 +46,9 @@ fun VoiceCompanionCard() {
     var ttsReady by remember { mutableStateOf(false) }
     var utteranceSequence by remember { mutableIntStateOf(0) }
     var activeUtteranceId by remember { mutableStateOf<String?>(null) }
+    var transcript by remember { mutableStateOf("") }
+    var speechStatus by remember { mutableStateOf("Speech recognition is off until you start it.") }
+    var speechRecognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
     val effectActive = remember { AtomicBoolean(false) }
     val selectedLanguageName = languages.firstOrNull { it.tag == selectedLanguage }?.label ?: "English"
 
