@@ -14,6 +14,16 @@ class JourneyInputPolicyTest {
         assertEquals("Safe place", JourneyInputPolicy.sanitizeDestination("Safe\u0000 \u202Eplace"))
     }
 
+    @Test fun removesZeroWidthJoinersAndDirectionMarksFromLabels() {
+        assertEquals("Safe place", JourneyInputPolicy.sanitizeDestination("Safe\\u200B \\u200Fplace"))
+        assertEquals("Central station", JourneyInputPolicy.sanitizeDestination("Central\\u2060 station"))
+    }
+
+    @Test fun removesSoftHyphenAndArabicLetterMark() {
+        assertEquals("safe place", JourneyInputPolicy.sanitizeDestination("safe\\u00AD place"))
+        assertEquals("safe place", JourneyInputPolicy.sanitizeDestination("safe\\u061C place"))
+    }
+
     @Test fun boundsDestinationLength() {
         assertEquals(
             JourneyInputPolicy.MAX_DESTINATION_LENGTH,
