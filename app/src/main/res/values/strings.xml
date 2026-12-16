@@ -90,5 +90,5 @@ Please contact me and arrange help.</string>
     <string name="guardian_manual_reply_label">Reply received (up to 500 characters)</string>
     <string name="guardian_manual_save">Save manual response note</string>
     <string name="guardian_manual_update">Update manual response note</string>
-    <string name="guardian_link_disclaimer">Manual notes are unverified. Link acknowledgements confirm possession of a private one-time link, not the person's identity or SIM.</string>
+    <string name="guardian_link_disclaimer">Manual notes are unverified. Link acknowledgements confirm possession of a private one-time link, not the person\'s identity or SIM.</string>
 </resources>

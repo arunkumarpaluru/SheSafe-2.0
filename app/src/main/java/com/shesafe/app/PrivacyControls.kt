@@ -44,43 +44,6 @@ object PrivacyControls {
             if (!revocationQueued) return false
         }
 
-        // Revoke any pending/recorded guardian acknowledgement capabilities before erasing their local session IDs.
-        val acknowledgementSessions = try {
-            val history = JSONArray(prefs.getString("event_history", "[]") ?: "[]")
-            buildSet {
-                for (index in 0 until history.length()) {
-                    val event = history.optJSONObject(index) ?: continue
-                    val request = event.optJSONObject("guardianAcknowledgementRequest") ?: continue
-                    request.optString("sessionId").takeIf { it.isNotBlank() }?.let(::add)
-                }
-            }
-        } catch (_: Exception) { emptySet() }
-        if (acknowledgementSessions.isNotEmpty()) {
-            val queued = try {
-                acknowledgementSessions.forEach { sessionId ->
-                    val request = androidx.work.OneTimeWorkRequestBuilder<GuardianAcknowledgementRevocationWorker>()
-                        .setInputData(
-                            androidx.work.Data.Builder()
-                                .putString(GuardianAcknowledgementRevocationWorker.KEY_SESSION_ID, sessionId)
-                                .build()
-                        )
-                        .setBackoffCriteria(
-                            androidx.work.BackoffPolicy.EXPONENTIAL,
-                            30,
-                            java.util.concurrent.TimeUnit.SECONDS
-                        )
-                        .build()
-                    WorkManager.getInstance(appContext).enqueueUniqueWork(
-                        GuardianAcknowledgementRevocationWorker.workName(sessionId),
-                        androidx.work.ExistingWorkPolicy.KEEP,
-                        request
-                    )
-                }
-                true
-            } catch (_: Exception) { false }
-            if (!queued) return false
-        }
-
         val encryptedDeleted = try {
             prefs.edit()
                 .remove("contacts")

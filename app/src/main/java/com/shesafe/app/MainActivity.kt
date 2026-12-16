@@ -1388,7 +1388,7 @@ private fun SafeJourneyCard() {
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.journey_guardian_prompt))
-                    Text("If you still have not checked in 10 minutes after the due reminder, SheSafe offers a notification with an SMS draft to your primary contact. You review and send it.", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.journey_guardian_details), style = MaterialTheme.typography.bodySmall)
                 }
                 Switch(
                     modifier = Modifier.semantics {
@@ -1408,8 +1408,8 @@ private fun SafeJourneyCard() {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.journey_live_location))
                     Text(
-                        if (!journeyLocationPermissionGranted) "Grant foreground location permission first. Sharing is off by default."
-                        else "Optional and off by default. Creates a temporary guardian link; latest fixes upload while the visible location service runs. Check-in or cancellation revokes the link.",
+                        if (!journeyLocationPermissionGranted) stringResource(R.string.journey_location_permission_required)
+                        else stringResource(R.string.journey_location_details),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -1419,15 +1419,15 @@ private fun SafeJourneyCard() {
                     enabled = !active && !creatingJourneyShare && journeyLocationPermissionGranted
                 )
             }
-            if (creatingJourneyShare) Text("Creating temporary guardian link…", style = MaterialTheme.typography.bodySmall)
-            if (!notificationsEnabled) Text("Notifications are disabled. You can still save and view the journey ETA here, but Android may not show the reminder notification.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            if (creatingJourneyShare) Text(stringResource(R.string.journey_creating_link), style = MaterialTheme.typography.bodySmall)
+            if (!notificationsEnabled) Text(stringResource(R.string.journey_notifications_disabled), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(destination, { destination = it }, label = { Text(stringResource(R.string.journey_destination)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(4) }, label = { Text(stringResource(R.string.journey_checkin_minutes)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             journeyMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             if (active) {
-                Text("Journey reminder active for: " + SafeJourneyStore.destination(context))
+                Text(stringResource(R.string.journey_active_for, SafeJourneyStore.destination(context)))
                 if (!journeyShareUrl.isNullOrBlank() && SecureStorage.preferences(context).getString("remote_location_purpose", null) == "JOURNEY") {
-                    Text("Live guardian location sharing is enabled until check-in/cancellation or expiry.", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.journey_live_sharing_active), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
                     OutlinedButton(onClick = {
                         val sendIntent = Intent(Intent.ACTION_SEND).setType("text/plain")
                             .putExtra(Intent.EXTRA_TEXT, "My temporary SheSafe Safe Journey location link: " + journeyShareUrl)
@@ -1436,19 +1436,19 @@ private fun SafeJourneyCard() {
                     }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.journey_share_link)) }
                 }
                 when (reminderStatus) {
-                    JourneyReminderStatusPolicy.Status.SCHEDULED -> Text("Check-in is scheduled for " + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(SafeJourneyStore.eta(context))), style = MaterialTheme.typography.bodySmall)
-                    JourneyReminderStatusPolicy.Status.DUE -> Text("Scheduled check-in time has passed. Android may delay notifications; check in now or use HELP if you need assistance.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    JourneyReminderStatusPolicy.Status.SCHEDULED -> Text(stringResource(R.string.journey_scheduled_for, java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(SafeJourneyStore.eta(context)))), style = MaterialTheme.typography.bodySmall)
+                    JourneyReminderStatusPolicy.Status.DUE -> Text(stringResource(R.string.journey_checkin_due), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     JourneyReminderStatusPolicy.Status.INACTIVE -> Unit
                 }
                 Button(onClick = {
                     val cleared = SafeJourneyStore.checkIn(context)
                     if (cleared) { active = false; journeyShareUrl = null }
-                    journeyMessage = if (cleared) "Journey checked in. Any journey guardian link has been revoked." else "Could not save check-in; reminder remains active."
+                    journeyMessage = if (cleared) context.getString(R.string.journey_checked_in) else context.getString(R.string.journey_checkin_failed)
                 }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.journey_safe_checkin)) }
                 OutlinedButton(onClick = {
                     val cleared = SafeJourneyStore.checkIn(context)
                     if (cleared) { active = false; journeyShareUrl = null }
-                    journeyMessage = if (cleared) "Journey reminder cancelled. Any journey guardian link has been revoked." else "Could not cancel reminder; it remains active."
+                    journeyMessage = if (cleared) context.getString(R.string.journey_cancelled) else context.getString(R.string.journey_cancel_failed)
                 }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.journey_cancel)) }
             } else {
                 Button(
@@ -1504,7 +1504,7 @@ private fun MedicalIdCard() {
                     MedicalIdStore.setIncludeInSos(context, it)
                 })
             }
-            TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Hide medical details" else "Edit medical details") }
+            TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) stringResource(R.string.medical_hide_details) else stringResource(R.string.medical_edit_details)) }
             if (expanded) {
                 OutlinedTextField(blood, { blood = it }, label = { Text(stringResource(R.string.medical_blood_group)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(allergies, { allergies = it }, label = { Text(stringResource(R.string.medical_allergies)) }, modifier = Modifier.fillMaxWidth())
@@ -1515,12 +1515,12 @@ private fun MedicalIdCard() {
                     MedicalIdStore.save(context, MedicalProfile(blood, allergies, conditions, medications, note))
                     saved = true
                 }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.medical_save)) }
-                if (saved) Text("Saved on this device.", color = MaterialTheme.colorScheme.primary)
+                if (saved) Text(stringResource(R.string.medical_saved_local), color = MaterialTheme.colorScheme.primary)
             } else {
                 val profile = MedicalIdStore.load(context)
-                Text("Blood group: " + profile.bloodGroup.ifBlank { "Not provided" })
-                Text("Allergies: " + profile.allergies.ifBlank { "Not provided" })
-                Text("Conditions: " + profile.conditions.ifBlank { "Not provided" })
+                Text(stringResource(R.string.medical_blood_group_value, profile.bloodGroup.ifBlank { stringResource(R.string.not_provided) }))
+                Text(stringResource(R.string.medical_allergies_value, profile.allergies.ifBlank { stringResource(R.string.not_provided) }))
+                Text(stringResource(R.string.medical_conditions_value, profile.conditions.ifBlank { stringResource(R.string.not_provided) }))
             }
         }
     }
