@@ -8,7 +8,9 @@ function isValidShareToken(value) {
   return typeof value === "string" && SHARE_TOKEN_PATTERN.test(value);
 }
 
-function isValidLocationPoint({ latitude, longitude, capturedAtMillis }, now = Date.now()) {
+function isValidLocationPoint(point, now = Date.now()) {
+  if (!point || typeof point !== "object" || Array.isArray(point) || !Number.isFinite(now)) return false;
+  const { latitude, longitude, capturedAtMillis } = point;
   return Number.isFinite(latitude) &&
     latitude >= -90 && latitude <= 90 &&
     Number.isFinite(longitude) &&
