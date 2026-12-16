@@ -4,7 +4,7 @@ import java.util.Locale
 
 data class VoiceLanguageOption(val label: String, val tag: String)
 
-/** App-supported speech locale choices; actual model availability is device-dependent. */
+/** Speech locale choices are intentionally limited to the app's three supported UI languages. */
 object VoiceCompanionLanguagePolicy {
     val languages = listOf(
         VoiceLanguageOption("English", "en-IN"),
