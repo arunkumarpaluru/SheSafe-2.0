@@ -76,5 +76,9 @@ class FreshLocationPolicyAdditionalTests {
         assertEquals("FRESH DEVICE LOCATION", assess(accuracy = 100f))
         assertEquals("FRESH LOCATION — LOW ACCURACY", assess(accuracy = 100.01f))
     }
+    @Test fun acceptsBothGeographicCoordinateExtremes() {
+        assertEquals("FRESH DEVICE LOCATION", assess(lat = -90.0, lon = -180.0))
+        assertEquals("FRESH DEVICE LOCATION", assess(lat = 90.0, lon = 180.0))
+    }
 
 }
