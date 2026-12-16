@@ -66,4 +66,10 @@ class SmsIdentityPolicyAdditionalTests {
         assertNotEquals(base, SmsIdentityPolicy.uniqueRetryWorkName("event-1", phone, 1))
     }
 
+    @Test fun callbackIdentitySeparatesSentAndDeliveryReports() {
+        val sent = SmsIdentityPolicy.callbackData("event-1", "+919876543210", 0, 1, "sent")
+        val delivered = SmsIdentityPolicy.callbackData("event-1", "+919876543210", 0, 1, "delivered")
+        assertNotEquals(sent, delivered)
+    }
+
 }
