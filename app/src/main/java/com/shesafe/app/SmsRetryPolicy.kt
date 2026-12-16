@@ -30,7 +30,9 @@ object SmsRetryPolicy {
 
     /** Accept one terminal callback per part and attempt; newer retries may supersede older states. */
     fun shouldApplyCallback(existingStatus: String, existingAttempt: Int, incomingAttempt: Int): Boolean =
-        incomingAttempt >= 0 && existingAttempt >= -1 &&
+        existingStatus in setOf("Pending", "OK", "FAILED") &&
+            existingAttempt >= -1 && incomingAttempt >= 0 &&
+            (existingStatus == "Pending" || existingAttempt >= 0) &&
             (incomingAttempt > existingAttempt ||
                 incomingAttempt == existingAttempt && existingStatus == "Pending")
 
