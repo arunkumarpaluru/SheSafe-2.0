@@ -12,8 +12,9 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
+import com.google.gson.JsonArray
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import java.io.ByteArrayOutputStream
 import java.util.PriorityQueue
 import kotlin.math.*
@@ -74,19 +75,19 @@ class OfflineRoadGraph private constructor(private val edges: Map<RoadNode, List
 
         fun parseGeoJson(bytes: ByteArray): OfflineRoadGraph {
             require(bytes.isNotEmpty() && bytes.size <= MAX_GEOJSON_BYTES) { "GeoJSON must be between 1 byte and 15 MB." }
-            val root = JSONObject(String(bytes, Charsets.UTF_8))
-            require(root.optString("type") == "FeatureCollection") { "Import a GeoJSON FeatureCollection of road LineStrings." }
-            val features = root.optJSONArray("features") ?: error("GeoJSON features are missing.")
+            val root = JsonParser.parseString(String(bytes, Charsets.UTF_8)).asJsonObject
+            require(root.stringValue("type") == "FeatureCollection") { "Import a GeoJSON FeatureCollection of road LineStrings." }
+            val features = root.arrayValue("features") ?: error("GeoJSON features are missing.")
             require(features.length() in 1..50_000) { "GeoJSON must contain 1 to 50,000 features." }
             val adjacency = HashMap<RoadNode, MutableMap<RoadNode, Double>>()
-            fun addLine(coordinates: JSONArray) {
+            fun addLine(coordinates: JsonArray) {
                 require(coordinates.length() >= 2) { "Each road line must have at least two coordinates." }
                 var previous: RoadNode? = null
                 for (i in 0 until coordinates.length()) {
-                    val pair = coordinates.optJSONArray(i) ?: error("Invalid GeoJSON coordinate.")
-                    require(pair.length() >= 2) { "GeoJSON coordinate needs longitude and latitude." }
-                    val lon = pair.getDouble(0)
-                    val lat = pair.getDouble(1)
+                    val pair = coordinates[i].takeIf { it.isJsonArray }?.asJsonArray ?: error("Invalid GeoJSON coordinate.")
+                    require(pair.size() >= 2) { "GeoJSON coordinate needs longitude and latitude." }
+                    val lon = pair[0].asDouble
+                    val lat = pair[1].asDouble
                     require(valid(RoadCoordinate(lat, lon))) { "GeoJSON contains an invalid coordinate." }
                     val node = RoadNode((lat * 100_000).roundToInt(), (lon * 100_000).roundToInt())
                     adjacency.getOrPut(node) { HashMap() }
@@ -104,12 +105,12 @@ class OfflineRoadGraph private constructor(private val edges: Map<RoadNode, List
                 }
             }
             for (i in 0 until features.length()) {
-                val geometry = features.getJSONObject(i).optJSONObject("geometry") ?: continue
-                when (geometry.optString("type")) {
-                    "LineString" -> geometry.optJSONArray("coordinates")?.let(::addLine)
+                val geometry = features[i].takeIf { it.isJsonObject }?.asJsonObject?.objectValue("geometry") ?: continue
+                when (geometry.stringValue("type")) {
+                    "LineString" -> geometry.arrayValue("coordinates")?.let(::addLine)
                     "MultiLineString" -> {
-                        val lines = geometry.optJSONArray("coordinates") ?: error("MultiLineString coordinates are missing.")
-                        for (j in 0 until lines.length()) addLine(lines.getJSONArray(j))
+                        val lines = geometry.arrayValue("coordinates") ?: error("MultiLineString coordinates are missing.")
+                        for (j in 0 until lines.size()) addLine(lines[j].asJsonArray)
                     }
                 }
             }
@@ -131,6 +132,10 @@ class OfflineRoadGraph private constructor(private val edges: Map<RoadNode, List
         }
     }
 }
+
+private fun JsonObject.stringValue(name: String): String = get(name)?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+private fun JsonObject.arrayValue(name: String): JsonArray? = get(name)?.takeIf { it.isJsonArray }?.asJsonArray
+private fun JsonObject.objectValue(name: String): JsonObject? = get(name)?.takeIf { it.isJsonObject }?.asJsonObject
 
 @Composable
 fun OfflineRoadRoutingCard() {
