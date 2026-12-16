@@ -11,7 +11,8 @@ const sharePageSource = fs.readFileSync(
   "utf8"
 );
 
-async function loadSharePage(response) {
+async function loadSharePage(response, hash = "#valid-token") {
+  let fetchCalls = 0;
   const elements = {
     status: { textContent: "" },
     detail: { textContent: "" },
@@ -30,15 +31,16 @@ async function loadSharePage(response) {
     addEventListener() {}
   };
   const context = {
-    location: { hash: "#valid-token", pathname: "/share.html" },
+    location: { hash, pathname: "/share.html" },
     history: { replaceState() {} },
     document,
     window: { setInterval() {} },
-    fetch: async () => response
+    fetch: async () => { fetchCalls += 1; return response; }
   };
 
   vm.runInNewContext(sharePageSource, context, { filename: "hosting/share.js" });
   await new Promise((resolve) => setImmediate(resolve));
+  elements.fetchCalls = fetchCalls;
   return elements;
 }
 
@@ -64,4 +66,24 @@ test("keeps refresh available after a recoverable server error", async () => {
   assert.equal(elements.refresh.hidden, false);
   assert.equal(elements.refresh.disabled, false);
   assert.equal(elements.status.textContent, "Service temporarily unavailable.");
+});
+
+test("shows an incomplete-link message without making a request", async () => {
+  const elements = await loadSharePage(null, "");
+
+  assert.equal(elements.status.textContent, "This link is incomplete.");
+  assert.equal(elements.refresh.hidden, true);
+  assert.equal(elements.fetchCalls, 0);
+});
+
+test("makes the refresh control available while waiting for the first fix", async () => {
+  const elements = await loadSharePage({
+    ok: true,
+    status: 200,
+    json: async () => ({ status: "waiting" })
+  });
+
+  assert.equal(elements.refresh.hidden, false);
+  assert.equal(elements.refresh.disabled, false);
+  assert.equal(elements.status.textContent, "Sharing is active. Waiting for the first GPS update.");
 });
