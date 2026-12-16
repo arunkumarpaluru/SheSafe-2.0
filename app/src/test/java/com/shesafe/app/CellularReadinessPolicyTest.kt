@@ -8,6 +8,14 @@ class CellularReadinessPolicyTest {
         assertEquals(CellularReadinessPolicy.Status.AIRPLANE_MODE, CellularReadinessPolicy.assess(true, true, true))
     }
 
+    @Test fun unknownAirplaneModeStatusFailsClosedEvenWithHardware() {
+        assertEquals(CellularReadinessPolicy.Status.AIRPLANE_MODE_UNKNOWN, CellularReadinessPolicy.assess(null, true, true))
+    }
+
+    @Test fun unknownAirplaneModeStatusTakesPriorityOverMissingHardware() {
+        assertEquals(CellularReadinessPolicy.Status.AIRPLANE_MODE_UNKNOWN, CellularReadinessPolicy.assess(null, false, false))
+    }
+
     @Test fun noTelephonyHardwareIsUnavailable() {
         assertEquals(CellularReadinessPolicy.Status.NO_TELEPHONY, CellularReadinessPolicy.assess(false, false, false))
     }
