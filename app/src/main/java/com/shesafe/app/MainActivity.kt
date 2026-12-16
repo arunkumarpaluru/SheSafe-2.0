@@ -975,7 +975,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
 
             if (selectedTab == 0) {
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = cardSurface), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("Safety services", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
@@ -1030,7 +1030,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
             if (selectedTab == 9) {
                 item { PageHeading("Trusted contacts", "Add up to five people. Choose exactly one primary contact for the emergency call.") }
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, SheBorder), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = cardSurface), border = BorderStroke(1.dp, cardBorder), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             contacts.forEach { c ->
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -1075,7 +1075,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
             if (selectedTab == 3) {
                 item { PageHeading("Emergency history", "Review previous SOS events and carrier status reports.") }
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, SheBorder), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = cardSurface), border = BorderStroke(1.dp, cardBorder), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(history.size.toString() + " recorded events", color = muted)
                             if (history.isEmpty()) Text("No emergency events recorded yet.", color = muted)
@@ -1109,7 +1109,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 item { PageHeading("Profile & settings", "Manage device permissions, medical details and safety tools.") }
                 item { AppLanguageSettingsCard() }
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, SheBorder), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = cardSurface), border = BorderStroke(1.dp, cardBorder), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Permission center", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
                             Text("Android controls these permissions. SheSafe cannot grant them automatically.", style = MaterialTheme.typography.bodySmall, color = muted)
