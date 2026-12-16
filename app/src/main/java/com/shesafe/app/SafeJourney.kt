@@ -331,7 +331,7 @@ internal object GuardianRevocationRetryPolicy {
     const val MAX_RETRIES = 8
 
     fun shouldRetry(firebaseCode: String?, runAttemptCount: Int = 0): Boolean =
-        firebaseCode !in permanentCodes && runAttemptCount < MAX_RETRIES
+        firebaseCode !in permanentCodes && runAttemptCount in 0 until MAX_RETRIES
 }
 
 /** Retries remote guardian-link revocation after a local journey check-in. */
