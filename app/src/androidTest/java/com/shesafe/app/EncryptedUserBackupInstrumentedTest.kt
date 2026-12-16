@@ -15,26 +15,27 @@ class EncryptedUserBackupInstrumentedTest {
 
     @Test fun encryptedArchiveRestoresPreferencesAndRejectsWrongPassphrase() {
         val prefs = SecureStorage.preferences(context)
-        prefs.edit().putString("backup_roundtrip_test", "original-value").commit()
+        prefs.edit().putString("contacts", "original-value").commit()
         val archive = EncryptedUserBackup.create(context, "correct horse battery staple".toCharArray())
         assertFalse(archive.isEmpty())
-        prefs.edit().putString("backup_roundtrip_test", "changed-value").commit()
+        prefs.edit().putString("contacts", "changed-value").putString("remote_location_session_id", "keep-this-device-only").commit()
 
         val wrongPassword = runCatching {
             EncryptedUserBackup.restore(context, archive, "incorrect passphrase".toCharArray())
         }
         assertTrue(wrongPassword.isFailure)
-        assertEquals("changed-value", prefs.getString("backup_roundtrip_test", null))
+        assertEquals("changed-value", prefs.getString("contacts", null))
 
         EncryptedUserBackup.restore(context, archive, "correct horse battery staple".toCharArray())
-        assertEquals("original-value", prefs.getString("backup_roundtrip_test", null))
+        assertEquals("original-value", prefs.getString("contacts", null))
+        assertEquals("keep-this-device-only", prefs.getString("remote_location_session_id", null))
         archive.fill(0)
-        prefs.edit().remove("backup_roundtrip_test").commit()
+        prefs.edit().remove("contacts").remove("remote_location_session_id").commit()
     }
 
     @Test fun rejectsTamperedArchiveWithoutApplyingPreferences() {
-        val prefs = context.getSharedPreferences("safety_local_encrypted", Context.MODE_PRIVATE)
-        prefs.edit().putString("backup_tamper_test", "current").commit()
+        val prefs = SecureStorage.preferences(context)
+        prefs.edit().putString("contacts", "before").putString("remote_location_session_id", "must-remain-local").commit()
         val archive = EncryptedUserBackup.create(context, "correct horse battery staple".toCharArray())
         archive[archive.lastIndex] = (archive.last().toInt() xor 1).toByte()
 
@@ -42,9 +43,10 @@ class EncryptedUserBackupInstrumentedTest {
             EncryptedUserBackup.restore(context, archive, "correct horse battery staple".toCharArray())
         }
         assertTrue(result.isFailure)
-        assertEquals("current", prefs.getString("backup_tamper_test", null))
+        assertEquals("before", prefs.getString("contacts", null))
+        assertEquals("must-remain-local", prefs.getString("remote_location_session_id", null))
         archive.fill(0)
-        prefs.edit().remove("backup_tamper_test").commit()
+        prefs.edit().remove("contacts").remove("remote_location_session_id").commit()
     }
 
     @Test fun rejectsShortPassphrases() {
