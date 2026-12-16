@@ -95,4 +95,10 @@ class CachedLocationPolicyAdditionalTests {
         assertEquals("Last known device location", assess(lat = 90.0, lon = 180.0))
     }
 
+    @Test fun invalidClockInputsProduceSafeZeroAge() {
+        assertEquals(0L, CachedLocationPolicy.ageMinutes(0L, 1_000_000L))
+        assertEquals(0L, CachedLocationPolicy.ageMinutes(1_000_000L, 0L))
+        assertEquals(0L, CachedLocationPolicy.ageMinutes(1_000_001L, 1_000_000L))
+    }
+
 }
