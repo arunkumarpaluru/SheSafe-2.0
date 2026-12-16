@@ -22,6 +22,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -41,44 +44,54 @@ fun SafetyToolsCard() {
     var fallCandidate by remember { mutableStateOf(false) }
     var fallStatus by remember { mutableStateOf("Off — no motion data is monitored.") }
     val fallPolicy = remember { FallDetectionPolicy() }
+    val lifecycleOwner = LocalLifecycleOwner.current
 
-    DisposableEffect(fallMonitoring) {
-        if (fallMonitoring) {
-            val manager = context.getSystemService(android.content.Context.SENSOR_SERVICE) as SensorManager
-            val accelerometer = manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+    DisposableEffect(fallMonitoring, lifecycleOwner) {
+        val manager = context.getSystemService(android.content.Context.SENSOR_SERVICE) as SensorManager
+        val accelerometer = manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        var registered = false
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                if (event.sensor.type != Sensor.TYPE_ACCELEROMETER || !fallMonitoring) return
+                val values = event.values
+                val magnitude = kotlin.math.sqrt(values[0] * values[0] + values[1] * values[1] + values[2] * values[2])
+                if (fallPolicy.onAcceleration(magnitude, System.currentTimeMillis())) {
+                    fallCandidate = true
+                    fallStatus = "Possible fall pattern detected. Please check your condition."
+                }
+            }
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+        }
+        fun stopMonitoring() {
+            if (registered) manager.unregisterListener(listener)
+            registered = false
+            fallPolicy.reset()
+        }
+        fun startMonitoring() {
+            if (!fallMonitoring || registered || !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
             if (accelerometer == null) {
                 fallMonitoring = false
                 fallStatus = "This device has no accelerometer."
-                onDispose { }
-            } else {
-                fallPolicy.reset()
-                val listener = object : SensorEventListener {
-                    override fun onSensorChanged(event: SensorEvent) {
-                        if (event.sensor.type != Sensor.TYPE_ACCELEROMETER) return
-                        val values = event.values
-                        val magnitude = kotlin.math.sqrt(values[0] * values[0] + values[1] * values[1] + values[2] * values[2])
-                        if (fallPolicy.onAcceleration(magnitude, System.currentTimeMillis())) {
-                            fallCandidate = true
-                            fallStatus = "Possible fall pattern detected. Please check your condition."
-                        }
-                    }
-                    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
-                }
-                if (!manager.registerListener(listener, accelerometer, SensorManager.SENSOR_DELAY_NORMAL)) {
-                    fallMonitoring = false
-                    fallStatus = "Could not start the motion sensor."
-                    onDispose { }
-                } else {
-                    fallStatus = "Monitoring while Safety Tools is visible. No automatic alert is sent."
-                    onDispose {
-                        manager.unregisterListener(listener)
-                        fallPolicy.reset()
-                    }
-                }
+                return
             }
-        } else {
             fallPolicy.reset()
-            onDispose { }
+            registered = manager.registerListener(listener, accelerometer, SensorManager.SENSOR_DELAY_NORMAL)
+            fallStatus = if (registered) {
+                "Monitoring only while this screen is visible and the app is in the foreground. No automatic alert is sent."
+            } else {
+                fallMonitoring = false
+                "Could not start the motion sensor."
+            }
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) startMonitoring()
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE || event == androidx.lifecycle.Lifecycle.Event.ON_STOP) stopMonitoring()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        startMonitoring()
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            stopMonitoring()
         }
     }
 
