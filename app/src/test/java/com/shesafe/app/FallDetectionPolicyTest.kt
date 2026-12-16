@@ -10,7 +10,8 @@ class FallDetectionPolicyTest {
         assertFalse(policy.onAcceleration(1.5f, 1_000))
         assertFalse(policy.onAcceleration(25f, 1_500))
         assertFalse(policy.onAcceleration(9.8f, 9_000))
-        assertTrue(policy.onAcceleration(9.8f, 9_600))
+        assertFalse(policy.onAcceleration(9.8f, 9_600))
+        assertTrue(policy.onAcceleration(9.8f, 17_100))
         assertFalse(policy.onAcceleration(9.8f, 10_000))
     }
 
