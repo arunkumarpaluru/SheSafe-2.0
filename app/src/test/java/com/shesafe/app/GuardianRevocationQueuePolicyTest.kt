@@ -56,6 +56,9 @@ class GuardianRevocationQueuePolicyTest {
 }
 
 class GuardianRevocationQueuePolicyAdditionalTests {
+    private fun id(number: Int) =
+        "550e8400-e29b-41d4-a716-" + number.toString().padStart(12, '0')
+
 
     @Test fun normalizesUuidCaseBeforeDeduplicatingQueueEntries() {
         assertEquals(
