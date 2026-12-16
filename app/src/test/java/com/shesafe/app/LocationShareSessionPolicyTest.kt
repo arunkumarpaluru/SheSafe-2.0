@@ -122,3 +122,8 @@ class LocationShareSessionPolicyTest {
         assertTrue(LocationShareSessionPolicy.isValid(id, shareUrl, now + 1445L * 60_000L, now, 1440, "shesafe.example"))
     }
 }
+
+    @Test fun expiryParserRejectsIntegralDoublesOutsideSafeIntegerRange() {
+        assertTrue(LocationShareSessionPolicy.parseExpiryMillis(9_007_199_254_740_991.0) == 9_007_199_254_740_991L)
+        assertFalse(LocationShareSessionPolicy.parseExpiryMillis(9_007_199_254_740_992.0) != null)
+    }
