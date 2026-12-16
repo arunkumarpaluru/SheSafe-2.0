@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -38,12 +39,12 @@ fun VoiceCompanionCard() {
     val selectedLanguageName = languages.firstOrNull { it.tag == selectedLanguage }?.label ?: "English"
 
     val topics = listOf(
-        "I am alone" to "Walking alone",
-        "My taxi ride" to "Taxi or ride",
-        "I arrived home" to "Arrived home",
-        "Please call my guardian" to "Contact trusted person",
-        "I feel unsafe" to "Feeling unsafe",
-        "I am safe" to "I am safe"
+        "I am alone" to stringResource(R.string.voice_topic_alone),
+        "My taxi ride" to stringResource(R.string.voice_topic_ride),
+        "I arrived home" to stringResource(R.string.voice_topic_home),
+        "Please call my guardian" to stringResource(R.string.voice_topic_contact),
+        "I feel unsafe" to stringResource(R.string.voice_topic_unsafe),
+        "I am safe" to stringResource(R.string.voice_topic_safe)
     )
 
     fun speakReply() {
@@ -128,13 +129,13 @@ fun VoiceCompanionCard() {
         colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color(0xFFFFF0F6))
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("SheSafe Safety Companion", style = MaterialTheme.typography.titleLarge)
-            Text("Choose a topic for a guided check-in. Replies are preset and can be read aloud using Android text-to-speech. This feature does not use the microphone, recognize speech, or trigger SOS by voice.", style = MaterialTheme.typography.bodySmall)
-            Text("Speech output language", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.voice_title), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.voice_intro), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.voice_language), style = MaterialTheme.typography.titleSmall)
             Box {
                 OutlinedButton(
                     onClick = { languageMenu = true },
-                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Choose speech output language" }
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.voice_choose_language) }
                 ) { Text(selectedLanguageName + "  ·  " + selectedLanguage) }
                 DropdownMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
                     languages.forEach { option ->
@@ -149,7 +150,7 @@ fun VoiceCompanionCard() {
                     }
                 }
             }
-            Text("Select a check-in topic", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.voice_select_topic), style = MaterialTheme.typography.titleSmall)
             topics.forEach { (phrase, label) ->
                 OutlinedButton(
                     onClick = {
@@ -160,15 +161,15 @@ fun VoiceCompanionCard() {
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(label) }
             }
-            Text("Selected topic: $selectedTopic", style = MaterialTheme.typography.bodyMedium)
-            Text("Companion: $reply", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium)
-            Text(if (speaking) "Speaking reply…" else "Speech output is idle.", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelSmall)
+            Text(stringResource(R.string.voice_selected_topic, selectedTopic), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.voice_reply, reply), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium)
+            Text(if (speaking) stringResource(R.string.voice_speaking) else stringResource(R.string.voice_idle), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelSmall)
             Text(status, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = { speakReply() },
-                    modifier = Modifier.weight(1f).semantics { contentDescription = "Read companion reply aloud" }
-                ) { Text("Speak reply") }
+                    modifier = Modifier.weight(1f).semantics { contentDescription = context.getString(R.string.voice_speak_description) }
+                ) { Text(stringResource(R.string.voice_speak)) }
                 OutlinedButton(
                     onClick = {
                         activeUtteranceId = null
@@ -176,10 +177,10 @@ fun VoiceCompanionCard() {
                         speaking = false
                         status = "Speech output stopped."
                     },
-                    modifier = Modifier.weight(1f).semantics { contentDescription = "Stop speech output" }
-                ) { Text("Stop speech") }
+                    modifier = Modifier.weight(1f).semantics { contentDescription = context.getString(R.string.voice_stop_description) }
+                ) { Text(stringResource(R.string.voice_stop)) }
             }
-            Text("For immediate assistance, use the main SOS button. Text-to-speech availability depends on voices installed on this device.", style = MaterialTheme.typography.labelSmall)
+            Text(stringResource(R.string.voice_immediate_help), style = MaterialTheme.typography.labelSmall)
         }
     }
 }
