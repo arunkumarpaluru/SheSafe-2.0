@@ -79,6 +79,9 @@ class JourneyReminderRecoveryPolicyTest {
     @Test fun restoresOnlyActiveJourneyWithPositiveEta() {
         assertTrue(JourneyReminderRecoveryPolicy.shouldRestore(true, 123456L))
     }
+    @Test fun restoresPositiveEtaAtOneMillisecondBoundary() {
+        assertTrue(JourneyReminderRecoveryPolicy.shouldRestore(true, 1L))
+    }
     @Test fun doesNotRestoreCancelledJourney() {
         assertFalse(JourneyReminderRecoveryPolicy.shouldRestore(false, 123456L))
     }
