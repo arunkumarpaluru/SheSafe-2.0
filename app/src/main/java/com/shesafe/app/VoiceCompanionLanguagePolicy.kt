@@ -24,8 +24,8 @@ object VoiceCompanionLanguagePolicy {
     const val DEFAULT_LANGUAGE = "en-IN"
 
     fun resolveSelection(storedTag: String?): String =
-        languages.firstOrNull { it.tag == storedTag }?.tag ?: DEFAULT_LANGUAGE
+        languages.firstOrNull { it.tag.equals(storedTag, ignoreCase = true) }?.tag ?: DEFAULT_LANGUAGE
 
     fun isValidLanguageTag(tag: String): Boolean =
-        languages.any { it.tag == tag } && Locale.forLanguageTag(tag).language.isNotBlank()
+        languages.any { it.tag.equals(tag, ignoreCase = true) } && Locale.forLanguageTag(tag).language.isNotBlank()
 }
