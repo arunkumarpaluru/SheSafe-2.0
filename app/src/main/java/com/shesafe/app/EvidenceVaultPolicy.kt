@@ -18,6 +18,14 @@ internal object EvidenceVaultPolicy {
     fun isValidEncryptedFileSize(size: Long): Boolean =
         size > ENCRYPTED_FILE_OVERHEAD_BYTES && size <= MAX_ENCRYPTED_FILE_BYTES.toLong()
 
+    fun isValidEncryptedPhotoFileSize(size: Long): Boolean =
+        size > ENCRYPTED_FILE_OVERHEAD_BYTES &&
+            size <= MAX_PHOTO_BYTES.toLong() + ENCRYPTED_FILE_OVERHEAD_BYTES
+
+    fun isValidEncryptedAudioFileSize(size: Long): Boolean =
+        size > ENCRYPTED_FILE_OVERHEAD_BYTES &&
+            size <= MAX_AUDIO_BYTES.toLong() + ENCRYPTED_FILE_OVERHEAD_BYTES
+
     fun isValidIvSize(size: Int): Boolean = size in 12..16
 
     fun isTemporaryAudioFileName(name: String): Boolean =
