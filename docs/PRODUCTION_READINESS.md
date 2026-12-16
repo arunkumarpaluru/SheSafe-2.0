@@ -22,17 +22,24 @@
 | Route history / GPX | Yes | Policy tests | Import/export interoperability and privacy checks |
 | Localization | Resource sets exist | Language policy tests | Translation review, layout and accessibility QA for every supported locale |
 
-## Explicitly out of scope until separately designed and validated
+## Implemented features with explicit limitations
 
-The README currently lists these as not implemented: automatic guardian messaging without user review, guaranteed background monitoring, voice owner verification, offline speech recognition, generative AI companion conversations, fall/vehicle detection, offline road routing, cloud backup and complete release QA.
+The following capabilities have source code and automated policy/unit coverage, but are not production-certified:
 
-These are not safe to mark complete merely by adding a UI switch:
-- Do not send messages or place calls without clear user consent and platform-compliant behavior.
-- Do not claim continuous monitoring or guaranteed background execution on Android.
-- Do not add fall/vehicle detection without a validated sensor model, false-alarm analysis and opt-in UX.
-- Do not add cloud backup for Medical ID/evidence without an explicit privacy, encryption, retention and deletion design.
-- Do not add generative AI to emergency flows as a substitute for SOS, trusted contacts or emergency services.
-- Offline road routing requires a maintained routing engine and appropriately licensed regional map/graph data; raster MBTiles display is not turn-by-turn routing.
+- **Offline speech input:** opt-in local transcription on Android 12+ using the device's on-device recognizer. Actual availability depends on OEM recognizer support and an installed offline language model. It is not voice authentication and cannot trigger SOS.
+- **AI safety companion:** optional text-only conversation requiring per-message consent and a deployed Firebase callable with App Check, Authentication, a server-side OpenAI secret, billing controls and provider/privacy review. It is not an emergency dispatcher and cannot access contacts, location, Medical ID, evidence or SOS state.
+- **Fall prompt:** experimental foreground-only motion heuristic. It may miss falls or prompt during ordinary activity. It stops sensor monitoring when the Safety Tools screen/app is no longer resumed, asks the user to check their condition, and never sends SOS automatically. Vehicle crash detection is not implemented.
+- **Offline road routing:** shortest-path search over a user-imported, licensed GeoJSON road graph. No map data is bundled. The graph does not model one-way or turn restrictions, access rules, traffic, closures, travel modes or turn-by-turn navigation.
+- **Encrypted backup:** manual passphrase-encrypted export/import using PBKDF2-HMAC-SHA256 and AES-256-GCM. It is not automatic cloud backup. Evidence files bound to the device Keystore, offline map packages, active guardian sessions/tokens, location fixes, upload state and Android permissions are excluded.
+
+The following remain out of scope until separately designed and validated:
+- Automatic guardian messaging without user review.
+- Guaranteed background safety monitoring or guaranteed SMS/call/location delivery.
+- Voice owner verification and AI voice conversations.
+- Vehicle crash detection or automatic SOS based on motion sensors.
+- Turn-by-turn navigation and bundled road/map datasets.
+- Automatic cloud backup of safety data or evidence.
+- Any claim that the app is emergency-certified or a substitute for emergency services.
 
 ## Required production gates
 
