@@ -113,7 +113,8 @@ object EvidenceVault {
 
     @Synchronized
     fun loadAudio(context: Context, file: File): ByteArray? {
-        if (!EvidenceVaultPolicy.isEncryptedAudioFileName(file.name)) return null
+        if (!EvidenceVaultPolicy.isEncryptedAudioFileName(file.name) ||
+            !EvidenceVaultPolicy.isValidEncryptedAudioFileSize(file.length())) return null
         return decryptFile(context, file)
     }
 
@@ -146,6 +147,8 @@ object EvidenceVault {
     fun loadPhoto(context: Context, file: File): Bitmap? {
         // Reuse the canonical-path check used by audio playback so a caller cannot
         // supply an arbitrary .enc file outside the private evidence directory.
+        if (!EvidenceVaultPolicy.isEncryptedPhotoFileName(file.name) ||
+            !EvidenceVaultPolicy.isValidEncryptedPhotoFileSize(file.length())) return null
         val plain = decryptFile(context, file) ?: return null
         return try {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
