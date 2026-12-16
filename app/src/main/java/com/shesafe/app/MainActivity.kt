@@ -24,6 +24,19 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.Phone
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -51,8 +64,12 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-private val ShePink = Color(0xFFE91E63)
-private val SheViolet = Color(0xFF673AB7)
+private val ShePink = Color(0xFFD81B60)
+private val SheViolet = Color(0xFF6C4CE3)
+private val SheInk = Color(0xFF211A2B)
+private val SheMuted = Color(0xFF777184)
+private val SheCanvas = Color(0xFFF6F3F8)
+private val SheBorder = Color(0xFFECE6F0)
 data class EmergencyEvent(val id: String, val time: String, val result: String, val contactCount: Int, val recipients: List<String>)
 
 class MainActivity : ComponentActivity(), SensorEventListener {
@@ -769,11 +786,39 @@ private object SafetyResultStore { var lastResult by mutableStateOf("No emergenc
 @Composable
 private fun SheSafeTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
-    MaterialTheme(
-        colorScheme = if (dark) darkColorScheme(primary = Color(0xFFFF80AB), secondary = Color(0xFFB39DDB), background = Color(0xFF1B1028))
-        else lightColorScheme(primary = ShePink, secondary = SheViolet, background = Color(0xFFFFF7FB)),
-        content = content
+    val colors = if (dark) {
+        darkColorScheme(
+            primary = Color(0xFFFF8FB7),
+            secondary = Color(0xFFC3B2FF),
+            background = Color(0xFF15121C),
+            surface = Color(0xFF211D2A),
+            onSurface = Color(0xFFF5F0F8),
+            onBackground = Color(0xFFF5F0F8)
+        )
+    } else {
+        lightColorScheme(
+            primary = ShePink,
+            secondary = SheViolet,
+            background = SheCanvas,
+            surface = Color.White,
+            onSurface = SheInk,
+            onBackground = SheInk,
+            outline = SheBorder
+        )
+    }
+    val premiumTypography = Typography(
+        displayLarge = TextStyle(fontSize = 36.sp, lineHeight = 42.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.1).sp),
+        headlineLarge = TextStyle(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.7).sp),
+        headlineMedium = TextStyle(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.45).sp),
+        headlineSmall = TextStyle(fontSize = 23.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold),
+        titleLarge = TextStyle(fontSize = 19.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold),
+        titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
+        bodyLarge = TextStyle(fontSize = 15.sp, lineHeight = 22.sp),
+        bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
+        bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 17.sp),
+        labelLarge = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
     )
+    MaterialTheme(colorScheme = colors, typography = premiumTypography, content = content)
 }
 
 @Composable
@@ -799,33 +844,38 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     val history = SafetyHistoryStore.events
     fun persist(list: List<EmergencyContact>) { contacts = list; save(list) }
 
-    val pageBg = Color(0xFFFFF5F8)
-    val ink = Color(0xFF351326)
-    val muted = Color(0xFF684B5A)
-    val pink = Color(0xFFE91E63)
-    val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
+    val pageBg = SheCanvas
+    val ink = SheInk
+    val muted = SheMuted
+    val pink = ShePink
+    val cardShape = RoundedCornerShape(26.dp)
 
     Scaffold(
         containerColor = pageBg,
         bottomBar = {
-            NavigationBar(containerColor = Color.White, tonalElevation = 10.dp) {
+            NavigationBar(
+                containerColor = Color.White,
+                tonalElevation = 0.dp,
+                windowInsets = NavigationBarDefaults.windowInsets
+            ) {
                 listOf(
-                    0 to stringResource(R.string.nav_home),
-                    2 to stringResource(R.string.nav_sos),
-                    3 to stringResource(R.string.nav_history),
-                    4 to stringResource(R.string.nav_profile)
-                ).forEach { (tab, label) ->
-                    val icon = when (tab) { 0 -> "⌂"; 2 -> "♥"; 3 -> "◷"; else -> "♙" }
+                    Triple(0, stringResource(R.string.nav_home), Icons.Outlined.Home),
+                    Triple(2, stringResource(R.string.nav_sos), Icons.Outlined.FavoriteBorder),
+                    Triple(3, stringResource(R.string.nav_history), Icons.Outlined.History),
+                    Triple(4, stringResource(R.string.nav_profile), Icons.Outlined.PersonOutline)
+                ).forEach { (tab, label, image) ->
                     NavigationBarItem(
                         selected = selectedTab == tab,
                         onClick = { selectedTab = tab },
-                        icon = {
-                            Text(icon, modifier = Modifier.clearAndSetSemantics { },
-                                fontSize = if (tab == 2) 22.sp else 20.sp, fontWeight = FontWeight.Bold)
-                        },
-                        label = { Text(label, style = MaterialTheme.typography.labelSmall) },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = pink,
-                            selectedTextColor = pink, indicatorColor = Color(0xFFFFE0EB))
+                        icon = { Icon(image, contentDescription = null, modifier = Modifier.size(22.dp)) },
+                        label = { Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = if (selectedTab == tab) FontWeight.Bold else FontWeight.Medium) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = pink,
+                            selectedTextColor = pink,
+                            unselectedIconColor = Color(0xFF9B95A4),
+                            unselectedTextColor = Color(0xFF8D8796),
+                            indicatorColor = Color(0xFFFFE7EF)
+                        )
                     )
                 }
             }
@@ -838,41 +888,95 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
             contentPadding = PaddingValues(top = 14.dp, bottom = 22.dp)
         ) {
             item {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(shape = CircleShape, color = Color(0xFFFFD7E5), modifier = Modifier.size(46.dp)) {
-                        Box(contentAlignment = Alignment.Center) { Text("🛡", fontSize = 25.sp) }
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(17.dp),
+                        color = Color(0xFF2A1B35),
+                        modifier = Modifier.size(50.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.FavoriteBorder, contentDescription = null, tint = Color(0xFFFFB3CE), modifier = Modifier.size(27.dp))
+                        }
                     }
-                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                        Text("SheSafe 2.0", fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, color = ink)
-                        Text("PERSONAL SAFETY", fontSize = 9.sp, letterSpacing = 1.1.sp, color = muted)
+                    Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("SheSafe", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = ink, letterSpacing = (-0.7).sp)
+                        Text("PERSONAL SAFETY, REIMAGINED", fontSize = 9.sp, letterSpacing = 1.35.sp, color = muted, fontWeight = FontWeight.SemiBold)
                     }
-                    Surface(shape = CircleShape, color = Color.White) {
-                        Text("♡", Modifier.padding(horizontal = 13.dp, vertical = 7.dp), color = pink, fontSize = 25.sp)
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color.White,
+                        border = BorderStroke(1.dp, SheBorder)
+                    ) {
+                        Row(Modifier.padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(Modifier.size(7.dp).background(Color(0xFF26A269), CircleShape))
+                            Text("ON DEVICE", fontSize = 9.sp, color = ink, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
+                        }
                     }
                 }
             }
 
             if (selectedTab == 0 || selectedTab == 2) {
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE3ED))) {
-                        Box(Modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 18.dp), contentAlignment = Alignment.Center) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text(if (selectedTab == 2) "Emergency SOS" else "Your safety comes first", color = ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                                Button(
-                                    onClick = { confirm = true },
-                                    modifier = Modifier.size(if (selectedTab == 2) 176.dp else 154.dp).semantics { contentDescription = "Open emergency SOS confirmation. If confirmed, SheSafe attempts SMS to all saved contacts and calls the primary contact." },
-                                    shape = CircleShape,
-                                    colors = ButtonDefaults.buttonColors(containerColor = pink),
-                                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp)
-                                ) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text("☎", fontSize = 28.sp, color = Color.White)
-                                        Text("HELP", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-                                        Text("SOS", fontSize = 16.sp, color = Color.White)
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(30.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF2A1B35)),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+                    ) {
+                        Box(
+                            Modifier.fillMaxWidth().background(
+                                Brush.linearGradient(listOf(Color(0xFF25172F), Color(0xFF49233F), Color(0xFF72294D)))
+                            )
+                        ) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 22.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("EMERGENCY ASSISTANCE", color = Color(0xFFFFD4E3), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.45.sp, modifier = Modifier.weight(1f))
+                                    Surface(shape = RoundedCornerShape(50), color = Color.White.copy(alpha = 0.12f)) {
+                                        Text("24 / 7", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
                                     }
                                 }
-                                Text("Sends an emergency SMS to your saved contacts and calls your primary contact.", style = MaterialTheme.typography.bodySmall, color = muted)
-                                Text("Shake trigger works while the app is open.", style = MaterialTheme.typography.labelSmall, color = muted)
+                                Text(
+                                    if (selectedTab == 2) "Emergency help.\nOne decisive action." else "Your safety.\nOne tap away.",
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    lineHeight = 31.sp
+                                )
+                                Text(
+                                    "Alert your trusted contacts and call your primary contact.",
+                                    color = Color.White.copy(alpha = 0.78f),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(17.dp)
+                                ) {
+                                    Button(
+                                        onClick = { confirm = true },
+                                        modifier = Modifier.size(112.dp).semantics {
+                                            contentDescription = "Open emergency SOS confirmation. If confirmed, SheSafe attempts SMS to all saved contacts and calls the primary contact."
+                                        },
+                                        shape = CircleShape,
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFFB31552)),
+                                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 7.dp)
+                                    ) {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                            Icon(Icons.Outlined.Phone, contentDescription = null, modifier = Modifier.size(27.dp))
+                                            Text("SOS", fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.4.sp)
+                                        }
+                                    }
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        Text("READY WHEN YOU NEED IT", color = Color(0xFFFFD4E3), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                                        Text("SMS to all saved contacts. A call to your primary contact.", color = Color.White, style = MaterialTheme.typography.bodySmall)
+                                        Text("Manual SOS requires confirmation. Hardware triggers have platform limitations.", color = Color.White.copy(alpha = 0.68f), style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
                             }
                         }
                     }
@@ -881,7 +985,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
 
             if (selectedTab == 0) {
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("Safety services", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
@@ -1180,28 +1284,43 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
 
 @Composable
 private fun PageHeading(title: String, subtitle: String) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Color(0xFF351326))
-        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color(0xFF684B5A))
+    Column(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Text("SHESAFE 2.0  /  SAFETY CENTER", style = MaterialTheme.typography.labelSmall, color = ShePink, fontWeight = FontWeight.Bold, letterSpacing = 1.25.sp)
+        Text(title, style = MaterialTheme.typography.headlineMedium, color = SheInk)
+        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = SheMuted)
     }
 }
 
 @Composable
 private fun FeatureTile(icon: String, title: String, subtitle: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Card(
-        modifier = modifier.heightIn(min = 112.dp).semantics(mergeDescendants = true) {
+        modifier = modifier.heightIn(min = 126.dp).semantics(mergeDescendants = true) {
             contentDescription = "$title. $subtitle"
         },
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = if (enabled) Color.White else Color(0xFFF4EDF0)),
+        shape = RoundedCornerShape(23.dp),
+        colors = CardDefaults.cardColors(containerColor = if (enabled) Color.White else Color(0xFFF2EFF4)),
+        border = BorderStroke(1.dp, SheBorder),
         onClick = onClick,
         enabled = enabled,
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Column(Modifier.fillMaxSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text(icon, fontSize = 27.sp, color = Color(0xFFE91E63), fontWeight = FontWeight.Bold)
-            Text(title, fontWeight = FontWeight.Bold, color = Color(0xFF351326), style = MaterialTheme.typography.labelMedium)
-            Text(subtitle, color = Color(0xFF896779), style = MaterialTheme.typography.labelSmall)
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 13.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Surface(shape = RoundedCornerShape(15.dp), color = Color(0xFFFFEDF3), modifier = Modifier.size(43.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(icon, fontSize = 22.sp, color = ShePink, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = Color(0xFFAAA3B1), modifier = Modifier.size(19.dp))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, fontWeight = FontWeight.Bold, color = SheInk, style = MaterialTheme.typography.titleMedium)
+                Text(subtitle, color = SheMuted, style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }
