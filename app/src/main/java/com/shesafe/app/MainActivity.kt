@@ -1006,6 +1006,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
             if (selectedTab == 7) {
                 item { PageHeading("Safety Tools", "Use attention and exit tools when appropriate. Test these in a safe setting.") }
                 item { SafetyToolsCard() }
+                item { OfflineRoadRoutingCard() }
             }
 
             if (selectedTab == 4) {
