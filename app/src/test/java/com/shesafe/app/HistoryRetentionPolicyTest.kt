@@ -23,6 +23,19 @@ class HistoryRetentionPolicyTest {
     }
 
     @Test
+    fun retentionNormalizationFailsBackToDefaultForIntegerExtremes() {
+        assertEquals(100, HistoryRetentionPolicy.normalize(Int.MIN_VALUE))
+        assertEquals(100, HistoryRetentionPolicy.normalize(Int.MAX_VALUE))
+        assertEquals(100, HistoryRetentionPolicy.normalize(-10))
+    }
+
+    @Test
+    fun largestHistoryCountStillRequestsRemovalWhenAboveLimit() {
+        assertTrue(HistoryRetentionPolicy.shouldRemoveOldest(Int.MAX_VALUE, 100))
+        assertFalse(HistoryRetentionPolicy.shouldRemoveOldest(Int.MAX_VALUE, Int.MAX_VALUE))
+    }
+
+    @Test
     fun removesOldestEntriesOnlyAboveConfiguredLimit() {
         assertFalse(HistoryRetentionPolicy.shouldRemoveOldest(10, 10))
         assertTrue(HistoryRetentionPolicy.shouldRemoveOldest(11, 10))
