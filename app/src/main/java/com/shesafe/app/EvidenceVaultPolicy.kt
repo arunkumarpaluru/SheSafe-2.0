@@ -43,6 +43,12 @@ internal object EvidenceVaultPolicy {
     fun isEncryptedEvidenceFileName(name: String): Boolean =
         isEncryptedAudioFileName(name) || isEncryptedPhotoFileName(name)
 
+    fun isValidEncryptedEvidenceFile(name: String, size: Long): Boolean = when {
+        isEncryptedPhotoFileName(name) -> isValidEncryptedPhotoFileSize(size)
+        isEncryptedAudioFileName(name) -> isValidEncryptedAudioFileSize(size)
+        else -> false
+    }
+
     fun canStoreAdditionalBytes(existingBytes: Long, incomingBytes: Long): Boolean =
         existingBytes >= 0L && incomingBytes > 0L &&
             existingBytes <= MAX_TOTAL_STORAGE_BYTES - incomingBytes
