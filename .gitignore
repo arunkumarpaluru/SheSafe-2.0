@@ -6,3 +6,26 @@ local.properties
 *.iml
 *.apk
 *.aab
+
+# Local environment and secret configuration
+.env
+.env.*
+!.env.example
+secrets.properties
+key.properties
+
+# Android signing material
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.mobileprovision
+
+# Private keys and certificates
+*.pem
+*.p8
+
+# Firebase service-account credentials
+service-account*.json
+firebase-adminsdk-*.json
+*-firebase-adminsdk-*.json
