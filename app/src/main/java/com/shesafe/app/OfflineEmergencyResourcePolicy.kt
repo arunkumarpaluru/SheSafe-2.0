@@ -9,7 +9,7 @@ internal object OfflineEmergencyResourcePolicy {
     fun sanitizeText(value: String, limit: Int): String {
         if (limit <= 0) return ""
         val normalized = value
-            .map { character -> if (character.isISOControl() || character.isWhitespace()) ' ' else character }
+            .map { character -> if (character.isISOControl() || character.isWhitespace() || Character.isSpaceChar(character)) ' ' else character }
             .filter { character ->
                 character.code !in DISALLOWED_FORMAT_CODE_POINTS &&
                     character.code !in 0x202A..0x202E &&

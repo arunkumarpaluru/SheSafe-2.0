@@ -29,6 +29,13 @@ class OfflineEmergencyResourcePolicyTest {
         )
     }
 
+    @Test fun sanitizerCollapsesUnicodeSpaceSeparators() {
+        assertEquals(
+            "City Hospital Main Road",
+            OfflineEmergencyResourcePolicy.sanitizeText("City\u00A0Hospital\u2003Main Road", 80)
+        )
+    }
+
     @Test fun sanitizerNeverSplitsSupplementaryUnicodeCharactersAtLimit() {
         assertEquals("A", OfflineEmergencyResourcePolicy.sanitizeText("A😀B", 2))
         assertEquals("A😀", OfflineEmergencyResourcePolicy.sanitizeText("A😀B", 3))
