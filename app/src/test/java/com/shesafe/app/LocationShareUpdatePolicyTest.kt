@@ -69,4 +69,9 @@ class LocationShareUpdatePolicyTest {
         assertTrue(LocationShareUpdatePolicy.isValid(id, -90.0, 180.0, null, now, now))
     }
 
+    @Test fun rejectsInvalidUuidVariantsBeforeValidatingLocationPayload() {
+        assertFalse(LocationShareUpdatePolicy.isValid("550e8400-e29b-11d4-a716-446655440000", 0.0, 0.0, null, now, now))
+        assertFalse(LocationShareUpdatePolicy.isValid("../locationSessions/session", 0.0, 0.0, null, now, now))
+    }
+
 }
