@@ -30,6 +30,16 @@ object EncryptedUserBackup {
     private const val ITERATIONS = 310_000
     private const val MAX_BYTES = 8 * 1024 * 1024
     private val STORES = listOf("safety")
+    // Never export live guardian sessions, bearer tokens, location fixes, upload state,
+    // Android permission state, or transient lockout counters.
+    private val BACKUP_KEYS = setOf(
+        "contacts", "event_history", "medical_profile", "medical_id_include_in_sos",
+        "sos_countdown_seconds", "low_battery_alerts_enabled", "history_retention_limit",
+        "emergency_pin_salt", "emergency_pin_hash", "duress_pin_salt", "duress_pin_hash",
+        "offline_emergency_number", "offline_emergency_resources",
+        "sos_live_location_prompt_enabled", "location_session_retention", "language",
+        "journey_destination", "journey_guardian_prompt_enabled"
+    )
 
     fun create(context: Context, password: CharArray): ByteArray {
         require(password.size >= 12) { "Use a backup passphrase with at least 12 characters." }
@@ -75,8 +85,10 @@ object EncryptedUserBackup {
             val staged = STORES.associateWith { decode(encoded.getJSONObject(it)) }
             // Validate all data before applying any store.
             staged.forEach { (name, values) ->
-                val editor = SecureStorage.preferences(context).edit().clear()
+                val editor = SecureStorage.preferences(context).edit()
+                BACKUP_KEYS.forEach { key -> editor.remove(key) }
                 values.forEach { (key, value) ->
+                    require(key in BACKUP_KEYS) { "Backup contains an unsupported preference." }
                     when (value) {
                         is String -> editor.putString(key, value)
                         is Boolean -> editor.putBoolean(key, value)
@@ -92,7 +104,7 @@ object EncryptedUserBackup {
 
     private fun encode(prefs: SharedPreferences): JSONObject {
         val result = JSONObject()
-        prefs.all.forEach { (key, value) ->
+        prefs.all.filterKeys { it in BACKUP_KEYS }.forEach { (key, value) ->
             val item = JSONObject()
             when (value) {
                 is String -> item.put("t", "s").put("v", value)
@@ -112,7 +124,7 @@ object EncryptedUserBackup {
         val keys = obj.keys()
         while (keys.hasNext()) {
             val key = keys.next()
-            require(key.length <= 256)
+            require(key.length <= 256 && key in BACKUP_KEYS) { "Backup contains an unsupported preference." }
             val item = obj.getJSONObject(key)
             result[key] = when (item.getString("t")) {
                 "s" -> item.getString("v").also { require(it.length <= 100_000) }
