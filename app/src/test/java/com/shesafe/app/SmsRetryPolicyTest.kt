@@ -120,6 +120,21 @@ class SmsRetryPolicyTest {
         assertEquals(false, SmsRetryPolicy.shouldApplyCallback("Pending", -1, -1))
     }
 
+    @Test fun callbackPolicyRejectsUnknownStoredStatusEvenForNewerAttempt() {
+        assertEquals(false, SmsRetryPolicy.shouldApplyCallback("UNKNOWN", 0, 1))
+        assertEquals(false, SmsRetryPolicy.shouldApplyCallback("", -1, 0))
+    }
+
+    @Test fun callbackPolicyRejectsTerminalStatusWithoutAStoredAttempt() {
+        assertEquals(false, SmsRetryPolicy.shouldApplyCallback("OK", -1, 0))
+        assertEquals(false, SmsRetryPolicy.shouldApplyCallback("FAILED", -1, 0))
+    }
+
+    @Test fun callbackPolicyAllowsKnownTerminalStateToBeSupersededByRetry() {
+        assertEquals(true, SmsRetryPolicy.shouldApplyCallback("FAILED", 0, 1))
+        assertEquals(true, SmsRetryPolicy.shouldApplyCallback("OK", 0, 1))
+    }
+
     @Test fun allSuccessfulSegmentsProduceNoRetryTargets() {
         assertEquals(emptyList<Int>(), SmsRetryPolicy.failedSegments(listOf("OK")))
     }
