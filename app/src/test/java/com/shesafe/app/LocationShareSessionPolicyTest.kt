@@ -162,4 +162,10 @@ class LocationShareSessionPolicyAdditionalTests {
         assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example:8443/share.html#$token", now + 60_000L, now, 60, "shesafe.example"))
     }
 
+    @Test fun requestedExpiryMaximumIncludesOnlyConfiguredFiveMinuteSkew() {
+        val maximum = now + 24L * 60L * 60L * 1000L + 5L * 60L * 1000L
+        assertTrue(LocationShareSessionPolicy.isValid(id, shareUrl, maximum, now, 1440, "shesafe.example"))
+        assertFalse(LocationShareSessionPolicy.isValid(id, shareUrl, maximum + 1L, now, 1440, "shesafe.example"))
+    }
+
 }
