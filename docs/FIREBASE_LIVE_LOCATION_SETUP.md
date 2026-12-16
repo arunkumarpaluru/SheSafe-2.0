@@ -1,6 +1,6 @@
 # Firebase live location setup
 
-This repository now contains a Firebase backend scaffold for time-limited SOS and Safe Journey location sharing.
+This repository contains a Firebase backend scaffold for time-limited manual and post-SOS location sharing.
 
 ## Firebase project setup required
 
@@ -36,7 +36,6 @@ This repository now contains a Firebase backend scaffold for time-limited SOS an
 
 Three opt-in entry points are now wired in Android source:
 - The Profile & settings live-location card creates a temporary manual-purpose session only after the user enables sharing and starts the session. It opens an SMS composer for a saved trusted contact; the user reviews and sends the guardian link.
-- Safe Journey has a separate off-by-default live-location switch. If enabled, it creates a JOURNEY session and starts the foreground service. The user shares the link through Android's share sheet. Check-in or cancellation requests server-side revocation.
 - SOS has a separate settings opt-in that offers a consent dialog only after the SOS call/SMS actions have already been attempted. If the user confirms, it creates an SOS session, starts the foreground service, and opens an SMS composer for review.
 
 The foreground service stores recent points locally and uploads the latest valid point no more often than every 30 seconds while it receives location updates. It requests periodic provider updates even when stationary. Stopping the service requests remote revocation and clears local session metadata. Local-only collection and remote sharing remain separate; remote sharing is off by default.
