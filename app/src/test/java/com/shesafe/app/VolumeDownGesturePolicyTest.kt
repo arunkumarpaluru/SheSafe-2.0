@@ -82,4 +82,11 @@ class VolumeDownGesturePolicyTest {
         assertFalse(reset.shouldTrigger)
     }
 
+    @Test fun corruptPositiveTimestampWithOutOfRangePressCountRestartsSequence() {
+        val state = VolumeDownGesturePolicy.recordPress(2_000L, 1_000L, 99, false)
+        assertEquals(2_000L, state.firstPressAt)
+        assertEquals(1, state.pressCount)
+        assertFalse(state.shouldTrigger)
+    }
+
 }
