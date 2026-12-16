@@ -104,7 +104,7 @@ object SafetyReadiness {
 
 @Composable
 fun SafetyReadinessCard(items: List<ReadinessItem>) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(23.dp), colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, Color(0xFFECE6F0)), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(23.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Emergency readiness", style = MaterialTheme.typography.titleLarge)
             Text("A device check, not a guarantee that an emergency action will succeed.", style = MaterialTheme.typography.bodySmall)
