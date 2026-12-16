@@ -25,6 +25,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: Audit Android localization resources
+        run: python3 scripts/check_android_localizations.py
       - name: Run Firebase function validation tests
         working-directory: functions
         run: |
