@@ -2,9 +2,9 @@ name: Android build
 
 on:
   push:
-    branches: [main]
+    branches: [main, development/next-1000-commits]
   pull_request:
-    branches: [main]
+    branches: [main, development/next-1000-commits]
   workflow_dispatch:
 
 permissions:
