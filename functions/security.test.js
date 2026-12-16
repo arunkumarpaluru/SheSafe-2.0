@@ -15,6 +15,10 @@ test("accepts only a 256-bit base64url share token shape", () => {
   assert.equal(isValidShareToken("A".repeat(42) + " "), false);
   assert.equal(isValidShareToken("A".repeat(42) + "é"), false);
   assert.equal(isValidShareToken(null), false);
+  assert.equal(isValidShareToken(undefined), false);
+  assert.equal(isValidShareToken(43), false);
+  assert.equal(isValidShareToken({ token: "A".repeat(43) }), false);
+  assert.equal(isValidShareToken(["A".repeat(43)]), false);
 });
 
 test("validates coordinate ranges and rejects stale/future timestamps", () => {
