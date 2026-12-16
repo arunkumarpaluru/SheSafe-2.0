@@ -2,4 +2,14 @@
 <resources>
     <string name="app_name">షీ సేఫ్ 2.0</string>
     <string name="sos_sms_body">షీ సేఫ్ అత్యవసర హెచ్చరిక\nసంఘటన: %1$s\nసమయం: %2$s\n%3$s\nదయచేసి నన్ను సంప్రదించి సహాయం ఏర్పాటు చేయండి.</string>
+    <string name="primary_app_language_title">యాప్‌కు ప్రాధాన్య భాష</string>
+    <string name="primary_app_language_description">ప్రాధాన్య భాషను ఎంచుకోండి. కొన్ని స్క్రీన్‌లు ఇంకా అనువదించబడలేదు; అవి ఇంగ్లీష్‌లో కనిపించవచ్చు.</string>
+    <string name="use_device_language">పరికర భాషను ఉపయోగించండి</string>
+    <string name="no_second_language">రెండవ భాష వద్దు</string>
+    <string name="device_language">పరికర భాష</string>
+    <string name="language_off">ఆఫ్</string>
+    <string name="primary_language_summary">ప్రధాన భాష: %1$s</string>
+    <string name="sos_secondary_language_summary">SOS రెండవ భాష: %1$s</string>
+    <string name="secondary_sos_language_title">SOS రెండవ భాష</string>
+    <string name="secondary_sos_language_description">ఐచ్ఛికం: అత్యవసర SMSలకు రెండవ భాష సందేశాన్ని జోడించవచ్చు. ఇది యాప్ స్క్రీన్ భాషను మార్చదు.</string>
 </resources>

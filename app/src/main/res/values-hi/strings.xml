@@ -2,4 +2,14 @@
 <resources>
     <string name="app_name">शी सेफ 2.0</string>
     <string name="sos_sms_body">शी सेफ आपातकालीन अलर्ट\nघटना: %1$s\nसमय: %2$s\n%3$s\nकृपया मुझसे संपर्क करें और सहायता की व्यवस्था करें।</string>
+    <string name="primary_app_language_title">ऐप की पसंदीदा भाषा</string>
+    <string name="primary_app_language_description">पसंदीदा भाषा चुनें। कुछ स्क्रीन अभी अनुवादित नहीं हैं और अंग्रेज़ी में दिखाई दे सकती हैं।</string>
+    <string name="use_device_language">डिवाइस की भाषा का उपयोग करें</string>
+    <string name="no_second_language">दूसरी भाषा नहीं</string>
+    <string name="device_language">डिवाइस की भाषा</string>
+    <string name="language_off">बंद</string>
+    <string name="primary_language_summary">मुख्य भाषा: %1$s</string>
+    <string name="sos_secondary_language_summary">SOS की दूसरी भाषा: %1$s</string>
+    <string name="secondary_sos_language_title">SOS की दूसरी भाषा</string>
+    <string name="secondary_sos_language_description">वैकल्पिक: आपातकालीन SMS में दूसरी भाषा का संदेश जोड़ें। इससे ऐप की स्क्रीन की भाषा नहीं बदलती।</string>
 </resources>

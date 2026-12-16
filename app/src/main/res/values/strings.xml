@@ -8,4 +8,12 @@ Time: %2$s
 Please contact me and arrange help.</string>
     <string name="secondary_sos_language_title">Secondary SOS language</string>
     <string name="secondary_sos_language_description">Optional: append a second-language version to emergency SMS messages.</string>
+    <string name="primary_app_language_title">Preferred app language</string>
+    <string name="primary_app_language_description">Choose the preferred language. Some screens are not translated yet and may remain in English.</string>
+    <string name="use_device_language">Use device language</string>
+    <string name="no_second_language">No second language</string>
+    <string name="device_language">Device language</string>
+    <string name="language_off">Off</string>
+    <string name="primary_language_summary">Primary language: %1$s</string>
+    <string name="sos_secondary_language_summary">SOS secondary language: %1$s</string>
 </resources>

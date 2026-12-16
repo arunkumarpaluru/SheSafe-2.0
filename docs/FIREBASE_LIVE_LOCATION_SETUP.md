@@ -27,7 +27,7 @@ This repository now contains a Firebase backend scaffold for time-limited SOS an
 - Viewer responses are marked live, stale, or waiting. A stale fix is not presented as current.
 - Stop sharing revokes the session and its tokens.
 - The public guardian endpoint accepts only POSTed JSON, strict 43-character base64url bearer tokens, and small request bodies; responses disable caching and framing.
-- Share tokens are high entropy. Session creation is rate-limited to ten sessions per authenticated owner per rolling hour, and location writes are rate-limited to one update per ten seconds (the Android client targets about 30 seconds). These controls reduce accidental and basic abuse but do not replace production abuse monitoring and App Check for authenticated app calls.
+- Share tokens are high entropy. Session creation is rate-limited to 60 sessions per authenticated owner per rolling hour, and location writes are rate-limited to one update per ten seconds (the Android client targets about 30 seconds). These controls reduce accidental and basic abuse but do not replace production abuse monitoring and App Check for authenticated app calls.
 - Do not put service-account JSON or Admin SDK credentials in the Android app or Git repository.
 
 ## Android integration status

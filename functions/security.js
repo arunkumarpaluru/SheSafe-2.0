@@ -5,7 +5,7 @@ const LIVE_LOCATION_MAX_AGE_MS = 2 * 60 * 1000;
 const ALLOWED_FUTURE_CLOCK_SKEW_MS = 60 * 1000;
 const LOCATION_UPLOAD_MIN_INTERVAL_MS = 10 * 1000;
 const SHARE_CREATION_WINDOW_MS = 60 * 60 * 1000;
-const SHARE_CREATION_MAX_PER_WINDOW = 10;
+const SHARE_CREATION_MAX_PER_WINDOW = 60;
 
 function isValidShareToken(value) {
   return typeof value === "string" && SHARE_TOKEN_PATTERN.test(value);
