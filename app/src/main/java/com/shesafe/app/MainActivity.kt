@@ -447,8 +447,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             .setMessage("SOS has already been triggered. If you agree, SheSafe will create a temporary private guardian link and upload the latest location while the visible location service runs. You choose whether to send the link by SMS. Sharing expires automatically and can be stopped in Profile & settings.")
             .setNegativeButton("Not now", null)
             .setPositiveButton("Start live sharing") { _, _ ->
-                val hasLocation = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-                    ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                val hasLocation = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||                    ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 if (!hasLocation) {
                     Toast.makeText(this, "Grant location permission before starting live sharing.", Toast.LENGTH_LONG).show()
                     return@setPositiveButton
@@ -894,11 +893,15 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                             FeatureTile("♧", "Trusted Contacts", contacts.size.toString() + " saved", Modifier.weight(1f)) { selectedTab = 9 }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            FeatureTile("✦", "Safety Tools", "Alarm & torch", Modifier.weight(1f)) { selectedTab = 7 }
+                            FeatureTile("✦", "Loud Alarm", "Deter & attract help", Modifier.weight(1f)) { selectedTab = 7 }
+                            FeatureTile("▣", "Flashlight", "SOS torch control", Modifier.weight(1f)) { selectedTab = 7 }
                             FeatureTile("◉", "Safety Companion", "Guided voice check-in", Modifier.weight(1f)) { selectedTab = 5 }
-                            FeatureTile("⚙", "Permissions", "Device access", Modifier.weight(1f)) { selectedTab = 4 }
                         }
-                    }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            FeatureTile("●", "Record Evidence", "Audio / video capture", Modifier.weight(1f)) { selectedTab = 10 }
+                            FeatureTile("⌖", "Live Location", "Share with guardians", Modifier.weight(1f)) { selectedTab = 11 }
+                            FeatureTile("⚙", "Permissions", "Device access", Modifier.weight(1f)) { selectedTab = 4 }
+                        }                    }
                 }
                 item {
                     Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = SheSurface)) {
@@ -977,6 +980,17 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     }
                 }
                 item { Text(stringResource(R.string.sos_contact_delivery_note), color = muted, style = MaterialTheme.typography.bodySmall) }
+            }
+
+            if (selectedTab == 10) {
+                item { PageHeading("Evidence Vault", "Capture and manage evidence on this device.") }
+                item { EvidenceCaptureCard() }
+            }
+
+            if (selectedTab == 11) {
+                item { PageHeading("Live Location Sharing", "Share a temporary location link with trusted contacts.") }
+                item { SosLiveLocationConsentCard() }
+                item { LiveLocationSessionCard(contacts) }
             }
 
             if (selectedTab == 3) {
@@ -1347,8 +1361,7 @@ private fun SafeJourneyCard() {
                 .commit()
             journeyShareUrl = session.shareUrl
             runCatching { LocationSharingService.start(context, session.sessionId, "JOURNEY") }
-                .onFailure {
-                    FirebaseLocationSharing.stopSession(session.sessionId)
+                .onFailure {                    FirebaseLocationSharing.stopSession(session.sessionId)
                     SecureStorage.preferences(context).edit().remove("remote_location_session_id")
                         .remove("remote_location_share_url").remove("remote_location_purpose")
                         .putBoolean("remote_location_sharing_active", false).commit()
