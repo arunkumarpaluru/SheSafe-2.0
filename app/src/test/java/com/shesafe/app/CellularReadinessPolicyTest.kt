@@ -56,4 +56,11 @@ class CellularReadinessPolicyAdditionalTests {
         )
     }
 
+    @Test fun unknownAirplaneModeNeverClaimsCellularReadiness() {
+        assertEquals(
+            CellularReadinessPolicy.Status.AIRPLANE_MODE_UNKNOWN,
+            CellularReadinessPolicy.assess(null, true, true)
+        )
+    }
+
 }
