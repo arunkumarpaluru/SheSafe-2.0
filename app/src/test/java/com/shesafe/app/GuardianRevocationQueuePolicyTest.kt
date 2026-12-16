@@ -72,3 +72,9 @@ class GuardianRevocationQueuePolicyTest {
             GuardianRevocationQueuePolicy.remove(listOf(id(1).uppercase(), id(2)), id(1))
         )
     }
+    @Test fun caseVariantsDoNotConsumeAdditionalQueueCapacity() {
+        val firstHundred = (1..100).map(::id)
+        val withCaseDuplicate = firstHundred + id(1).uppercase()
+        assertEquals(100, GuardianRevocationQueuePolicy.normalize(withCaseDuplicate).size)
+        assertNull(GuardianRevocationQueuePolicy.add(withCaseDuplicate, id(101)))
+    }
