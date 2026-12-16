@@ -43,6 +43,8 @@ class SmsIdentityPolicyTest {
         assertTrue(callback.contains(SmsIdentityPolicy.recipientToken(phone)))
     }
 }
+
+class SmsIdentityPolicyAdditionalTests {
     @Test fun callbackUrisRemainDistinctAcrossEveryPendingIntentDimension() {
         val base = SmsIdentityPolicy.callbackData("event-1", "9876543210", 0, 0, "sent")
         val variants = listOf(
@@ -55,3 +57,5 @@ class SmsIdentityPolicyTest {
         assertEquals(variants.size, variants.toSet().size)
         assertTrue(variants.none { it == base })
     }
+
+}
