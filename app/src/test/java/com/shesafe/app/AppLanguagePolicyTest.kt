@@ -26,6 +26,12 @@ class AppLanguagePolicyTest {
         )
     }
 
+    @Test fun unsupportedUiLocalesFallBackToSystemWhileRemainingAvailableForSpeech() {
+        assertEquals(AppLanguagePolicy.SYSTEM, AppLanguagePolicy.resolveLocalized("kn-IN"))
+        assertEquals(AppLanguagePolicy.SYSTEM, AppLanguagePolicy.resolveLocalized("as-IN"))
+        assertEquals("kn-IN", AppLanguagePolicy.resolve("kn-IN"))
+    }
+
     @Test fun knownTagsResolveExactly() {
         AppLanguagePolicy.languages.forEach { language ->
             assertEquals(language.tag, AppLanguagePolicy.resolve(language.tag))
