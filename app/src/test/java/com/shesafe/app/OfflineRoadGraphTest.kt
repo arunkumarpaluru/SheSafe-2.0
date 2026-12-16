@@ -34,4 +34,16 @@ class OfflineRoadGraphTest {
         val graph = OfflineRoadGraph.parseGeoJson(input.toByteArray())
         assertNotNull(graph.route(RoadCoordinate(0.0, 0.0), RoadCoordinate(0.0, 0.002)))
     }
+
+    @Test fun rejectsMalformedOrOutOfRangeRoadCoordinates() {
+        val malformed = """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"LineString","coordinates":[[181,0],[182,0]]}}]}"""
+        val result = runCatching { OfflineRoadGraph.parseGeoJson(malformed.toByteArray()) }
+        assertEquals(true, result.isFailure)
+    }
+
+    @Test fun rejectsEmptyOrOversizedGeoJsonInput() {
+        assertEquals(true, runCatching { OfflineRoadGraph.parseGeoJson(byteArrayOf()) }.isFailure)
+        val oversized = ByteArray(15 * 1024 * 1024 + 1)
+        assertEquals(true, runCatching { OfflineRoadGraph.parseGeoJson(oversized) }.isFailure)
+    }
 }
