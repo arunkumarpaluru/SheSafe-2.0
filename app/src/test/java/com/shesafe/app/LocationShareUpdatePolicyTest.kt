@@ -60,5 +60,9 @@ class LocationShareUpdatePolicyTest {
         val nearMaximum = Long.MAX_VALUE - 30_000L
         assertTrue(LocationShareUpdatePolicy.isValid(id, 0.0, 0.0, null, nearMaximum, nearMaximum))
         assertFalse(LocationShareUpdatePolicy.isValid(id, 0.0, 0.0, null, Long.MAX_VALUE, nearMaximum))
+    }    @Test fun acceptsZeroAndUnknownAccuracyWithoutInventingPrecision() {
+        assertTrue(LocationShareUpdatePolicy.isValid(id, 0.0, 0.0, 0f, now, now))
+        assertTrue(LocationShareUpdatePolicy.isValid(id, 0.0, 0.0, null, now, now))
     }
+
 }
