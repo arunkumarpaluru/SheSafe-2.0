@@ -136,3 +136,12 @@ class LocationShareSessionPolicyTest {
             id, shareUrl, now + 10L * 60_000L + 1L, now, 5, "shesafe.example"
         ))
     }
+
+    @Test fun rejectsMissingOrWhitespaceExpectedHost() {
+        assertFalse(LocationShareSessionPolicy.isValid(
+            id, shareUrl, now + 60_000L, now, 60, ""
+        ))
+        assertFalse(LocationShareSessionPolicy.isValid(
+            id, shareUrl, now + 60_000L, now, 60, "   "
+        ))
+    }
