@@ -27,7 +27,7 @@ Offline-first Android personal-safety application. The app opens directly withou
 
 ## Not yet implemented / feature boundaries
 - Automatic guardian messaging without user review, guaranteed background safety monitoring, voice owner verification, and AI voice conversations are not implemented.
-- UI language scope is English, Hindi and Telugu only. The locale selector and resource audit are being updated for these three languages; translation completeness and native-speaker review must be verified before release.
+- UI language scope is English, Hindi and Telugu only. The app locale selector and resource audit are configured for these three locales; native-speaker translation review and device-level layout QA are still required before release.
 - Offline speech input is an opt-in local transcription feature, not voice authentication or voice-triggered SOS. It requires Android 12+ and a device-provided offline recognizer/language model.
 - The optional AI companion is text-only and requires Firebase deployment, App Check, Authentication, an OpenAI API secret, billing controls and provider/privacy review. It is not an emergency dispatcher or substitute for contacting emergency services.
 - Fall detection is an experimental foreground motion heuristic that may miss falls or produce false prompts. It only asks the user to confirm; it never sends SOS automatically. Vehicle crash detection is not implemented.
