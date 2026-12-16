@@ -68,7 +68,7 @@ fun GuardianAcknowledgementCard(eventId: String) {
         if (ack != null) {
             phone = ack.optString("phone")
             reply = ack.optString("reply")
-            saved = (if (ack.optString("source") == "guardian_link") "Guardian link response recorded on " else "Manual note recorded on ") + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(ack.optLong("recordedAt", 0L)))
+            saved = if (ack.optString("source") == "guardian_link") context.getString(R.string.guardian_link_saved_date, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(ack.optLong("recordedAt", 0L)))) else context.getString(R.string.guardian_manual_saved_date, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(ack.optLong("recordedAt", 0L))))
         }
     }
 
@@ -88,6 +88,12 @@ fun GuardianAcknowledgementCard(eventId: String) {
             )
             Text(stringResource(R.string.guardian_link_section), style = MaterialTheme.typography.titleSmall)
             Text(stringResource(R.string.guardian_link_explanation), style = MaterialTheme.typography.bodySmall)
+            val localizedRequestStatus = when (requestStatus) {
+                "pending" -> stringResource(R.string.guardian_status_pending)
+                "acknowledged" -> stringResource(R.string.guardian_status_acknowledged)
+                "expired" -> stringResource(R.string.guardian_status_expired)
+                else -> stringResource(R.string.guardian_status_unknown)
+            }
             if (requestSessionId.isNullOrBlank()) {
                 Button(
                     onClick = {
@@ -95,8 +101,8 @@ fun GuardianAcknowledgementCard(eventId: String) {
                         val allowedPhones = event?.optJSONArray("contacts") ?: JSONArray()
                         val normalized = GuardianAcknowledgementPolicy.normalizePhone(phone)
                         val savedPhones = (0 until allowedPhones.length()).map { allowedPhones.optString(it) }
-                        if (event == null) status = "This event is no longer in local history."
-                        else if (!GuardianAcknowledgementPolicy.isEventRecipient(phone, savedPhones)) status = "Enter a phone number saved for this SOS event."
+                        if (event == null) status = context.getString(R.string.guardian_event_missing)
+                        else if (!GuardianAcknowledgementPolicy.isEventRecipient(phone, savedPhones)) status = context.getString(R.string.guardian_phone_not_saved)
                         else {
                             requestBusy = true
                             FirebaseGuardianAcknowledgement.create(context, eventId, normalized) { result ->
@@ -125,17 +131,17 @@ fun GuardianAcknowledgementCard(eventId: String) {
                                         requestExpiry = request.expiresAtMillis
                                         requestStatus = "pending"
                                         requestResponse = null
-                                        status = "One-time acknowledgement link created. Send it to the selected guardian."
-                                    } else status = "Could not save the acknowledgement request locally."
-                                }.onFailure { status = "Could not create acknowledgement link: " + (it.message ?: "Firebase unavailable") }
+                                        status = context.getString(R.string.guardian_link_created_message)
+                                    } else status = context.getString(R.string.guardian_request_save_failed)
+                                }.onFailure { status = context.getString(R.string.guardian_link_create_failed) }
                             }
                         }
                     },
                     enabled = phone.isNotBlank() && !requestBusy,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(if (requestBusy) "Creating link…" else stringResource(R.string.guardian_create_link)) }
+                ) { Text(if (requestBusy) stringResource(R.string.guardian_busy_creating) else stringResource(R.string.guardian_create_link)) }
             } else {
-                Text(stringResource(R.string.guardian_link_status, requestStatus.replaceFirstChar { it.uppercase() }), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.guardian_link_status, localizedRequestStatus), style = MaterialTheme.typography.bodyMedium)
                 requestResponse?.let { Text(stringResource(R.string.guardian_response_label, it), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
                 if (requestExpiry > 0L) Text(stringResource(R.string.guardian_link_expiry, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(requestExpiry))), style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(
@@ -143,12 +149,12 @@ fun GuardianAcknowledgementCard(eventId: String) {
                         val eventRequest = findEvent()?.optJSONObject("guardianAcknowledgementRequest")
                         val recipient = eventRequest?.optString("phone").orEmpty()
                         val link = requestLink
-                        if (recipient.isBlank() || link.isNullOrBlank()) status = "The saved recipient or acknowledgement link is unavailable."
+                        if (recipient.isBlank() || link.isNullOrBlank()) status = context.getString(R.string.guardian_link_unavailable)
                         else {
                             val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(recipient)))
                                 .putExtra("sms_body", "Please acknowledge this SheSafe emergency alert: " + link)
-                            runCatching { context.startActivity(intent); status = "SMS composer opened. Verify the recipient and send the one-time link." }
-                                .onFailure { status = "Could not open SMS composer." }
+                            runCatching { context.startActivity(intent); status = context.getString(R.string.guardian_sms_opened) }
+                                .onFailure { status = context.getString(R.string.guardian_sms_open_failed) }
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -157,7 +163,7 @@ fun GuardianAcknowledgementCard(eventId: String) {
                 OutlinedButton(
                     onClick = {
                         val id = requestSessionId
-                        if (id.isNullOrBlank()) status = "No acknowledgement request is saved."
+                        if (id.isNullOrBlank()) status = context.getString(R.string.guardian_request_missing)
                         else {
                             requestBusy = true
                             FirebaseGuardianAcknowledgement.getStatus(context, id) { result ->
@@ -185,15 +191,15 @@ fun GuardianAcknowledgementCard(eventId: String) {
                                             break
                                         }
                                     }
-                                    if (!prefs.edit().putString("event_history", history.toString()).commit()) status = "Status refreshed, but local history could not be updated."
-                                    else status = if (remote.status == "acknowledged") "Guardian link response received. The response proves link possession, not personal identity." else "Acknowledgement status refreshed."
-                                }.onFailure { status = "Could not refresh acknowledgement: " + (it.message ?: "network unavailable") }
+                                    if (!prefs.edit().putString("event_history", history.toString()).commit()) status = context.getString(R.string.guardian_history_update_failed)
+                                    else status = if (remote.status == "acknowledged") context.getString(R.string.guardian_ack_link_received) else context.getString(R.string.guardian_status_refreshed)
+                                }.onFailure { status = context.getString(R.string.guardian_refresh_failed) }
                             }
                         }
                     },
                     enabled = !requestBusy,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(if (requestBusy) "Checking…" else stringResource(R.string.guardian_refresh_status)) }
+                ) { Text(if (requestBusy) stringResource(R.string.guardian_busy_checking) else stringResource(R.string.guardian_refresh_status)) }
                 if (requestStatus == "acknowledged" || requestStatus == "expired") {
                     OutlinedButton(
                         onClick = {
@@ -216,7 +222,7 @@ fun GuardianAcknowledgementCard(eventId: String) {
                             requestStatus = "none"
                             requestResponse = null
                             requestExpiry = 0L
-                            status = "You can create another one-time request for this or another saved contact."
+                            status = context.getString(R.string.guardian_create_another_message)
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text(stringResource(R.string.guardian_create_another)) }
@@ -236,9 +242,9 @@ fun GuardianAcknowledgementCard(eventId: String) {
                     val normalized = GuardianAcknowledgementPolicy.normalizePhone(phone)
                     val savedPhones = (0 until allowedPhones.length()).map { allowedPhones.optString(it) }
                     when {
-                        event == null -> status = "This event is no longer in local history."
-                        !GuardianAcknowledgementPolicy.isEventRecipient(phone, savedPhones) -> status = "Enter a phone number saved for this SOS event."
-                        !GuardianAcknowledgementPolicy.isValidReply(phone, reply, savedPhones) -> status = "Enter a reply of 1–500 characters before recording it."
+                        event == null -> status = context.getString(R.string.guardian_event_missing)
+                        !GuardianAcknowledgementPolicy.isEventRecipient(phone, savedPhones) -> status = context.getString(R.string.guardian_phone_not_saved)
+                        !GuardianAcknowledgementPolicy.isValidReply(phone, reply, savedPhones) -> status = context.getString(R.string.guardian_reply_length_invalid)
                         else -> {
                             event.put(
                                 "guardianAcknowledgement",
@@ -258,9 +264,9 @@ fun GuardianAcknowledgementCard(eventId: String) {
                                 }
                             }
                             if (prefs.edit().putString("event_history", history.toString()).commit()) {
-                                saved = "Guardian response manually recorded. Identity and message authenticity are not verified."
+                                saved = context.getString(R.string.guardian_manual_saved_message)
                                 status = null
-                            } else status = "Could not save the guardian response."
+                            } else status = context.getString(R.string.guardian_response_save_failed)
                         }
                     }
                 },
