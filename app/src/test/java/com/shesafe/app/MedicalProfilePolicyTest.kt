@@ -84,4 +84,15 @@ class MedicalProfilePolicyAdditionalTests {
         assertEquals(true, result.endsWith("😀"))
     }
 
+    @Test fun removesSupplementaryFormatControlsWhilePreservingEmojiJoiners() {
+        val supplementaryFormat = String(Character.toChars(0xE0001))
+        val familyEmoji = "👨‍👩‍👧‍👦"
+        assertEquals("safe", MedicalProfilePolicy.sanitize(
+            MedicalProfile(allergies = "safe$supplementaryFormat")
+        ).allergies)
+        assertEquals(familyEmoji, MedicalProfilePolicy.sanitize(
+            MedicalProfile(allergies = familyEmoji)
+        ).allergies)
+    }
+
 }
