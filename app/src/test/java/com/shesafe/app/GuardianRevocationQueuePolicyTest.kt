@@ -81,4 +81,9 @@ class GuardianRevocationQueuePolicyAdditionalTests {
         assertNull(GuardianRevocationQueuePolicy.add(withCaseDuplicate, id(101)))
     }
 
+    @Test fun rejectsNonVersionFourAndWrongVariantSessionIdentifiers() {
+        assertNull(GuardianRevocationQueuePolicy.add(emptyList(), "550e8400-e29b-11d4-a716-446655440000"))
+        assertNull(GuardianRevocationQueuePolicy.add(emptyList(), "550e8400-e29b-41d4-7116-446655440000"))
+    }
+
 }
