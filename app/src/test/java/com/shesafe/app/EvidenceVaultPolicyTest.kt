@@ -63,7 +63,7 @@ class EvidenceVaultPolicyTest {
     }
     @Test fun temporaryAudioCleanupAcceptsOnlyTimestampBasedAppFilenames() {
         assertTrue(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_1234567890123456789.m4a"))
-        assertTrue(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_12345_550e8400-e29b-41d4-a716-446655440000.m4a"))
+        assertFalse(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_12345_550e8400-e29b-41d4-a716-446655440000.m4a"))
         assertFalse(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_interrupted.m4a"))
         assertFalse(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_12345678901234567890.m4a"))
         assertFalse(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_12345/other.m4a"))
