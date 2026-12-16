@@ -15,6 +15,35 @@ object PrivacyControls {
     fun clearAllPersonalData(context: Context): Boolean {
         val appContext = context.applicationContext
         val prefs = try { SecureStorage.preferences(appContext) } catch (_: Exception) { return false }
+
+        // Queue remote revocation before erasing the session identifier. The worker
+        // re-authenticates and retries transient failures, so deleting local data
+        // does not silently abandon an active guardian link.
+        val remoteSessionId = prefs.getString("remote_location_session_id", null)
+        if (!remoteSessionId.isNullOrBlank()) {
+            val revocationQueued = try {
+                val request = androidx.work.OneTimeWorkRequestBuilder<GuardianShareRevocationWorker>()
+                    .setInputData(
+                        androidx.work.Data.Builder()
+                            .putString(GuardianShareRevocationWorker.KEY_SESSION_ID, remoteSessionId)
+                            .build()
+                    )
+                    .setBackoffCriteria(
+                        androidx.work.BackoffPolicy.EXPONENTIAL,
+                        30,
+                        java.util.concurrent.TimeUnit.SECONDS
+                    )
+                    .build()
+                WorkManager.getInstance(appContext).enqueueUniqueWork(
+                    GuardianShareRevocationWorker.workName(remoteSessionId),
+                    androidx.work.ExistingWorkPolicy.KEEP,
+                    request
+                )
+                true
+            } catch (_: Exception) { false }
+            if (!revocationQueued) return false
+        }
+
         val encryptedDeleted = try {
             prefs.edit()
                 .remove("contacts")
@@ -38,6 +67,17 @@ object PrivacyControls {
                 .remove("location_session_last_fix")
                 .remove("location_session_points")
                 .remove("location_session_retention")
+                .remove("location_session_provider_available")
+                .remove("remote_location_session_id")
+                .remove("remote_location_share_url")
+                .remove("remote_location_purpose")
+                .remove("remote_location_sharing_active")
+                .remove("remote_location_last_upload")
+                .remove("remote_location_last_upload_attempt")
+                .remove("remote_location_last_upload_success")
+                .remove("remote_location_last_upload_failed")
+                .remove("remote_location_last_upload_error")
+                .remove("sos_live_location_prompt_enabled")
                 .remove("offline_emergency_resources")
                 .remove("offline_emergency_number")
                 .commit()
