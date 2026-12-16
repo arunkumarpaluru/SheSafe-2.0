@@ -169,7 +169,7 @@ fun OfflineRoadRoutingCard() {
                 parsed.onSuccess {
                     graph = it
                     route = null
-                    status = "Road graph loaded: \${it.nodeCount} nodes. Enter start and destination coordinates."
+                    status = "Road graph loaded: ${it.nodeCount} nodes. Enter start and destination coordinates."
                 }.onFailure { status = it.message ?: "Could not load road graph." }
                 busy = false
             }
@@ -183,7 +183,7 @@ fun OfflineRoadRoutingCard() {
                 Text(if (busy) "Loading road network…" else "Import GeoJSON road network")
             }
             if (graph != null) {
-                Text("Loaded \${graph!!.nodeCount} road nodes. Start/end must be within 500 metres of the imported network.", style = MaterialTheme.typography.bodySmall)
+                Text("Loaded ${graph!!.nodeCount} road nodes. Start/end must be within 500 metres of the imported network.", style = MaterialTheme.typography.bodySmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(startLat, { startLat = it.take(16) }, label = { Text("Start latitude") }, modifier = Modifier.weight(1f), singleLine = true)
                     OutlinedTextField(startLon, { startLon = it.take(16) }, label = { Text("Start longitude") }, modifier = Modifier.weight(1f), singleLine = true)
@@ -200,12 +200,12 @@ fun OfflineRoadRoutingCard() {
                         val result = withContext(Dispatchers.Default) { activeGraph.route(a, b) }
                         route = result
                         status = if (result == null) "No connected route found. Check coordinates and imported road coverage."
-                        else "Route found: \${"%.2f".format(result.distanceMeters / 1000.0)} km across \${result.points.size} road nodes. This is a graph path, not turn-by-turn navigation."
+                        else "Route found: ${"%.2f".format(result.distanceMeters / 1000.0)} km across ${result.points.size} road nodes. This is a graph path, not turn-by-turn navigation."
                     }
                 }, modifier = Modifier.fillMaxWidth()) { Text("Calculate offline route") }
                 route?.let { result ->
-                    Text("Distance: \${"%.2f".format(result.distanceMeters / 1000.0)} km", style = MaterialTheme.typography.titleMedium)
-                    Text("Route coordinates: \${result.points.size}. Follow local road signs; this app does not provide spoken or manoeuvre-level directions.", style = MaterialTheme.typography.bodySmall)
+                    Text("Distance: ${"%.2f".format(result.distanceMeters / 1000.0)} km", style = MaterialTheme.typography.titleMedium)
+                    Text("Route coordinates: ${result.points.size}. Follow local road signs; this app does not provide spoken or manoeuvre-level directions.", style = MaterialTheme.typography.bodySmall)
                 }
             }
             Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
