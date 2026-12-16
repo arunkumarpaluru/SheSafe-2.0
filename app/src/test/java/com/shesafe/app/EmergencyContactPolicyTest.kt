@@ -167,4 +167,14 @@ class EmergencyContactPolicyAdditionalTests {
         assertNull(EmergencyContactPolicy.validate("Alex", "+123456789012345", emptyList()).error)
     }
 
+    @Test fun storedContactLimitKeepsAtMostFiveValidContacts() {
+        val contacts = (1..8).map { index ->
+            EmergencyContact(
+                "550e8400-e29b-41d4-a716-" + index.toString().padStart(12, '0'),
+                "Contact $index", "+91987654" + index.toString().padStart(4, '0'), index == 1
+            )
+        }
+        assertEquals(5, EmergencyContactPolicy.normalizeStoredContacts(contacts).size)
+    }
+
 }
