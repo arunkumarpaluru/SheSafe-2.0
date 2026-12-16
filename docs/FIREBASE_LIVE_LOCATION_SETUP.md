@@ -6,14 +6,14 @@ This repository contains a Firebase backend scaffold for time-limited manual and
 
 1. Create a Firebase project in the Firebase Console.
 2. Register the Android app with package name `com.shesafe.app`, download `google-services.json`, and place it at `app/google-services.json`. The Gradle build applies the Google Services plugin only when this file exists. The file contains client app configuration, not an Admin SDK credential; never put service-account keys in the app or repository.
-4. Enable Firebase Authentication and the Anonymous sign-in provider for the initial device-owner identity.
-5. Create a Cloud Firestore database.
-6. Install Firebase CLI, authenticate, select the project, and deploy:
+3. Enable Firebase Authentication and the Anonymous sign-in provider for the initial device-owner identity.
+4. Create a Cloud Firestore database.
+5. Install Firebase CLI, authenticate, select the project, and deploy:
    `firebase deploy --only functions,firestore:rules,hosting`
-7. Set billing/plan requirements as shown in Firebase Console. Cloud Functions deployment may require the Blaze plan and a linked billing account. Set budget alerts before enabling live tracking.
-8. Configure Firestore TTL policies for the `expiresAt` field in both `locationSessions` and `locationShareTokens`. TTL deletion is asynchronous; application-level expiry checks remain authoritative. A scheduled `cleanupExpiredLocationShares` function also removes up to 400 expired token records and 400 expired session records per daily run. It is a bounded retention backstop, not a substitute for expiry checks.
-9. Scheduled Functions require the project's supported billing plan. Confirm the scheduler job is created after deployment and monitor invocation errors and deletion counts.
-10. Enable Firebase App Check for the Android app (Play Integrity) and the guardian web client before enforcing App Check on callable functions. Do not enable enforcement until both clients send valid App Check tokens.
+6. Set billing/plan requirements as shown in Firebase Console. Cloud Functions deployment may require the Blaze plan and a linked billing account. Set budget alerts before enabling live tracking.
+7. Configure Firestore TTL policies for the `expiresAt` field in both `locationSessions` and `locationShareTokens`. TTL deletion is asynchronous; application-level expiry checks remain authoritative. A scheduled `cleanupExpiredLocationShares` function also removes up to 400 expired token records and 400 expired session records per daily run. It is a bounded retention backstop, not a substitute for expiry checks.
+8. Scheduled Functions require the project's supported billing plan. Confirm the scheduler job is created after deployment and monitor invocation errors and deletion counts.
+9. Enable Firebase App Check for the Android app (Play Integrity) and the guardian web client before enforcing App Check on callable functions. Do not enable enforcement until both clients send valid App Check tokens.
 
 
 ## Security model
