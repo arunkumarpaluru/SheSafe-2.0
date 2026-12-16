@@ -19,6 +19,13 @@ class SosCountdownPolicyTest {
         assertEquals(15, SosCountdownPolicy.normalize(15))
     }
 
+    @Test fun integerExtremesUseSafeFallbackInsteadOfOverflowing() {
+        assertEquals(5, SosCountdownPolicy.normalize(Int.MIN_VALUE))
+        assertEquals(5, SosCountdownPolicy.normalize(Int.MAX_VALUE))
+        assertFalse(SosCountdownPolicy.sendsImmediately(Int.MIN_VALUE))
+        assertFalse(SosCountdownPolicy.sendsImmediately(Int.MAX_VALUE))
+    }
+
     @Test fun onlyZeroMeansImmediateSos() {
         assertTrue(SosCountdownPolicy.sendsImmediately(0))
         assertFalse(SosCountdownPolicy.sendsImmediately(1))
