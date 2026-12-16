@@ -50,3 +50,15 @@ The Android app can request a one-time guardian acknowledgement capability for a
 ## App Check enforcement
 
 Owner-authenticated callable endpoints enforce Firebase App Check. The Android application installs the Debug App Check provider in debug builds and Play Integrity in non-debug builds before screens can invoke Firebase. Before using remote features, register the Android app in Firebase App Check, enable Play Integrity, add SHA-256 signing certificate fingerprints for the distributed build, and register the generated debug token from a trusted developer device in the Firebase console. Do not ship a debug token or debug provider in a release build. Public bearer-link HTTP endpoints remain capability-authenticated; guardian acknowledgement tokens are single-use and location-view tokens are time-limited.
+
+
+## Android release signing in GitHub Actions
+
+The Android release build supports optional signing without committing a keystore. To enable it, add these repository Actions secrets:
+
+- `ANDROID_KEYSTORE_BASE64`: base64-encoded Java keystore file (JKS or PKCS12).
+- `ANDROID_KEYSTORE_PASSWORD`: keystore password.
+- `ANDROID_KEY_ALIAS`: signing key alias.
+- `ANDROID_KEY_PASSWORD`: signing key password.
+
+The workflow decodes the keystore only into the ephemeral GitHub-hosted runner's temporary directory and passes its path and credentials to Gradle through environment variables. Never commit the keystore or print secret values in logs. If any secret is missing, CI intentionally produces an unsigned release APK; that artifact is for testing only and cannot be distributed as a production install. The keystore and passwords must be generated and retained by the app owner; this repository change does not create or recover signing credentials. After enabling secrets, verify the artifact's signature with Android SDK `apksigner verify --verbose --print-certs` before distribution.
