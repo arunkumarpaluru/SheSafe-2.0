@@ -157,4 +157,9 @@ class LocationShareSessionPolicyAdditionalTests {
         ))
     }
 
+    @Test fun rejectsUserInfoAndNonDefaultPortsInGuardianShareUrl() {
+        assertFalse(LocationShareSessionPolicy.isValid(id, "https://user@shesafe.example/share.html#$token", now + 60_000L, now, 60, "shesafe.example"))
+        assertFalse(LocationShareSessionPolicy.isValid(id, "https://shesafe.example:8443/share.html#$token", now + 60_000L, now, 60, "shesafe.example"))
+    }
+
 }
