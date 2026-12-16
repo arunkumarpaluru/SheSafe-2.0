@@ -113,7 +113,7 @@ object EvidenceVault {
 
     @Synchronized
     fun loadAudio(context: Context, file: File): ByteArray? {
-        if (!file.name.startsWith("evidence_audio_")) return null
+        if (!EvidenceVaultPolicy.isEncryptedAudioFileName(file.name)) return null
         return decryptFile(context, file)
     }
 
