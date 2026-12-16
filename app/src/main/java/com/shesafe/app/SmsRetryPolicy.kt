@@ -15,7 +15,7 @@ object SmsRetryPolicy {
         retryCount >= 0 && maxRetries > 0 && retryCount < maxRetries
 
     fun shouldScheduleAfterSubmissionFailure(rejectedSegments: Int, retryCount: Int, maxRetries: Int): Boolean =
-        rejectedSegments > 0 && retryAllowed(retryCount, maxRetries)
+        rejectedSegments in 1..255 && retryAllowed(retryCount, maxRetries)
 
     fun isValidCallback(
         partIndex: Int,
