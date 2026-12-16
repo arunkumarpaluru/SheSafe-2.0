@@ -19,6 +19,12 @@ class VoiceCompanionLanguagePolicyTest {
         assertEquals("te-IN", VoiceCompanionLanguagePolicy.resolveSelection("te-IN"))
     }
 
+    @Test fun resolvesAndValidatesBcp47TagsWithoutCaseSensitivity() {
+        assertEquals("te-IN", VoiceCompanionLanguagePolicy.resolveSelection("te-in"))
+        assertEquals("te-IN", VoiceCompanionLanguagePolicy.resolveSelection("TE-IN"))
+        assertTrue(VoiceCompanionLanguagePolicy.isValidLanguageTag("TE-in"))
+    }
+
     @Test fun rejectsLocaleTagsOutsideThePublishedLanguageList() {
         assertFalse(VoiceCompanionLanguagePolicy.isValidLanguageTag("xx-XX"))
         assertFalse(VoiceCompanionLanguagePolicy.isValidLanguageTag(""))
