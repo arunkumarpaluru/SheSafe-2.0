@@ -101,4 +101,11 @@ class GuardianAcknowledgementPolicyAdditionalTests {
         ))
     }
 
+    @Test fun rejectsSupplementaryUnicodeFormatControlsInGuardianReplies() {
+        val supplementaryFormat = String(Character.toChars(0xE0001))
+        assertFalse(GuardianAcknowledgementPolicy.isValidReply(
+            "+919876543210", "I'm safe$supplementaryFormat", listOf("+919876543210")
+        ))
+    }
+
 }
