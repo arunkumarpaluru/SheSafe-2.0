@@ -101,4 +101,9 @@ class CachedLocationPolicyAdditionalTests {
         assertEquals(0L, CachedLocationPolicy.ageMinutes(1_000_001L, 1_000_000L))
     }
 
+    @Test fun staleLabelBeginsOnlyAfterTheTwoMinuteThreshold() {
+        assertEquals("Last known device location", assess(timestamp = 1_000_000L, now = 1_120_000L))
+        assertEquals("LAST KNOWN LOCATION — MAY BE OUTDATED", assess(timestamp = 1_000_000L, now = 1_120_001L))
+    }
+
 }
