@@ -13,6 +13,16 @@ class VoiceCompanionPolicyTest {
         assertTrue(VoiceCompanionPolicy.responseFor("I am safe").contains("Thank you"))
     }
 
+    @Test fun negatedSafeStatementsReceiveSafetyGuidance() {
+        assertTrue(VoiceCompanionPolicy.responseFor("I am not safe").contains("staffed, well-lit place"))
+        assertTrue(VoiceCompanionPolicy.responseFor("I don't feel safe").contains("staffed, well-lit place"))
+    }
+
+    @Test fun urgentSafetyLanguageTakesPriorityOverTravelTopics() {
+        assertTrue(VoiceCompanionPolicy.responseFor("I feel unsafe at home").contains("staffed, well-lit place"))
+        assertTrue(VoiceCompanionPolicy.responseFor("I am scared in a taxi").contains("staffed, well-lit place"))
+    }
+
     @Test fun unknownTopicPromptsUserToChooseGuidance() {
         assertTrue(VoiceCompanionPolicy.responseFor("Something else").contains("Choose a check-in topic"))
     }
