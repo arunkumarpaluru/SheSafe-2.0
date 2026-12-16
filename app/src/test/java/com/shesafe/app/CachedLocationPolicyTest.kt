@@ -84,6 +84,9 @@ class CachedLocationPolicyTest {
 }
 
 class CachedLocationPolicyAdditionalTests {
+    private fun assess(lat: Double = 12.5, lon: Double = 80.2, timestamp: Long = 1_000_000L, now: Long = 1_060_000L, hasAccuracy: Boolean = true, accuracy: Float = 12f) =
+        CachedLocationPolicy.assessment(lat, lon, timestamp, now, hasAccuracy, accuracy)
+
     @Test fun ageMinutesUsesWholeElapsedMinutesWithoutRoundingUp() {
         assertEquals(0L, CachedLocationPolicy.ageMinutes(1_000_000L, 1_059_999L))
         assertEquals(1L, CachedLocationPolicy.ageMinutes(1_000_000L, 1_060_000L))
