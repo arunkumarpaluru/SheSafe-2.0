@@ -12,6 +12,10 @@ class JourneyReminderStatusPolicyTest {
         assertEquals(JourneyReminderStatusPolicy.Status.SCHEDULED, JourneyReminderStatusPolicy.assess(true, 2000L, 1000L))
     }
 
+    @Test fun etaOneMillisecondAheadRemainsScheduled() {
+        assertEquals(JourneyReminderStatusPolicy.Status.SCHEDULED, JourneyReminderStatusPolicy.assess(true, 1001L, 1000L))
+    }
+
     @Test fun etaEqualToNowIsDue() {
         assertEquals(JourneyReminderStatusPolicy.Status.DUE, JourneyReminderStatusPolicy.assess(true, 1000L, 1000L))
     }
