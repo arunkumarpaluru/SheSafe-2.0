@@ -68,7 +68,7 @@ class MedicalProfilePolicyAdditionalTests {
     @Test fun sanitizingAnAlreadySanitizedProfileIsIdempotent() {
         val original = MedicalProfile(
             bloodGroup = " A+\u202E ",
-            allergies = "pollen\u0000seasonal\\nlatex",
+            allergies = "pollen\u0000seasonal\nlatex",
             conditions = "asthma\u2066COPD\u2069",
             medications = " inhaler ",
             emergencyNote = "Call\u200Fguardian"
