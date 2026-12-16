@@ -162,5 +162,9 @@ class EmergencyContactPolicyAdditionalTests {
         assertEquals("Alex Doe", result.name)
         assertNull(result.error)
     }
+    @Test fun acceptsMinimumAndMaximumAsciiPhoneDigitCounts() {
+        assertNull(EmergencyContactPolicy.validate("Alex", "1234567", emptyList()).error)
+        assertNull(EmergencyContactPolicy.validate("Alex", "+123456789012345", emptyList()).error)
+    }
 
 }
