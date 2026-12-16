@@ -43,3 +43,13 @@ class CellularReadinessPolicyTest {
         assertEquals(CellularReadinessPolicy.Status.AVAILABLE, CellularReadinessPolicy.assess(false, true, true))
     }
 }
+    @Test fun detectedHardwareDoesNotClaimSimOrCarrierAvailability() {
+        assertEquals(
+            true,
+            CellularReadinessPolicy.Status.AVAILABLE.detail.contains("active SIM, carrier service")
+        )
+        assertEquals(
+            true,
+            CellularReadinessPolicy.Status.SMS_ONLY.detail.contains("active SIM and network service")
+        )
+    }
