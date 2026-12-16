@@ -10,7 +10,7 @@ object JourneyReminderGuard {
 /** Guardian SMS is offered only when explicitly enabled and a primary contact exists. */
 object JourneyGuardianEscalationPolicy {
     fun shouldOffer(enabled: Boolean, primaryPhone: String?): Boolean =
-        enabled && !primaryPhone.isNullOrBlank()
+        enabled && primaryPhone?.trim()?.matches(Regex("^\\\\+?[0-9]{7,15}$")) == true
 }
 
 
