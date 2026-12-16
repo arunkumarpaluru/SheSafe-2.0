@@ -69,4 +69,13 @@ class EvidenceVaultPolicyTest {
         assertFalse(EvidenceVaultPolicy.isTemporaryAudioFileName("evidence_audio_12345/other.m4a"))
     }
 
+    @Test fun encryptedAudioNameRequiresTimestampAndVersionFourUuid() {
+        assertTrue(EvidenceVaultPolicy.isEncryptedAudioFileName(
+            "evidence_audio_1760000000000_550e8400-e29b-41d4-a716-446655440000.enc"
+        ))
+        assertFalse(EvidenceVaultPolicy.isEncryptedAudioFileName("evidence_photo_1760000000000_550e8400-e29b-41d4-a716-446655440000.enc"))
+        assertFalse(EvidenceVaultPolicy.isEncryptedAudioFileName("evidence_audio_1760000000000_invalid.enc"))
+        assertFalse(EvidenceVaultPolicy.isEncryptedAudioFileName("evidence_audio_1760000000000_550e8400-e29b-11d4-a716-446655440000.enc"))
+    }
+
 }
