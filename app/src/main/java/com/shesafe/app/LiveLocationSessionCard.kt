@@ -179,7 +179,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
         }
     }
 
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(23.dp), colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, Color(0xFFECE6F0)), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(23.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text("Live location session", style = MaterialTheme.typography.titleLarge)
             Text(
