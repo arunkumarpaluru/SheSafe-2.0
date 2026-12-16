@@ -209,7 +209,7 @@ fun OfflineRoadRoutingCard() {
                     result.points.take(8).forEachIndexed { index, point ->
                         Text("${index + 1}. ${"%.5f".format(point.latitude)}, ${"%.5f".format(point.longitude)}", style = MaterialTheme.typography.labelSmall)
                     }
-                    Text("Follow local road signs. This graph path does not provide spoken or manoeuvre-level directions.", style = MaterialTheme.typography.bodySmall)
+                    Text("Distance covers the road graph only, not the up-to-500m endpoint snap gaps. Follow local road signs; this graph path does not provide spoken or manoeuvre-level directions.", style = MaterialTheme.typography.bodySmall)
                 }
             }
             Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
