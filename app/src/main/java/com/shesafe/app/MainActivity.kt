@@ -1273,10 +1273,10 @@ private fun SosLiveLocationConsentCard() {
     var enabled by remember { mutableStateOf(prefs.getBoolean("sos_live_location_prompt_enabled", false)) }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("SOS live-location consent", style = MaterialTheme.typography.titleLarge)
-            Text("When enabled, SheSafe asks after an SOS has already been triggered whether you want to start a temporary live-location share. It never starts remote sharing without your confirmation, and the guardian SMS is always reviewed and sent by you.", style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.sos_location_consent_title), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.sos_location_consent_body), style = MaterialTheme.typography.bodySmall)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Offer live sharing after SOS")
+                Text(stringResource(R.string.sos_location_consent_toggle))
                 Switch(
                     checked = enabled,
                     onCheckedChange = {
