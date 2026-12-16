@@ -1,7 +1,6 @@
 package com.shesafe.app
 
 import android.Manifest
-import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.LocationManager
@@ -66,18 +65,12 @@ object SafetyReadiness {
         } catch (_: Exception) { false }
         val notificationPermissionGranted = Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        val journeyChannelImportance = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            try {
-                (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-                    .getNotificationChannel("safe_journey_checkin")?.importance
-            } catch (_: Exception) { 0 }
-        } else null
-        val notifications = JourneyNotificationPolicy.notificationsAvailable(
-            appNotificationsEnabled, notificationPermissionGranted, journeyChannelImportance
-        )
-        val notificationDetail = JourneyNotificationPolicy.readinessDetail(
-            appNotificationsEnabled, notificationPermissionGranted, journeyChannelImportance
-        )
+        val notifications = appNotificationsEnabled && notificationPermissionGranted
+        val notificationDetail = when {
+            !appNotificationsEnabled -> "App notifications are disabled in Android settings"
+            !notificationPermissionGranted -> "Notification permission is not granted"
+            else -> "Notifications are available for optional local alerts and visible location sessions"
+        }
         val batterySaver = try {
             (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isPowerSaveMode
         } catch (_: Exception) { false }
