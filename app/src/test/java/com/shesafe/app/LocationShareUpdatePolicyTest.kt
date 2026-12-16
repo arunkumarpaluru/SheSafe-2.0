@@ -74,4 +74,10 @@ class LocationShareUpdatePolicyTest {
         assertFalse(LocationShareUpdatePolicy.isValid("../locationSessions/session", 0.0, 0.0, null, now, now))
     }
 
+    @Test fun rejectsNonFiniteAndNegativeLocationAccuracy() {
+        assertFalse(LocationShareUpdatePolicy.isValid(id, 0.0, 0.0, Float.NaN, now, now))
+        assertFalse(LocationShareUpdatePolicy.isValid(id, 0.0, 0.0, Float.POSITIVE_INFINITY, now, now))
+        assertFalse(LocationShareUpdatePolicy.isValid(id, 0.0, 0.0, -0.1f, now, now))
+    }
+
 }
