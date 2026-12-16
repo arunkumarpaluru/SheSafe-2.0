@@ -90,4 +90,12 @@ class EvidenceVaultPolicyTest {
         assertFalse(EvidenceVaultPolicy.isEncryptedEvidenceFileName("evidence_audio_1760000000000_bad-id.enc"))
     }
 
+    @Test fun encryptedPhotoAndAudioUseTheirOwnMaximumByteLimits() {
+        val overhead = EvidenceVaultPolicy.ENCRYPTED_FILE_OVERHEAD_BYTES.toLong()
+        assertTrue(EvidenceVaultPolicy.isValidEncryptedPhotoFileSize(EvidenceVaultPolicy.MAX_PHOTO_BYTES.toLong() + overhead))
+        assertFalse(EvidenceVaultPolicy.isValidEncryptedPhotoFileSize(EvidenceVaultPolicy.MAX_PHOTO_BYTES.toLong() + overhead + 1L))
+        assertTrue(EvidenceVaultPolicy.isValidEncryptedAudioFileSize(EvidenceVaultPolicy.MAX_AUDIO_BYTES.toLong() + overhead))
+        assertFalse(EvidenceVaultPolicy.isValidEncryptedAudioFileSize(EvidenceVaultPolicy.MAX_AUDIO_BYTES.toLong() + overhead + 1L))
+    }
+
 }
