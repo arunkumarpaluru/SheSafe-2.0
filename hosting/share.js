@@ -10,9 +10,12 @@
   let terminal = false;
 
   async function refresh() {
-    if (!token) {
-      statusEl.textContent = "This link is incomplete.";
+    if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
+      statusEl.textContent = "This link is incomplete or invalid.";
+      detail.textContent = "Ask the person who shared the link to create a new one.";
       terminal = true;
+      button.hidden = true;
+      button.disabled = true;
       return;
     }
     if (requestInFlight || terminal) return;
@@ -61,8 +64,8 @@
       if (!terminal) detail.textContent = "The link may have expired, been revoked, or the service may be offline.";
     } finally {
       requestInFlight = false;
-      button.disabled = false;
-      button.hidden = false;
+      button.disabled = terminal;
+      button.hidden = terminal;
     }
   }
 
