@@ -21,7 +21,8 @@ internal object EvidenceVaultPolicy {
     fun isValidIvSize(size: Int): Boolean = size in 12..16
 
     fun isTemporaryAudioFileName(name: String): Boolean =
-        name.startsWith("evidence_audio_") && name.endsWith(".m4a") && name.length <= 128
+        name.length <= 128 &&
+            Regex("^evidence_audio_[0-9]{1,19}(?:_[0-9a-fA-F-]{1,36})?\\.m4a$").matches(name)
 
     fun canStoreAdditionalBytes(existingBytes: Long, incomingBytes: Long): Boolean =
         existingBytes >= 0L && incomingBytes > 0L &&
