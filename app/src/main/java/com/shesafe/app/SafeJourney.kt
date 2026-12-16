@@ -45,9 +45,10 @@ object SafeJourneyStore {
         SecureStorage.preferences(context).getBoolean(GUARDIAN_PROMPT_KEY, false)
 
     fun start(context: Context, destination: String, minutes: Int, guardianPromptEnabled: Boolean = false): Boolean {
-        if (minutes !in 1..1440) return false
-        val cleanDestination = destination.trim().ifBlank { "your destination" }
-        val due = System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(minutes.toLong())
+        val schedule = SafeJourneyInputPolicy.schedule(destination, minutes, System.currentTimeMillis())
+            ?: return false
+        val cleanDestination = schedule.destination
+        val due = schedule.etaMillis
         val prefs = SecureStorage.preferences(context)
         val persisted = prefs.edit()
             .putBoolean(ACTIVE_KEY, true)
@@ -86,8 +87,9 @@ object SafeJourneyStore {
         val storedEta = prefs.getLong(ETA_KEY, 0L)
         if (!JourneyReminderRecoveryPolicy.shouldRestore(isActive, storedEta)) return false
 
-        val cleanDestination = prefs.getString(DESTINATION_KEY, "your destination")
-            ?.ifBlank { "your destination" } ?: "your destination"
+        val cleanDestination = SafeJourneyInputPolicy.normalizeDestination(
+            prefs.getString(DESTINATION_KEY, "your destination")
+        )
         return try {
             val request = OneTimeWorkRequestBuilder<JourneyCheckInWorker>()
                 .setInputData(Data.Builder().putString("destination", cleanDestination).putLong("journey_eta", storedEta).build())
@@ -331,7 +333,7 @@ internal object GuardianRevocationRetryPolicy {
     const val MAX_RETRIES = 8
 
     fun shouldRetry(firebaseCode: String?, runAttemptCount: Int = 0): Boolean =
-        firebaseCode !in permanentCodes && runAttemptCount < MAX_RETRIES
+        firebaseCode !in permanentCodes && runAttemptCount in 0 until MAX_RETRIES
 }
 
 /** Retries remote guardian-link revocation after a local journey check-in. */

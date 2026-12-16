@@ -6,3 +6,15 @@ local.properties
 *.iml
 *.apk
 *.aab
+
+# Local Firebase configuration, credentials and signing material
+google-services.json
+**/google-services.json
+secrets.properties
+**/secrets.properties
+service-account*.json
+*service-account*.json
+*.jks
+*.keystore
+*.pem
+keystore.properties

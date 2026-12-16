@@ -69,7 +69,7 @@ The app does not implement an in-app PIN gate, duress PIN, or PIN lockout. This 
 
 ## Local data deletion controls
 
-The Profile screen provides an explicit delete-all-local-safety-data action. After confirmation, it removes encrypted emergency contacts, emergency history, Medical ID, and Safe Journey state, clears the dedicated legacy `medical_id_local` and `safe_journey` preference stores, then attempts to cancel the scheduled Safe Journey notification. If a legacy store cannot be cleared, the action reports incomplete deletion. This action does not send an alert. SMS retry work already queued will find no matching event record and should exit without resending. Verify deletion and cancellation on a physical device before release.
+The Profile screen provides an explicit delete-all-local-safety-data action. After confirmation, it clears the entire encrypted safety preference store, all dedicated legacy plaintext stores (`safety_local`, `medical_id_local`, and `safe_journey`), encrypted evidence files and their dedicated Keystore key, and cancels pending WorkManager tasks and safety notifications. If any local store or evidence deletion fails, the action reports incomplete deletion. If an active remote location session is recorded, the app attempts server-side revocation; this is best-effort and the local deletion result does not claim that the server acknowledged revocation. The action does not send an SOS. Verify local deletion, remote revocation, and cancellation behavior on physical devices before release.
 
 ## Android permissions and key management
 

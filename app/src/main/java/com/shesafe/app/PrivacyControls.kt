@@ -5,49 +5,33 @@ import android.content.Context
 import androidx.work.WorkManager
 
 /**
- * Explicit local-data deletion controls. Encrypted and dedicated legacy stores are
- * cleared before dependent reminders are cancelled. Queued SMS work finds no event
- * to retry after the encrypted history has been deleted.
+ * Explicit local-data deletion controls. The encrypted store and all dedicated
+ * legacy stores are cleared, queued background work is cancelled, and an active
+ * remote location share is revoked on a best-effort basis.
  */
 object PrivacyControls {
-    private val LEGACY_PERSONAL_DATA_STORES = listOf("medical_id_local", "safe_journey")
-
     fun clearAllPersonalData(context: Context): Boolean {
         val appContext = context.applicationContext
         val prefs = try { SecureStorage.preferences(appContext) } catch (_: Exception) { return false }
-        val encryptedDeleted = try {
-            prefs.edit()
-                .remove("contacts")
-                .remove("event_history")
-                .remove("medical_profile")
-                .remove("medical_id_include_in_sos")
-                .remove("journey_active")
-                .remove("journey_destination")
-                .remove("journey_eta")
-                .remove("journey_guardian_prompt_enabled")
-                .remove("sos_countdown_seconds")
-                .remove("low_battery_alerts_enabled")
-                .remove("history_retention_limit")
-                .remove("emergency_pin_salt")
-                .remove("emergency_pin_hash")
-                .remove("duress_pin_salt")
-                .remove("duress_pin_hash")
-                .remove("pin_failed_attempts")
-                .remove("pin_locked_until")
-                .remove("location_session_active")
-                .remove("location_session_last_fix")
-                .remove("location_session_points")
-                .remove("location_session_retention")
-                .remove("offline_emergency_resources")
-                .remove("offline_emergency_number")
-                .commit()
-        } catch (_: Exception) { false }
-        if (!encryptedDeleted) return false
+        val remoteSessionId = PrivacyDataDeletionPolicy.remoteSessionToRevoke(
+            prefs.getString("remote_location_session_id", null),
+            prefs.getBoolean("remote_location_sharing_active", false)
+        )
 
-        // These files were used by older Medical ID and Safe Journey implementations.
-        // They are dedicated feature stores, so clearing them cannot erase unrelated settings.
+        // Stop local collection before clearing its persisted session metadata.
+        try { LocationSharingService.stop(appContext) } catch (_: Exception) { }
+        // Remote revocation is asynchronous and best-effort; the local deletion
+        // result below never claims that a remote server acknowledged revocation.
+        try {
+            if (remoteSessionId != null) FirebaseLocationSharing.stopSession(remoteSessionId)
+        } catch (_: Exception) { }
+
+        val encryptedDeleted = try { prefs.edit().clear().commit() } catch (_: Exception) { false }
+
+        // Clear every dedicated legacy store, including the original plaintext
+        // safety_local store if an earlier migration left unsupported values behind.
         var legacyDeleted = true
-        LEGACY_PERSONAL_DATA_STORES.forEach { storeName ->
+        PrivacyDataDeletionPolicy.LEGACY_STORE_NAMES.forEach { storeName ->
             val cleared = try {
                 appContext.getSharedPreferences(storeName, Context.MODE_PRIVATE)
                     .edit().clear().commit()
@@ -55,20 +39,29 @@ object PrivacyControls {
             if (!cleared) legacyDeleted = false
         }
 
-        // Stop the user-started foreground location service before deleting its history.
-        try { LocationSharingService.stop(appContext) } catch (_: Exception) { }
         val evidenceDeleted = try { EvidenceVault.clearAll(appContext) } catch (_: Exception) { false }
 
-        try {
-            WorkManager.getInstance(appContext).cancelUniqueWork("shesafe-safe-journey-checkin")
-            WorkManager.getInstance(appContext).cancelUniqueWork("shesafe-safe-journey-escalation")
-        } catch (_: Exception) { }
+        // Delete-all also stops pending SMS retry and reminder jobs so no stale
+        // safety task can run after the user's local records have been erased.
+        try { WorkManager.getInstance(appContext).cancelAllWork() } catch (_: Exception) { }
         try {
             val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.cancel(4202)
             manager.cancel(4204)
             manager.cancel(4301)
+            manager.cancel(4410)
         } catch (_: Exception) { }
-        return legacyDeleted && evidenceDeleted
+        return encryptedDeleted && legacyDeleted && evidenceDeleted
+    }
+}
+
+/** Pure decisions for the local and remote portions of delete-all. */
+internal object PrivacyDataDeletionPolicy {
+    val LEGACY_STORE_NAMES = listOf("safety_local", "medical_id_local", "safe_journey")
+
+    fun remoteSessionToRevoke(sessionId: String?, sharingActive: Boolean): String? {
+        if (!sharingActive || sessionId.isNullOrBlank() || sessionId.length > 80) return null
+        if (!sessionId.matches(Regex("[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}"))) return null
+        return sessionId
     }
 }
