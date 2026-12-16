@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
+@SuppressLint("NewApi")
 @Composable
 fun VoiceCompanionCard() {
     val context = LocalContext.current
