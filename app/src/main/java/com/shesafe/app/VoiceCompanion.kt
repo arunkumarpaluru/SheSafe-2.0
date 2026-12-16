@@ -36,7 +36,8 @@ fun VoiceCompanionCard() {
     var utteranceSequence by remember { mutableIntStateOf(0) }
     var activeUtteranceId by remember { mutableStateOf<String?>(null) }
     var aiPrompt by remember { mutableStateOf("") }
-    var aiReply by remember { mutableStateOf("AI check-ins are optional and require your explicit consent before text is sent to an external AI service.") }
+    var aiStatus by remember { mutableStateOf("AI check-ins are optional and require your explicit consent before text is sent to an external AI service.") }
+    var aiConversation by remember { mutableStateOf(emptyList<FirebaseAiCompanion.Message>()) }
     var aiConsent by remember { mutableStateOf(false) }
     var aiBusy by remember { mutableStateOf(false) }
     val effectActive = remember { AtomicBoolean(false) }
@@ -208,22 +209,42 @@ fun VoiceCompanionCard() {
             }
             Button(
                 onClick = {
+                    val submitted = aiConversation + FirebaseAiCompanion.Message("user", aiPrompt.trim())
+                    aiConversation = submitted
+                    aiPrompt = ""
                     aiBusy = true
-                    aiReply = "Connecting to the safety companion…"
-                    FirebaseAiCompanion.send(context, aiPrompt) { result ->
-                        result.onSuccess { aiReply = it }
-                            .onFailure { error ->
-                                aiReply = error.message ?: "AI check-in is unavailable. Use HELP/SOS for urgent assistance."
-                            }
+                    aiStatus = "Connecting to the safety companion…"
+                    FirebaseAiCompanion.send(context, submitted) { result ->
+                        result.onSuccess { reply ->
+                            aiConversation = submitted + FirebaseAiCompanion.Message("assistant", reply)
+                            aiStatus = "Reply received. You can continue this check-in."
+                        }.onFailure { error ->
+                            aiStatus = error.message ?: "AI check-in is unavailable. Use HELP/SOS for urgent assistance."
+                        }
                         aiBusy = false
                     }
                 },
-                enabled = aiConsent && !aiBusy && aiPrompt.isNotBlank(),
+                enabled = aiConsent && !aiBusy && aiPrompt.isNotBlank() && aiConversation.size < 8,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (aiBusy) "Waiting for reply…" else "Send consented check-in")
+                Text(if (aiBusy) "Waiting for reply…" else "Send message")
             }
-            Text(aiReply, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium)
+            OutlinedButton(
+                onClick = {
+                    aiConversation = emptyList()
+                    aiStatus = "New check-in started. Nothing from the previous conversation was saved by the app."
+                },
+                enabled = !aiBusy && aiConversation.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Start new check-in") }
+            aiConversation.forEach { message ->
+                Text(
+                    (if (message.role == "user") "You: " else "Safety Companion: ") + message.content,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            Text(aiStatus, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelSmall)
             Text("AI replies may be wrong or incomplete. Verify important information with a trusted person or qualified professional. This feature does not replace SOS.", style = MaterialTheme.typography.labelSmall)
             Text(stringResource(R.string.voice_immediate_help), style = MaterialTheme.typography.labelSmall)
         }
