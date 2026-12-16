@@ -139,9 +139,12 @@ object EncryptedUserBackup {
 
     private fun derive(password: CharArray, salt: ByteArray): SecretKeySpec {
         val spec = PBEKeySpec(password, salt, ITERATIONS, 256)
-        return try {
-            SecretKeySpec(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded, "AES")
+        val encoded = try {
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
         } finally { spec.clearPassword() }
+        return try {
+            SecretKeySpec(encoded, "AES")
+        } finally { encoded.fill(0) }
     }
 }
 
