@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { validateChatInput, extractResponseText, CHAT_MAX_OUTPUT_TOKENS } = require("./ai");
+const { validateChatInput, extractResponseText, canUseAiChat, CHAT_MAX_OUTPUT_TOKENS } = require("./ai");
 
 test("accepts bounded user-only check-in messages", () => {
   const result = validateChatInput([{ role: "user", content: "I feel anxious walking home." }]);
@@ -26,4 +26,15 @@ test("extracts only output text and caps the returned response", () => {
   assert.equal(extractResponseText({ output: [] }), "");
   assert.equal(extractResponseText({ output_text: "x".repeat(4000) }).length, 3000);
   assert.equal(CHAT_MAX_OUTPUT_TOKENS, 450);
+});
+
+test("enforces a bounded per-user AI chat rate window", () => {
+  const now = 1_800_000_000_000;
+  assert.equal(canUseAiChat(null, 0, now), true);
+  assert.equal(canUseAiChat(now - 1, 19, now), true);
+  assert.equal(canUseAiChat(now - 1, 20, now), false);
+  assert.equal(canUseAiChat(now - 3_600_000, 20, now), true);
+  assert.equal(canUseAiChat(now + 1, 0, now), false);
+  assert.equal(canUseAiChat(now - 1, -1, now), false);
+  assert.equal(canUseAiChat(now - 1, 1.5, now), false);
 });
