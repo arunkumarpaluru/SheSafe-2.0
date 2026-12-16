@@ -193,8 +193,8 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SafetyHistoryStore.refresh(this)
+        PrivacyControls.removeRetiredFeatureData(this)
         GuardianShareRevocationScheduler.restorePending(this)
-        SafeJourneyStore.restorePendingReminder(this)
         setContent {
             SheSafeTheme {
                 SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestFeaturePermissions, ::requestBackgroundLocation, permissionRevision)
@@ -207,8 +207,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             Manifest.permission.SEND_SMS,
             Manifest.permission.CALL_PHONE,
             Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.CAMERA,
-            Manifest.permission.ACTIVITY_RECOGNITION
+            Manifest.permission.CAMERA
         )
         if (android.os.Build.VERSION.SDK_INT >= 33) requested += Manifest.permission.POST_NOTIFICATIONS
         val missing = requested.distinct().filter {
@@ -812,30 +811,24 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
         bottomBar = {
             NavigationBar(containerColor = Color.White, tonalElevation = 10.dp) {
                 listOf(
-                    stringResource(R.string.nav_home),
-                    stringResource(R.string.nav_journey),
-                    stringResource(R.string.nav_sos),
-                    stringResource(R.string.nav_history),
-                    stringResource(R.string.nav_profile)
-                ).forEachIndexed { index, label ->
-                    val icon = when (index) {
-                        0 -> "⌂"
-                        1 -> "⌖"
-                        2 -> "♥"                        3 -> "◷"
-                        else -> "♙"
-                    }
+                    0 to stringResource(R.string.nav_home),
+                    2 to stringResource(R.string.nav_sos),
+                    3 to stringResource(R.string.nav_history),
+                    4 to stringResource(R.string.nav_profile)
+                ).forEach { (tab, label) ->
+                    val icon = when (tab) { 0 -> "⌂"; 2 -> "♥"; 3 -> "◷"; else -> "♙" }
                     NavigationBarItem(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
+                        selected = selectedTab == tab,
+                        onClick = { selectedTab = tab },
                         icon = {
-                            Text(
-                                icon,
-                                modifier = Modifier.clearAndSetSemantics { },
-                                fontSize = if (index == 2) 22.sp else 20.sp,
-                                fontWeight = FontWeight.Bold
-                            )                        },
-                        label = { Text(label, style = MaterialTheme.typography.labelSmall) },                        colors = NavigationBarItemDefaults.colors(selectedIconColor = pink, selectedTextColor = pink, indicatorColor = Color(0xFFFFE0EB))
-                    )                }
+                            Text(icon, modifier = Modifier.clearAndSetSemantics { },
+                                fontSize = if (tab == 2) 22.sp else 20.sp, fontWeight = FontWeight.Bold)
+                        },
+                        label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                        colors = NavigationBarItemDefaults.colors(selectedIconColor = pink,
+                            selectedTextColor = pink, indicatorColor = Color(0xFFFFE0EB))
+                    )
+                }
             }
         }
     ) { padding ->
@@ -852,7 +845,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     }
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
                         Text("SheSafe 2.0", fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, color = ink)
-                        Text("YOUR PERSONAL SAFETY COMPANION", fontSize = 9.sp, letterSpacing = 1.1.sp, color = muted)
+                        Text("PERSONAL SAFETY", fontSize = 9.sp, letterSpacing = 1.1.sp, color = muted)
                     }
                     Surface(shape = CircleShape, color = Color.White) {
                         Text("♡", Modifier.padding(horizontal = 13.dp, vertical = 7.dp), color = pink, fontSize = 25.sp)
@@ -903,13 +896,11 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     Text("Your safety tools", modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            FeatureTile("⌖", "Safe Journey", "Check-in timer", Modifier.weight(1f)) { selectedTab = 1 }
                             FeatureTile("♥", "Medical ID", "Health details", Modifier.weight(1f)) { selectedTab = 6 }
                             FeatureTile("♧", "Trusted Contacts", contacts.size.toString() + " saved", Modifier.weight(1f)) { selectedTab = 9 }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             FeatureTile("✦", "Safety Tools", "Alarm & torch", Modifier.weight(1f)) { selectedTab = 7 }
-                            FeatureTile("◉", "Safety Companion", "Guided voice check-in", Modifier.weight(1f)) { selectedTab = 5 }
                             FeatureTile("⚙", "Permissions", "Device access", Modifier.weight(1f)) { selectedTab = 4 }
                         }
                     }
@@ -941,11 +932,6 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         }
                     }
                 }
-            }
-
-            if (selectedTab == 1) {
-                item { PageHeading("Safe Journey", "Set an arrival check-in reminder.") }
-                item { SafeJourneyCard() }
             }
 
             if (selectedTab == 9) {
@@ -1015,16 +1001,6 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 }
             }
 
-            if (selectedTab == 8) {
-                item { PageHeading("Offline Emergency Guide", "Essential safety steps remain available without an internet connection.") }
-                item { OfflineEmergencyGuideCard() }
-            }
-
-            if (selectedTab == 5) {
-                item { PageHeading("Safety Companion", "Choose a guided check-in topic and hear a preset safety response. Use the SOS control separately if you need help.") }
-                item { VoiceCompanionCard() }
-            }
-
             if (selectedTab == 6) {
                 item { PageHeading("Emergency Medical ID", "Keep essential medical information available on this device.") }
                 item { MedicalIdCard() }
@@ -1044,7 +1020,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Permission center", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
                             Text("Android controls these permissions. SheSafe cannot grant them automatically.", style = MaterialTheme.typography.bodySmall, color = muted)
-                            val permissionChecks = listOf("SMS" to Manifest.permission.SEND_SMS, "Phone calls" to Manifest.permission.CALL_PHONE, "Precise location" to Manifest.permission.ACCESS_FINE_LOCATION, "Camera" to Manifest.permission.CAMERA, "Motion detection" to Manifest.permission.ACTIVITY_RECOGNITION) +
+                            val permissionChecks = listOf("SMS" to Manifest.permission.SEND_SMS, "Phone calls" to Manifest.permission.CALL_PHONE, "Precise location" to Manifest.permission.ACCESS_FINE_LOCATION, "Camera" to Manifest.permission.CAMERA) +
                                 (if (android.os.Build.VERSION.SDK_INT >= 33) listOf("Notifications" to Manifest.permission.POST_NOTIFICATIONS) else emptyList())
                             permissionChecks.forEach { (label, permission) ->
                                 val granted = ContextCompat.checkSelfPermission(appContext, permission) == PackageManager.PERMISSION_GRANTED
@@ -1061,15 +1037,12 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 item { EvidenceCaptureCard() }
                 item { SosLiveLocationConsentCard() }
                 item { LiveLocationSessionCard(contacts) }
-                item { OfflineEmergencyResourcesCard() }
                 item {
                     Text("Personal safety", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { selectedTab = 2 }, modifier = Modifier.fillMaxWidth()) { Text("Manage trusted contacts") }
                         OutlinedButton(onClick = { selectedTab = 6 }, modifier = Modifier.fillMaxWidth()) { Text("Open Medical ID") }
                         OutlinedButton(onClick = { selectedTab = 7 }, modifier = Modifier.fillMaxWidth()) { Text("Open Safety Tools") }
-                        OutlinedButton(onClick = { selectedTab = 5 }, modifier = Modifier.fillMaxWidth()) { Text("Open Safety Companion") }
-                        OutlinedButton(onClick = { selectedTab = 8 }, modifier = Modifier.fillMaxWidth()) { Text("Open Offline Emergency Guide") }
                         HorizontalDivider()
                         Text("Low-battery warning", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
                         Text("Show a local notification when Android reports a low battery. This never sends an SOS or contacts anyone.", style = MaterialTheme.typography.bodySmall, color = muted)
@@ -1134,15 +1107,15 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                 )
                             }
                         }
-                        Text("Current limit: $historyRetentionLimit events. This setting affects only local history; it does not change SMS delivery or active Safe Journey reminders.", color = muted, style = MaterialTheme.typography.bodySmall)
+                        Text("Current limit: $historyRetentionLimit events. This setting affects only local history; it does not change SMS delivery or live-location sharing.", color = muted, style = MaterialTheme.typography.bodySmall)
                         Text("Privacy and data controls", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
-                        Text("Delete locally stored emergency contacts, medical details, event history and Safe Journey reminder data. This cannot be undone.", style = MaterialTheme.typography.bodySmall, color = muted)
+                        Text("Delete locally stored emergency contacts, medical details and event history. This cannot be undone.", style = MaterialTheme.typography.bodySmall, color = muted)
                         OutlinedButton(onClick = { clearPersonalDataConfirm = true }, modifier = Modifier.fillMaxWidth()) { Text("Delete all local safety data") }
                         privacyMessage?.let { Text(it, color = muted, style = MaterialTheme.typography.bodySmall) }
                     }
                 }
                 item {
-                    Text("Privacy: emergency contacts, medical details and event history are stored locally using encrypted app storage. The guided companion uses optional text-to-speech only; it does not access the microphone or listen for speech.", color = muted, style = MaterialTheme.typography.bodySmall)
+                    Text("Privacy: emergency contacts, medical details and event history are stored locally using encrypted app storage. Audio evidence capture requires an explicit user action and microphone permission.", color = muted, style = MaterialTheme.typography.bodySmall)
                 }
             } else { Unit }
             item { Text("SheSafe 2.0  •  Your safety comes first", color = muted, style = MaterialTheme.typography.labelSmall) }
@@ -1152,7 +1125,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     if (clearPersonalDataConfirm) AlertDialog(
         onDismissRequest = { clearPersonalDataConfirm = false },
         title = { Text("Delete all local safety data?") },
-        text = { Text("This permanently deletes saved emergency contacts, Medical ID, emergency history and Safe Journey details on this device. Pending journey reminders will be cancelled. This does not contact anyone.") },
+        text = { Text("This permanently deletes saved emergency contacts, Medical ID, emergency history and locally stored evidence on this device. This does not contact anyone.") },
         confirmButton = {            TextButton(onClick = {
                 clearPersonalDataConfirm = false
                 if (PrivacyControls.clearAllPersonalData(appContext)) {                    persist(emptyList())
@@ -1235,71 +1208,6 @@ private fun FeatureTile(icon: String, title: String, subtitle: String, modifier:
 }
 
 @Composable
-private fun OfflineEmergencyGuideCard() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val prefs = remember { SecureStorage.preferences(context) }
-    var emergencyNumber by remember { mutableStateOf(prefs.getString("offline_emergency_number", "") ?: "") }
-    var storedEmergencyNumber by remember { mutableStateOf(prefs.getString("offline_emergency_number", "") ?: "") }
-    var saved by remember { mutableStateOf(false) }
-    val numberDigits = emergencyNumber.filter(Char::isDigit)
-    val validEmergencyNumber = emergencyNumber.trim().matches(Regex("^\\+?[0-9][0-9 -]{1,22}$")) && numberDigits.length in 3..15
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Your local emergency number", style = MaterialTheme.typography.titleLarge)
-            Text("Save a number verified for your current area. SheSafe does not guess emergency numbers, and this guide does not place calls automatically.", style = MaterialTheme.typography.bodySmall)
-            OutlinedTextField(
-                value = emergencyNumber,
-                onValueChange = { emergencyNumber = it.filter { ch -> ch.isDigit() || ch == '+' || ch == ' ' || ch == '-' }.take(24); saved = false },
-                label = { Text("Verified local emergency number") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Button(
-                onClick = {
-                    val normalized = (if (emergencyNumber.trim().startsWith("+")) "+" else "") + numberDigits
-                    saved = prefs.edit().putString("offline_emergency_number", normalized).commit()
-                    if (saved) storedEmergencyNumber = normalized
-                },
-                enabled = validEmergencyNumber,
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Save emergency number on this device") }
-            if (saved) Text("Saved securely on this device.", color = MaterialTheme.colorScheme.primary)
-            if (storedEmergencyNumber.isNotBlank()) {
-                OutlinedButton(
-                    onClick = {
-                        saved = prefs.edit().remove("offline_emergency_number").commit()
-                        if (saved) {
-                            emergencyNumber = ""
-                            storedEmergencyNumber = ""
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Clear saved emergency number") }
-            }
-            OutlinedButton(
-                onClick = {
-                    val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(emergencyNumber.trim())))
-                    try { context.startActivity(dialIntent) } catch (_: Exception) { saved = false }
-                },
-                enabled = validEmergencyNumber,
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Open phone dialer") }
-            HorizontalDivider()
-            Text("If you feel unsafe", style = MaterialTheme.typography.titleMedium)
-            Text("1. Move toward a populated, well-lit place or a staffed public location when it is safe to do so.")
-            Text("2. Call your saved local emergency number or ask a nearby trusted person to call.")
-            Text("3. Contact a trusted person and tell them your location, direction of travel and a clear landmark.")
-            Text("4. Keep your phone available; reduce screen brightness and conserve battery if power is low.")
-            Text("5. Avoid confronting a threatening person. Follow instructions from local emergency responders.")
-            Text("6. If mobile data is unavailable, a normal carrier voice call or SMS may still work when cellular service and your plan allow it.")
-            HorizontalDivider()
-            Text("Limitations", style = MaterialTheme.typography.titleMedium)
-            Text("This guide is stored in the app and works offline. Emergency-number accuracy, cellular coverage, SIM availability and device permissions are not guaranteed. Do not rely on the app as your only way to get help.", style = MaterialTheme.typography.bodySmall)
-        }
-    }
-}
-
-@Composable
 private fun SosLiveLocationConsentCard() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { SecureStorage.preferences(context) }
@@ -1321,188 +1229,6 @@ private fun SosLiveLocationConsentCard() {
         }
     }
 }
-
-@Composable
-private fun SafeJourneyCard() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var destination by remember { mutableStateOf(SafeJourneyStore.destination(context)) }
-    var minutes by remember { mutableStateOf("30") }
-    var active by remember { mutableStateOf(SafeJourneyStore.active(context)) }
-    var notifyGuardian by remember { mutableStateOf(SafeJourneyStore.guardianPromptEnabled(context)) }
-    var shareJourneyLocation by remember { mutableStateOf(false) }
-    var creatingJourneyShare by remember { mutableStateOf(false) }
-    var journeyMessage by remember { mutableStateOf<String?>(null) }
-    var journeyShareUrl by remember { mutableStateOf(SecureStorage.preferences(context).getString("remote_location_share_url", null).takeIf { SecureStorage.preferences(context).getString("remote_location_purpose", null) == "JOURNEY" }) }
-    val journeyLocationPermissionGranted =
-        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-    val reminderStatus = JourneyReminderStatusPolicy.assess(active, SafeJourneyStore.eta(context), System.currentTimeMillis())
-    fun notificationsEnabledNow(): Boolean {
-        val appEnabled = androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
-        val permissionGranted = android.os.Build.VERSION.SDK_INT < 33 ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
-        val channelImportance = if (android.os.Build.VERSION.SDK_INT >= 26) {
-            manager.getNotificationChannel("safe_journey_checkin")?.importance
-        } else null
-        return JourneyNotificationPolicy.notificationsAvailable(appEnabled, permissionGranted, channelImportance)
-    }
-    val notificationsEnabled = notificationsEnabledNow()
-    fun startJourneyWithRemoteSession(session: FirebaseLocationSharing.ShareSession?) {
-        val value = minutes.toIntOrNull() ?: return
-        if (session != null) {
-            SecureStorage.preferences(context).edit()
-                .putString("remote_location_session_id", session.sessionId)
-                .putString("remote_location_share_url", session.shareUrl)
-                .putString("remote_location_purpose", "JOURNEY")
-                .putBoolean("remote_location_sharing_active", true)
-                .commit()
-            journeyShareUrl = session.shareUrl
-            runCatching { LocationSharingService.start(context, session.sessionId, "JOURNEY") }
-                .onFailure {
-                    FirebaseLocationSharing.stopSession(session.sessionId)
-                    SecureStorage.preferences(context).edit().remove("remote_location_session_id")
-                        .remove("remote_location_share_url").remove("remote_location_purpose")
-                        .putBoolean("remote_location_sharing_active", false).commit()
-                    journeyMessage = "Could not start location service; guardian link revoked."
-                    return
-                }
-        }
-        active = SafeJourneyStore.start(context, destination.ifBlank { "your destination" }, value, notifyGuardian)
-        if (!active && session != null) {
-            FirebaseLocationSharing.stopSession(session.sessionId)
-            LocationSharingService.stop(context)
-            SecureStorage.preferences(context).edit().remove("remote_location_session_id")
-                .remove("remote_location_share_url").remove("remote_location_purpose")
-                .putBoolean("remote_location_sharing_active", false).commit()
-            journeyShareUrl = null
-        }
-        journeyMessage = JourneyNotificationPolicy.startMessage(active, notificationsEnabledNow()) +
-            if (active && session != null) " Live location sharing is on until you check in, cancel, or the link expires." else ""
-    }
-    fun scheduleJourney() {
-        val value = minutes.toIntOrNull()
-        if (value == null || value !in 1..1440) {
-            journeyMessage = "Enter a check-in time between 1 and 1440 minutes."
-            return
-        }
-        if (shareJourneyLocation) {
-            if (SecureStorage.preferences(context).getBoolean("remote_location_sharing_active", false) &&
-                !SecureStorage.preferences(context).getString("remote_location_session_id", null).isNullOrBlank()) {
-                journeyMessage = "Another guardian location session is already active. Stop it before starting Safe Journey sharing."
-                return
-            }
-            if (!journeyLocationPermissionGranted) {
-                journeyMessage = "Grant foreground location permission in Profile & settings before enabling live journey sharing."
-                return
-            }
-            creatingJourneyShare = true
-            FirebaseLocationSharing.createSession(
-                context, "JOURNEY", (value + 15).coerceIn(5, 1440)
-            ) { result ->
-                creatingJourneyShare = false
-                result.onSuccess { startJourneyWithRemoteSession(it) }
-                    .onFailure { journeyMessage = "Could not create live journey share: " + (it.message ?: "Firebase unavailable") }
-            }
-        } else startJourneyWithRemoteSession(null)
-    }
-    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
-        // A denied notification permission must not prevent saving an in-app journey reminder.
-        scheduleJourney()
-    }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Safe Journey", style = MaterialTheme.typography.titleLarge)
-            Text("Set an arrival check-in reminder. Guardian notification is optional and always requires your confirmation.", style = MaterialTheme.typography.bodySmall)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Offer guardian notification if check-in is missed")
-                    Text("If you still have not checked in 10 minutes after the due reminder, SheSafe offers a notification with an SMS draft to your primary contact. You review and send it.", style = MaterialTheme.typography.bodySmall)
-                }
-                Switch(
-                    modifier = Modifier.semantics {
-                        contentDescription = "Offer guardian notification if check-in is missed"
-                        stateDescription = if (notifyGuardian) "On" else "Off"
-                    },
-                    checked = notifyGuardian,
-                    onCheckedChange = { notifyGuardian = it },
-                    enabled = !active
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Share live location during this journey")
-                    Text(
-                        if (!journeyLocationPermissionGranted) "Grant foreground location permission first. Sharing is off by default."
-                        else "Optional and off by default. Creates a temporary guardian link; latest fixes upload while the visible location service runs. Check-in or cancellation revokes the link.",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-                Switch(
-                    checked = shareJourneyLocation,
-                    onCheckedChange = { shareJourneyLocation = it },
-                    enabled = !active && !creatingJourneyShare && journeyLocationPermissionGranted
-                )
-            }
-            if (creatingJourneyShare) Text("Creating temporary guardian link…", style = MaterialTheme.typography.bodySmall)
-            if (!notificationsEnabled) Text("Notifications are disabled. You can still save and view the journey ETA here, but Android may not show the reminder notification.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            OutlinedTextField(destination, { destination = it }, label = { Text("Destination (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(4) }, label = { Text("Check-in after minutes (1–1440)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            journeyMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            if (active) {
-                Text("Journey reminder active for: " + SafeJourneyStore.destination(context))
-                if (!journeyShareUrl.isNullOrBlank() && SecureStorage.preferences(context).getString("remote_location_purpose", null) == "JOURNEY") {
-                    Text("Live guardian location sharing is enabled until check-in/cancellation or expiry.", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
-                    OutlinedButton(onClick = {
-                        val sendIntent = Intent(Intent.ACTION_SEND).setType("text/plain")
-                            .putExtra(Intent.EXTRA_TEXT, "My temporary SheSafe Safe Journey location link: " + journeyShareUrl)
-                        runCatching { context.startActivity(Intent.createChooser(sendIntent, "Share guardian location link")) }
-                            .onFailure { journeyMessage = "Could not open share options: " + (it.message ?: "unknown error") }
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Share guardian link") }
-                }
-                when (reminderStatus) {
-                    JourneyReminderStatusPolicy.Status.SCHEDULED -> Text("Check-in is scheduled for " + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(SafeJourneyStore.eta(context))), style = MaterialTheme.typography.bodySmall)
-                    JourneyReminderStatusPolicy.Status.DUE -> Text("Scheduled check-in time has passed. Android may delay notifications; check in now or use HELP if you need assistance.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                    JourneyReminderStatusPolicy.Status.INACTIVE -> Unit
-                }
-                Button(onClick = {
-                    val cleared = SafeJourneyStore.checkIn(context)
-                    if (cleared) { active = false; journeyShareUrl = null }
-                    journeyMessage = if (cleared) "Journey checked in. Any journey guardian link has been revoked." else "Could not save check-in; reminder remains active."
-                }, modifier = Modifier.fillMaxWidth()) { Text("I'm safe — check in") }
-                OutlinedButton(onClick = {
-                    val cleared = SafeJourneyStore.checkIn(context)
-                    if (cleared) { active = false; journeyShareUrl = null }
-                    journeyMessage = if (cleared) "Journey reminder cancelled. Any journey guardian link has been revoked." else "Could not cancel reminder; it remains active."
-                }, modifier = Modifier.fillMaxWidth()) { Text("Cancel journey reminder") }
-            } else {
-                Button(
-                    onClick = {
-                        val value = minutes.toIntOrNull()
-                        if (value != null && value in 1..1440) {
-                            if (android.os.Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            } else {
-                                scheduleJourney()
-                            }
-                        }
-                    },
-                    enabled = minutes.toIntOrNull()?.let { it in 1..1440 } == true,
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Start journey check-in") }
-            }
-        }
-    }
-}
-
 
 @Composable
 private fun MedicalIdCard() {
