@@ -90,5 +90,9 @@ class CachedLocationPolicyAdditionalTests {
         assertEquals(1L, CachedLocationPolicy.ageMinutes(1_000_000L, 1_119_999L))
         assertEquals(2L, CachedLocationPolicy.ageMinutes(1_000_000L, 1_120_000L))
     }
+    @Test fun acceptsBothGeographicCoordinateExtremes() {
+        assertEquals("Last known device location", assess(lat = -90.0, lon = -180.0))
+        assertEquals("Last known device location", assess(lat = 90.0, lon = 180.0))
+    }
 
 }
