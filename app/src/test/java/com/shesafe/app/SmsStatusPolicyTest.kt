@@ -44,3 +44,13 @@ class SmsStatusPolicyTest {
         assertEquals("Status unavailable", SmsStatusPolicy.aggregate(listOf("OK", "UNKNOWN"), true))
     }
 }
+    @Test fun allPendingPartsRemainPendingWithoutInventingConfirmation() {
+        assertEquals(
+            "Pending: 0 of 2 parts confirmed",
+            SmsStatusPolicy.aggregate(listOf("Pending", "Pending"), false)
+        )
+        assertEquals(
+            "Delivery report pending: 0 of 2 parts confirmed",
+            SmsStatusPolicy.aggregate(listOf("Pending", "Pending"), true)
+        )
+    }
