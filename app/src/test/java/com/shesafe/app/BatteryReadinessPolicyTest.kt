@@ -73,4 +73,11 @@ class BatteryReadinessPolicyAdditionalTests {
         assertTrue(BatteryReadinessPolicy.assess(100).detail.contains("reported by Android"))
     }
 
+    @Test fun lowBatteryLabelsChangeAtDocumentedPercentageBoundaries() {
+        assertEquals("15% · Critical", BatteryReadinessPolicy.assess(15).label)
+        assertEquals("16% · Low", BatteryReadinessPolicy.assess(16).label)
+        assertEquals("30% · Low", BatteryReadinessPolicy.assess(30).label)
+        assertEquals("31%", BatteryReadinessPolicy.assess(31).label)
+    }
+
 }
