@@ -38,7 +38,7 @@ Please contact me and arrange help.</string>
     <string name="medical_note">Emergency medical note</string>
     <string name="medical_save">Save Medical ID</string>
     <string name="permission_center_title">Permission center</string>
-    <string name="permission_center_description">Android controls these permissions. The microphone is requested only when you choose to record audio.</string>
+    <string name="permission_center_description">Android controls these permissions. The microphone is requested only when you explicitly start audio recording or offline speech input.</string>
     <string name="permission_request">Request feature permissions</string>
     <string name="permission_background_location">Set up background location</string>
 <string name="home_tagline">YOUR PERSONAL SAFETY COMPANION</string>
