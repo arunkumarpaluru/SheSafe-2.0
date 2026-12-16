@@ -7,7 +7,29 @@ plugins {
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
+val releaseStoreFile = System.getenv("SHESAFE_RELEASE_STORE_FILE")
+val releaseStorePassword = System.getenv("SHESAFE_RELEASE_STORE_PASSWORD")
+val releaseKeyAlias = System.getenv("SHESAFE_RELEASE_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("SHESAFE_RELEASE_KEY_PASSWORD")
+val hasReleaseSigning = listOf(releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword)
+    .all { !it.isNullOrBlank() }
+
 android {
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
+        }
+    }
     namespace = "com.shesafe.app"
     compileSdk = 35
     defaultConfig {
