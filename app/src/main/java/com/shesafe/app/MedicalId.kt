@@ -12,27 +12,29 @@ data class MedicalProfile(
 )
 
 object MedicalProfilePolicy {
-    private val disallowedFormatCodePoints = setOf(0x061C, 0x200E, 0x200F, 0x2060, 0xFEFF)
+    private val preservedJoinerCodePoints = setOf(0x200C, 0x200D)
 
     private fun truncateCodePoints(value: String, limit: Int): String {
         val codePoints = value.codePoints().limit(limit.toLong()).toArray()
         return String(codePoints, 0, codePoints.size)
     }
 
-    private fun clean(value: String, limit: Int): String =
-        truncateCodePoints(value
-            .map { character ->
-                if (character.isISOControl() && character != '\n' && character != '\t') ' '
-                else character
+    private fun clean(value: String, limit: Int): String {
+        val sanitized = buildString {
+            value.codePoints().forEach { codePoint ->
+                when {
+                    Character.getType(codePoint) == Character.FORMAT.toInt() &&
+                        codePoint !in preservedJoinerCodePoints -> Unit
+                    Character.isISOControl(codePoint) && codePoint != '\n'.code && codePoint != '\t'.code -> append(' ')
+                    else -> appendCodePoint(codePoint)
+                }
             }
-            .filter { character ->
-                character.code !in disallowedFormatCodePoints &&
-                    character.code !in 0x202A..0x202E &&
-                    character.code !in 0x2066..0x206F
-            }
-            .joinToString("")
-            .replace(Regex("[ \t]*\n[ \t]*"), "\n")
-            .trim(), limit)
+        }
+        return truncateCodePoints(
+            sanitized.replace(Regex("[ \\t]*\\n[ \\t]*"), "\\n").trim(),
+            limit
+        )
+    }
 
     fun sanitize(profile: MedicalProfile): MedicalProfile = MedicalProfile(
         bloodGroup = clean(profile.bloodGroup, 24),
