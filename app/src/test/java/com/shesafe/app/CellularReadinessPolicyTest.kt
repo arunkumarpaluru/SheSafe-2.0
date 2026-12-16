@@ -16,6 +16,17 @@ class CellularReadinessPolicyTest {
         assertEquals(CellularReadinessPolicy.Status.AIRPLANE_MODE_UNKNOWN, CellularReadinessPolicy.assess(null, false, false))
     }
 
+    @Test fun unknownAirplaneModeFailsClosedForEveryHardwareCombination() {
+        assertEquals(CellularReadinessPolicy.Status.AIRPLANE_MODE_UNKNOWN, CellularReadinessPolicy.assess(null, false, true))
+        assertEquals(CellularReadinessPolicy.Status.AIRPLANE_MODE_UNKNOWN, CellularReadinessPolicy.assess(null, true, false))
+    }
+
+    @Test fun airplaneModeOverridesEveryHardwareCombination() {
+        assertEquals(CellularReadinessPolicy.Status.AIRPLANE_MODE, CellularReadinessPolicy.assess(true, false, false))
+        assertEquals(CellularReadinessPolicy.Status.AIRPLANE_MODE, CellularReadinessPolicy.assess(true, true, false))
+        assertEquals(CellularReadinessPolicy.Status.AIRPLANE_MODE, CellularReadinessPolicy.assess(true, false, true))
+    }
+
     @Test fun noTelephonyHardwareIsUnavailable() {
         assertEquals(CellularReadinessPolicy.Status.NO_TELEPHONY, CellularReadinessPolicy.assess(false, false, false))
     }
