@@ -14,8 +14,13 @@ data class MedicalProfile(
 object MedicalProfilePolicy {
     private val disallowedFormatCodePoints = setOf(0x061C, 0x200E, 0x200F, 0x2060, 0xFEFF)
 
+    private fun truncateCodePoints(value: String, limit: Int): String {
+        val codePoints = value.codePoints().limit(limit.toLong()).toArray()
+        return String(codePoints, 0, codePoints.size)
+    }
+
     private fun clean(value: String, limit: Int): String =
-        value
+        truncateCodePoints(value
             .map { character ->
                 if (character.isISOControl() && character != '\n' && character != '\t') ' '
                 else character
@@ -27,8 +32,7 @@ object MedicalProfilePolicy {
             }
             .joinToString("")
             .replace(Regex("[ \t]*\n[ \t]*"), "\n")
-            .trim()
-            .take(limit)
+            .trim(), limit)
 
     fun sanitize(profile: MedicalProfile): MedicalProfile = MedicalProfile(
         bloodGroup = clean(profile.bloodGroup, 24),
