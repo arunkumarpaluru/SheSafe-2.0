@@ -139,16 +139,6 @@ This is a delivery backlog, not a promise to manufacture commits. Each numbered 
 | 0118 | Fresh-fix and cached-fix quality policy | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
 | 0119 | Fresh-fix and cached-fix quality policy | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
 | 0120 | Fresh-fix and cached-fix quality policy | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
-| 0121 | Journey ETA and reminder scheduling | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
-| 0122 | Journey ETA and reminder scheduling | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
-| 0123 | Journey ETA and reminder scheduling | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
-| 0124 | Journey ETA and reminder scheduling | Cover success and boundary cases with unit tests | Planned | Not run | Pending implementation and validation |
-| 0125 | Journey ETA and reminder scheduling | Handle permission, network and platform failures | Planned | Not run | Pending implementation and validation |
-| 0126 | Journey ETA and reminder scheduling | Add privacy, retention and abuse safeguards | Planned | Not run | Pending implementation and validation |
-| 0127 | Journey ETA and reminder scheduling | Expose accessible UI states and recovery guidance | Planned | Not run | Pending implementation and validation |
-| 0128 | Journey ETA and reminder scheduling | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
-| 0129 | Journey ETA and reminder scheduling | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
-| 0130 | Journey ETA and reminder scheduling | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
 | 0131 | Reboot and app-upgrade recovery | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
 | 0132 | Reboot and app-upgrade recovery | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
 | 0133 | Reboot and app-upgrade recovery | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
@@ -159,16 +149,6 @@ This is a delivery backlog, not a promise to manufacture commits. Each numbered 
 | 0138 | Reboot and app-upgrade recovery | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
 | 0139 | Reboot and app-upgrade recovery | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
 | 0140 | Reboot and app-upgrade recovery | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
-| 0141 | Guardian prompt lifecycle | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
-| 0142 | Guardian prompt lifecycle | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
-| 0143 | Guardian prompt lifecycle | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
-| 0144 | Guardian prompt lifecycle | Cover success and boundary cases with unit tests | Planned | Not run | Pending implementation and validation |
-| 0145 | Guardian prompt lifecycle | Handle permission, network and platform failures | Planned | Not run | Pending implementation and validation |
-| 0146 | Guardian prompt lifecycle | Add privacy, retention and abuse safeguards | Planned | Not run | Pending implementation and validation |
-| 0147 | Guardian prompt lifecycle | Expose accessible UI states and recovery guidance | Planned | Not run | Pending implementation and validation |
-| 0148 | Guardian prompt lifecycle | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
-| 0149 | Guardian prompt lifecycle | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
-| 0150 | Guardian prompt lifecycle | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
 | 0151 | Location staleness and clock-skew handling | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
 | 0152 | Location staleness and clock-skew handling | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
 | 0153 | Location staleness and clock-skew handling | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
@@ -319,96 +299,6 @@ This is a delivery backlog, not a promise to manufacture commits. Each numbered 
 | 0298 | Guardian workflow integration tests | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
 | 0299 | Guardian workflow integration tests | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
 | 0300 | Guardian workflow integration tests | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
-| 0301 | Preset safety topic coverage | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
-| 0302 | Preset safety topic coverage | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
-| 0303 | Preset safety topic coverage | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
-| 0304 | Preset safety topic coverage | Cover success and boundary cases with unit tests | Planned | Not run | Pending implementation and validation |
-| 0305 | Preset safety topic coverage | Handle permission, network and platform failures | Planned | Not run | Pending implementation and validation |
-| 0306 | Preset safety topic coverage | Add privacy, retention and abuse safeguards | Planned | Not run | Pending implementation and validation |
-| 0307 | Preset safety topic coverage | Expose accessible UI states and recovery guidance | Planned | Not run | Pending implementation and validation |
-| 0308 | Preset safety topic coverage | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
-| 0309 | Preset safety topic coverage | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
-| 0310 | Preset safety topic coverage | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
-| 0311 | Offline response catalog | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
-| 0312 | Offline response catalog | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
-| 0313 | Offline response catalog | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
-| 0314 | Offline response catalog | Cover success and boundary cases with unit tests | Planned | Not run | Pending implementation and validation |
-| 0315 | Offline response catalog | Handle permission, network and platform failures | Planned | Not run | Pending implementation and validation |
-| 0316 | Offline response catalog | Add privacy, retention and abuse safeguards | Planned | Not run | Pending implementation and validation |
-| 0317 | Offline response catalog | Expose accessible UI states and recovery guidance | Planned | Not run | Pending implementation and validation |
-| 0318 | Offline response catalog | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
-| 0319 | Offline response catalog | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
-| 0320 | Offline response catalog | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
-| 0321 | Text-to-speech lifecycle | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
-| 0322 | Text-to-speech lifecycle | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
-| 0323 | Text-to-speech lifecycle | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
-| 0324 | Text-to-speech lifecycle | Cover success and boundary cases with unit tests | Planned | Not run | Pending implementation and validation |
-| 0325 | Text-to-speech lifecycle | Handle permission, network and platform failures | Planned | Not run | Pending implementation and validation |
-| 0326 | Text-to-speech lifecycle | Add privacy, retention and abuse safeguards | Planned | Not run | Pending implementation and validation |
-| 0327 | Text-to-speech lifecycle | Expose accessible UI states and recovery guidance | Planned | Not run | Pending implementation and validation |
-| 0328 | Text-to-speech lifecycle | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
-| 0329 | Text-to-speech lifecycle | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
-| 0330 | Text-to-speech lifecycle | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
-| 0331 | Language-specific voice availability | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
-| 0332 | Language-specific voice availability | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
-| 0333 | Language-specific voice availability | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
-| 0334 | Language-specific voice availability | Cover success and boundary cases with unit tests | Planned | Not run | Pending implementation and validation |
-| 0335 | Language-specific voice availability | Handle permission, network and platform failures | Planned | Not run | Pending implementation and validation |
-| 0336 | Language-specific voice availability | Add privacy, retention and abuse safeguards | Planned | Not run | Pending implementation and validation |
-| 0337 | Language-specific voice availability | Expose accessible UI states and recovery guidance | Planned | Not run | Pending implementation and validation |
-| 0338 | Language-specific voice availability | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
-| 0339 | Language-specific voice availability | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
-| 0340 | Language-specific voice availability | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
-| 0341 | Conversation state and reset controls | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
-| 0342 | Conversation state and reset controls | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
-| 0343 | Conversation state and reset controls | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
-| 0344 | Conversation state and reset controls | Cover success and boundary cases with unit tests | Planned | Not run | Pending implementation and validation |
-| 0345 | Conversation state and reset controls | Handle permission, network and platform failures | Planned | Not run | Pending implementation and validation |
-| 0346 | Conversation state and reset controls | Add privacy, retention and abuse safeguards | Planned | Not run | Pending implementation and validation |
-| 0347 | Conversation state and reset controls | Expose accessible UI states and recovery guidance | Planned | Not run | Pending implementation and validation |
-| 0348 | Conversation state and reset controls | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
-| 0349 | Conversation state and reset controls | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
-| 0350 | Conversation state and reset controls | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
-| 0351 | Crisis-safe response boundaries | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
-| 0352 | Crisis-safe response boundaries | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
-| 0353 | Crisis-safe response boundaries | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
-| 0354 | Crisis-safe response boundaries | Cover success and boundary cases with unit tests | Planned | Not run | Pending implementation and validation |
-| 0355 | Crisis-safe response boundaries | Handle permission, network and platform failures | Planned | Not run | Pending implementation and validation |
-| 0356 | Crisis-safe response boundaries | Add privacy, retention and abuse safeguards | Planned | Not run | Pending implementation and validation |
-| 0357 | Crisis-safe response boundaries | Expose accessible UI states and recovery guidance | Planned | Not run | Pending implementation and validation |
-| 0358 | Crisis-safe response boundaries | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
-| 0359 | Crisis-safe response boundaries | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
-| 0360 | Crisis-safe response boundaries | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
-| 0361 | No-microphone privacy guarantees | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
-| 0362 | No-microphone privacy guarantees | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
-| 0363 | No-microphone privacy guarantees | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
-| 0364 | No-microphone privacy guarantees | Cover success and boundary cases with unit tests | Planned | Not run | Pending implementation and validation |
-| 0365 | No-microphone privacy guarantees | Handle permission, network and platform failures | Planned | Not run | Pending implementation and validation |
-| 0366 | No-microphone privacy guarantees | Add privacy, retention and abuse safeguards | Planned | Not run | Pending implementation and validation |
-| 0367 | No-microphone privacy guarantees | Expose accessible UI states and recovery guidance | Planned | Not run | Pending implementation and validation |
-| 0368 | No-microphone privacy guarantees | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
-| 0369 | No-microphone privacy guarantees | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
-| 0370 | No-microphone privacy guarantees | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
-| 0371 | Low-resource device behavior | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
-| 0372 | Low-resource device behavior | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
-| 0373 | Low-resource device behavior | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
-| 0374 | Low-resource device behavior | Cover success and boundary cases with unit tests | Planned | Not run | Pending implementation and validation |
-| 0375 | Low-resource device behavior | Handle permission, network and platform failures | Planned | Not run | Pending implementation and validation |
-| 0376 | Low-resource device behavior | Add privacy, retention and abuse safeguards | Planned | Not run | Pending implementation and validation |
-| 0377 | Low-resource device behavior | Expose accessible UI states and recovery guidance | Planned | Not run | Pending implementation and validation |
-| 0378 | Low-resource device behavior | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
-| 0379 | Low-resource device behavior | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
-| 0380 | Low-resource device behavior | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
-| 0381 | Companion accessibility | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
-| 0382 | Companion accessibility | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
-| 0383 | Companion accessibility | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
-| 0384 | Companion accessibility | Cover success and boundary cases with unit tests | Planned | Not run | Pending implementation and validation |
-| 0385 | Companion accessibility | Handle permission, network and platform failures | Planned | Not run | Pending implementation and validation |
-| 0386 | Companion accessibility | Add privacy, retention and abuse safeguards | Planned | Not run | Pending implementation and validation |
-| 0387 | Companion accessibility | Expose accessible UI states and recovery guidance | Planned | Not run | Pending implementation and validation |
-| 0388 | Companion accessibility | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
-| 0389 | Companion accessibility | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
-| 0390 | Companion accessibility | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
 | 0391 | Companion regression tests | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
 | 0392 | Companion regression tests | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
 | 0393 | Companion regression tests | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
@@ -619,26 +509,6 @@ This is a delivery backlog, not a promise to manufacture commits. Each numbered 
 | 0598 | Privacy threat-model verification | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
 | 0599 | Privacy threat-model verification | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
 | 0600 | Privacy threat-model verification | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
-| 0601 | Offline emergency resource catalog | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
-| 0602 | Offline emergency resource catalog | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
-| 0603 | Offline emergency resource catalog | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
-| 0604 | Offline emergency resource catalog | Cover success and boundary cases with unit tests | Planned | Not run | Pending implementation and validation |
-| 0605 | Offline emergency resource catalog | Handle permission, network and platform failures | Planned | Not run | Pending implementation and validation |
-| 0606 | Offline emergency resource catalog | Add privacy, retention and abuse safeguards | Planned | Not run | Pending implementation and validation |
-| 0607 | Offline emergency resource catalog | Expose accessible UI states and recovery guidance | Planned | Not run | Pending implementation and validation |
-| 0608 | Offline emergency resource catalog | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
-| 0609 | Offline emergency resource catalog | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
-| 0610 | Offline emergency resource catalog | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
-| 0611 | Local data availability indicators | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
-| 0612 | Local data availability indicators | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
-| 0613 | Local data availability indicators | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
-| 0614 | Local data availability indicators | Cover success and boundary cases with unit tests | Planned | Not run | Pending implementation and validation |
-| 0615 | Local data availability indicators | Handle permission, network and platform failures | Planned | Not run | Pending implementation and validation |
-| 0616 | Local data availability indicators | Add privacy, retention and abuse safeguards | Planned | Not run | Pending implementation and validation |
-| 0617 | Local data availability indicators | Expose accessible UI states and recovery guidance | Planned | Not run | Pending implementation and validation |
-| 0618 | Local data availability indicators | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
-| 0619 | Local data availability indicators | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
-| 0620 | Local data availability indicators | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
 | 0621 | SMS composer fallback behavior | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
 | 0622 | SMS composer fallback behavior | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
 | 0623 | SMS composer fallback behavior | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
@@ -649,16 +519,6 @@ This is a delivery backlog, not a promise to manufacture commits. Each numbered 
 | 0628 | SMS composer fallback behavior | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
 | 0629 | SMS composer fallback behavior | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
 | 0630 | SMS composer fallback behavior | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
-| 0631 | Offline companion content | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
-| 0632 | Offline companion content | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
-| 0633 | Offline companion content | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
-| 0634 | Offline companion content | Cover success and boundary cases with unit tests | Planned | Not run | Pending implementation and validation |
-| 0635 | Offline companion content | Handle permission, network and platform failures | Planned | Not run | Pending implementation and validation |
-| 0636 | Offline companion content | Add privacy, retention and abuse safeguards | Planned | Not run | Pending implementation and validation |
-| 0637 | Offline companion content | Expose accessible UI states and recovery guidance | Planned | Not run | Pending implementation and validation |
-| 0638 | Offline companion content | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
-| 0639 | Offline companion content | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
-| 0640 | Offline companion content | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
 | 0641 | Network restoration behavior | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
 | 0642 | Network restoration behavior | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
 | 0643 | Network restoration behavior | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
@@ -679,46 +539,6 @@ This is a delivery backlog, not a promise to manufacture commits. Each numbered 
 | 0658 | Cache expiry and integrity | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
 | 0659 | Cache expiry and integrity | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
 | 0660 | Cache expiry and integrity | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
-| 0661 | Regional emergency information governance | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
-| 0662 | Regional emergency information governance | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
-| 0663 | Regional emergency information governance | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
-| 0664 | Regional emergency information governance | Cover success and boundary cases with unit tests | Planned | Not run | Pending implementation and validation |
-| 0665 | Regional emergency information governance | Handle permission, network and platform failures | Planned | Not run | Pending implementation and validation |
-| 0666 | Regional emergency information governance | Add privacy, retention and abuse safeguards | Planned | Not run | Pending implementation and validation |
-| 0667 | Regional emergency information governance | Expose accessible UI states and recovery guidance | Planned | Not run | Pending implementation and validation |
-| 0668 | Regional emergency information governance | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
-| 0669 | Regional emergency information governance | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
-| 0670 | Regional emergency information governance | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
-| 0671 | Offline accessibility | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
-| 0672 | Offline accessibility | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
-| 0673 | Offline accessibility | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
-| 0674 | Offline accessibility | Cover success and boundary cases with unit tests | Planned | Not run | Pending implementation and validation |
-| 0675 | Offline accessibility | Handle permission, network and platform failures | Planned | Not run | Pending implementation and validation |
-| 0676 | Offline accessibility | Add privacy, retention and abuse safeguards | Planned | Not run | Pending implementation and validation |
-| 0677 | Offline accessibility | Expose accessible UI states and recovery guidance | Planned | Not run | Pending implementation and validation |
-| 0678 | Offline accessibility | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
-| 0679 | Offline accessibility | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
-| 0680 | Offline accessibility | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
-| 0681 | Storage pressure handling | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
-| 0682 | Storage pressure handling | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
-| 0683 | Storage pressure handling | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
-| 0684 | Storage pressure handling | Cover success and boundary cases with unit tests | Planned | Not run | Pending implementation and validation |
-| 0685 | Storage pressure handling | Handle permission, network and platform failures | Planned | Not run | Pending implementation and validation |
-| 0686 | Storage pressure handling | Add privacy, retention and abuse safeguards | Planned | Not run | Pending implementation and validation |
-| 0687 | Storage pressure handling | Expose accessible UI states and recovery guidance | Planned | Not run | Pending implementation and validation |
-| 0688 | Storage pressure handling | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
-| 0689 | Storage pressure handling | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
-| 0690 | Storage pressure handling | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
-| 0691 | Offline-mode test matrix | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
-| 0692 | Offline-mode test matrix | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
-| 0693 | Offline-mode test matrix | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
-| 0694 | Offline-mode test matrix | Cover success and boundary cases with unit tests | Planned | Not run | Pending implementation and validation |
-| 0695 | Offline-mode test matrix | Handle permission, network and platform failures | Planned | Not run | Pending implementation and validation |
-| 0696 | Offline-mode test matrix | Add privacy, retention and abuse safeguards | Planned | Not run | Pending implementation and validation |
-| 0697 | Offline-mode test matrix | Expose accessible UI states and recovery guidance | Planned | Not run | Pending implementation and validation |
-| 0698 | Offline-mode test matrix | Integrate with adjacent app and backend flows | Planned | Not run | Pending implementation and validation |
-| 0699 | Offline-mode test matrix | Document limitations, operations and manual QA | Planned | Not run | Pending implementation and validation |
-| 0700 | Offline-mode test matrix | Run regression checks and close the work package | Planned | Not run | Pending implementation and validation |
 | 0701 | Screen-reader navigation order | Define contract and acceptance criteria | Planned | Not run | Pending implementation and validation |
 | 0702 | Screen-reader navigation order | Add pure policy and input validation | Planned | Not run | Pending implementation and validation |
 | 0703 | Screen-reader navigation order | Implement core behavior behind explicit user action | Planned | Not run | Pending implementation and validation |
