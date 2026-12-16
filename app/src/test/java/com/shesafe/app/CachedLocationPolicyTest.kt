@@ -71,4 +71,14 @@ class CachedLocationPolicyTest {
     @Test fun accuracyIsIgnoredWhenNotProvided() {
         assertEquals("Last known device location", assess(hasAccuracy = false, accuracy = Float.NaN))
     }
+
+    @Test fun futureTimestampSkewIsAcceptedOnlyThroughThirtySeconds() {
+        assertEquals("Last known device location", assess(timestamp = 1_030_000L, now = 1_000_000L))
+        assertNull(assess(timestamp = 1_030_001L, now = 1_000_000L))
+    }
+
+    @Test fun accuracyWarningStartsOnlyAboveOneHundredMeters() {
+        assertEquals("Last known device location", assess(accuracy = 100f))
+        assertEquals("Last known location — low accuracy", assess(accuracy = 100.01f))
+    }
 }
