@@ -6,15 +6,15 @@ This file distinguishes shipped app behavior from proposed work. A feature is no
 
 | Suggested feature | Current status | What is actually available |
 |---|---|---|
-| SOS escalation | Not implemented | SOS contacts are alerted through the existing flow; there is no authenticated guardian acknowledgement or timed escalation chain. |
-| Remote live location | Not implemented | A user-started foreground session stores recent GPS points locally. The user can open an SMS composer with one point-in-time map link and must press Send. |
+| SOS escalation | Partially implemented | The user can manually record a reply against an SOS event and a saved event recipient. Incoming SMS is not automatically received or authenticated; there is no automated escalation chain. |
+| Remote live location | Implemented in app; deployment/device validation pending | User-started foreground session stores bounded local points. Optional Firebase session creates an expiring guardian link and uploads fixes while service/providers run; the user reviews and sends the link. A separate point-in-time SMS snapshot is also available. Requires configured/deployed Firebase and is not guaranteed after Android stops the service. |
 | Advanced fake call | Partially implemented | Simulated call UI now supports a custom caller label and a 0–60 second in-app delay. It is not a real call and the scheduled UI is not guaranteed if the app is closed or Android stops the process. |
-| Evidence quick capture | Implemented with limits | User-started photo/audio capture is stored in the encrypted local evidence vault. No automatic or covert recording. |
+| Evidence quick capture | Implemented with limits | User-started photo/audio capture, encrypted local storage, photo review, audio playback from memory and per-item deletion. Recording stops on leaving foreground; no automatic or covert recording. Physical device validation remains pending. |
 | Silent SOS | Not implemented | SOS is not guaranteed to be silent; device, permission and carrier feedback may be visible. |
 | Siren and flashlight | Partially implemented | Local alarm tone and steady torch controls exist. Flash strobe patterns are not implemented. |
 | Smart journey monitoring | Partially implemented | Local ETA reminders and check-in controls exist. Guardian escalation opens a prefilled composer and requires user confirmation; no automatic remote alert. |
-| Nearby emergency services | Not implemented as discovery | Users can save their own offline emergency-service entries. The app does not discover or verify nearby services automatically. |
-| Full multilingual UI | Not implemented | Language selection and localized SOS message resources exist; many screens and some medical-message labels remain English. Native-speaker review is required. |
+| Nearby emergency services | User-maintained offline directory only | Users can save/delete local entries with optional phone/coordinates; entries older than 180 days are flagged for review. The app does not discover or verify nearby services automatically and does not include offline map tiles. |
+| Full multilingual UI | In progress | Android per-app language configuration and language policy cover 22 scheduled Indian languages plus English, but many Compose screens remain English; only app label and selected SOS resources are translated to Hindi/Telugu. Native-speaker review is required. |
 | Voice SOS | Not implemented | Safety Companion uses text-to-speech only. There is no always-listening wake phrase or background speech recognition. |
 | AI Safety Assistant | Not implemented | No AI model or remote AI service is connected. |
 | Offline safety guide | Implemented as local guidance | The app includes locally available emergency guidance and a user-maintained emergency-resource list; it is not an offline map or verified directory. |
