@@ -12,12 +12,14 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import java.util.UUID
 
 /** Private, encrypted, user-initiated evidence-photo storage. No automatic capture or upload. */
 object EvidenceVault {
     private const val KEY_ALIAS = "shesafe_evidence_aes_key"
     private const val STORE = "AndroidKeyStore"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
+    private const val MAX_AUDIO_BYTES = 20 * 1024 * 1024
 
     data class EvidenceItem(val file: File, val capturedAt: Long)
 
@@ -33,7 +35,7 @@ object EvidenceVault {
                 cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
                 val encrypted = cipher.doFinal(plain)
                 try {
-                    val file = File(directory(context), "evidence_${System.currentTimeMillis()}.enc")
+                    val file = File(directory(context), "evidence_${System.currentTimeMillis()}_${UUID.randomUUID()}.enc")
                     temporary = File(directory(context), file.name + ".tmp")
                     temporary.outputStream().use { stream ->
                         stream.write(cipher.iv.size)
@@ -65,14 +67,14 @@ object EvidenceVault {
 
     @Synchronized
     fun saveAudio(context: Context, audioBytes: ByteArray): Boolean {
-        if (audioBytes.isEmpty()) return false
+        if (audioBytes.isEmpty() || audioBytes.size > MAX_AUDIO_BYTES) return false
         var temporary: File? = null
         return try {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
             val encrypted = cipher.doFinal(audioBytes)
             try {
-                val file = File(directory(context), "evidence_audio_${System.currentTimeMillis()}.enc")
+                val file = File(directory(context), "evidence_audio_${System.currentTimeMillis()}_${UUID.randomUUID()}.enc")
                 temporary = File(directory(context), file.name + ".tmp")
                 temporary.outputStream().use { stream ->
                     stream.write(cipher.iv.size)
@@ -99,7 +101,7 @@ object EvidenceVault {
 
     @Synchronized
     fun loadAudio(context: Context, file: File): ByteArray? {
-        if (!file.name.startsWith("evidence_audio_")) return null
+        if (!file.name.startsWith("evidence_audio_") || file.length() > MAX_AUDIO_BYTES + 64L) return null
         return decryptFile(context, file)
     }
 

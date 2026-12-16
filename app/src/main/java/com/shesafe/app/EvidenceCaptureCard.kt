@@ -171,6 +171,16 @@ fun EvidenceCaptureCard() {
             newRecorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             newRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
             newRecorder.setOutputFile(file.absolutePath)
+            newRecorder.setMaxDuration(5 * 60 * 1000)
+            newRecorder.setMaxFileSize(20L * 1024 * 1024)
+            newRecorder.setOnInfoListener { _, what, _ ->
+                if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED ||
+                    what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED
+                ) {
+                    stopAudioCapture(save = true)
+                    status = "Recording reached its five-minute or 20 MB safety limit and was saved."
+                }
+            }
             newRecorder.prepare()
             newRecorder.start()
             temporaryAudio = file
