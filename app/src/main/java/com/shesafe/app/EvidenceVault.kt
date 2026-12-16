@@ -176,6 +176,12 @@ object EvidenceVault {
             deleted = false
         }
         if (!deleted) return false
+
+        // Remove abandoned plaintext audio captures as part of the same privacy boundary.
+        val temporaryCaptures = context.cacheDir.listFiles()
+            ?.filter { it.isFile && it.name.startsWith("evidence_audio_") && it.name.endsWith(".m4a") }
+        if (temporaryCaptures != null && temporaryCaptures.any { !it.delete() }) return false
+
         return try {
             val store = KeyStore.getInstance(STORE).apply { load(null) }
             if (store.containsAlias(KEY_ALIAS)) store.deleteEntry(KEY_ALIAS)

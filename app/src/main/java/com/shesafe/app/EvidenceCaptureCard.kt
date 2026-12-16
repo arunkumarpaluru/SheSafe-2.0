@@ -34,6 +34,14 @@ import androidx.compose.ui.unit.dp
 import java.text.DateFormat
 import java.util.Date
 
+/** Allows the privacy-delete flow to stop an active recording before clearing its files. */
+object EvidenceCaptureRuntime {
+    @Volatile private var stopActiveRecording: (() -> Unit)? = null
+    fun register(stop: () -> Unit) { stopActiveRecording = stop }
+    fun unregister() { stopActiveRecording = null }
+    fun stopAndDiscard() { stopActiveRecording?.invoke() }
+}
+
 /** Supplies decrypted audio directly from memory; no plaintext playback file is created. */
 private class WipingAudioDataSource(private val data: ByteArray) : MediaDataSource() {
     override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
@@ -134,6 +142,7 @@ fun EvidenceCaptureCard() {
     }
 
     fun stopAudioCapture(save: Boolean) {
+        EvidenceCaptureRuntime.unregister()
         val activeRecorder = recorder
         recorder = null
         if (activeRecorder != null) {
@@ -194,6 +203,10 @@ fun EvidenceCaptureCard() {
             temporaryAudio = file
             recorder = newRecorder
             pendingRecorder = null
+            EvidenceCaptureRuntime.register {
+                stopAudioCapture(save = false)
+                status = "Recording discarded because local evidence data was deleted."
+            }
             recording = true
             status = "Recording audio. Keep this screen visible; tap Stop to encrypt and save."
         } catch (_: Exception) {

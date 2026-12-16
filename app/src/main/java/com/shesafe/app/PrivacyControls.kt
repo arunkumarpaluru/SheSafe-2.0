@@ -97,6 +97,7 @@ object PrivacyControls {
 
         // Stop the user-started foreground location service before deleting its history.
         try { LocationSharingService.stop(appContext) } catch (_: Exception) { }
+        try { EvidenceCaptureRuntime.stopAndDiscard() } catch (_: Exception) { }
         val evidenceDeleted = try { EvidenceVault.clearAll(appContext) } catch (_: Exception) { false }
 
         try {
