@@ -35,6 +35,11 @@ class EmergencyContactPolicyTest {
         assertNull(EmergencyContactPolicy.validate("a".repeat(60), "9876543210", emptyList()).error)
     }
 
+    @Test fun acceptsSevenAndFifteenDigitPhoneBoundaries() {
+        assertNull(EmergencyContactPolicy.validate("Alex", "1234567", emptyList()).error)
+        assertNull(EmergencyContactPolicy.validate("Alex", "1".repeat(15), emptyList()).error)
+    }
+
     @Test fun rejectsTooFewOrTooManyDigits() {
         assertEquals(true, EmergencyContactPolicy.validate("Alex", "123456", emptyList()).error != null)
         assertEquals(true, EmergencyContactPolicy.validate("Alex", "1".repeat(16), emptyList()).error != null)
