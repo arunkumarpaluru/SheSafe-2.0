@@ -29,12 +29,12 @@ object EncryptedUserBackup {
     private val MAGIC = byteArrayOf(0x53, 0x48, 0x53, 0x42, 0x4b, 0x31, 0x00, 0x01)
     private const val ITERATIONS = 310_000
     private const val MAX_BYTES = 8 * 1024 * 1024
-    private val STORES = listOf("safety_local_encrypted", "medical_id_local", "safe_journey")
+    private val STORES = listOf("safety")
 
     fun create(context: Context, password: CharArray): ByteArray {
         require(password.size >= 12) { "Use a backup passphrase with at least 12 characters." }
         val stores = JSONObject()
-        STORES.forEach { stores.put(it, encode(context.getSharedPreferences(it, Context.MODE_PRIVATE))) }
+        STORES.forEach { stores.put(it, encode(SecureStorage.preferences(context))) }
         val plain = JSONObject().put("format", 1).put("stores", stores).toString().toByteArray(Charsets.UTF_8)
         require(plain.size <= MAX_BYTES - 52) { "Backup exceeds the 8 MB safety limit." }
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
@@ -75,7 +75,7 @@ object EncryptedUserBackup {
             val staged = STORES.associateWith { decode(encoded.getJSONObject(it)) }
             // Validate all data before applying any store.
             staged.forEach { (name, values) ->
-                val editor = context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear()
+                val editor = SecureStorage.preferences(context).edit().clear()
                 values.forEach { (key, value) ->
                     when (value) {
                         is String -> editor.putString(key, value)
