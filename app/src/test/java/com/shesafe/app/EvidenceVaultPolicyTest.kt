@@ -98,4 +98,11 @@ class EvidenceVaultPolicyTest {
         assertFalse(EvidenceVaultPolicy.isValidEncryptedAudioFileSize(EvidenceVaultPolicy.MAX_AUDIO_BYTES.toLong() + overhead + 1L))
     }
 
+    @Test fun encryptedMediaSizesMustExceedEncryptionOverhead() {
+        assertFalse(EvidenceVaultPolicy.isValidEncryptedPhotoFileSize(EvidenceVaultPolicy.ENCRYPTED_FILE_OVERHEAD_BYTES.toLong()))
+        assertFalse(EvidenceVaultPolicy.isValidEncryptedAudioFileSize(EvidenceVaultPolicy.ENCRYPTED_FILE_OVERHEAD_BYTES.toLong()))
+        assertFalse(EvidenceVaultPolicy.isValidEncryptedPhotoFileSize(0L))
+        assertFalse(EvidenceVaultPolicy.isValidEncryptedAudioFileSize(-1L))
+    }
+
 }
