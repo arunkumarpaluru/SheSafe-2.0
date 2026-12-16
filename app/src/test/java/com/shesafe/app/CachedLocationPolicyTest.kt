@@ -36,6 +36,10 @@ class CachedLocationPolicyTest {
         assertEquals("Last known location — low accuracy", assess(accuracy = 100.01f))
     }
 
+    @Test fun rejectsNegativeClockValues() {
+        assertNull(assess(timestamp = 1_000L, now = -1L))
+    }
+
     @Test fun invalidOrFarFutureTimestampIsRejected() {
         assertNull(assess(timestamp = 0L))
         assertNull(assess(timestamp = 1_100_001L, now = 1_000_000L))
