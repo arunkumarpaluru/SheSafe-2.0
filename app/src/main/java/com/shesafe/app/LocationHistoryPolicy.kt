@@ -13,6 +13,10 @@ object LocationHistoryPolicy {
             (previousCapturedAtMillis == null || nextCapturedAtMillis > previousCapturedAtMillis)
 
     /** Reject cached/stale fixes and timestamps implausibly ahead of device time. */
+    /** Returns the newest valid timestamp even if a trailing stored point is malformed. */
+    fun latestPositiveTimestamp(capturedAtMillis: List<Long?>): Long? =
+        capturedAtMillis.filterNotNull().filter { it > 0L }.maxOrNull()
+
     fun isFresh(capturedAtMillis: Long, nowMillis: Long): Boolean =
         capturedAtMillis > 0L &&
             nowMillis >= 0L &&

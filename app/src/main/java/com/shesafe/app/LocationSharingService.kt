@@ -118,11 +118,14 @@ class LocationSharingService : Service(), LocationListener {
         if (location.latitude !in -90.0..90.0 || location.longitude !in -180.0..180.0) return
         val prefs = runCatching { SecureStorage.preferences(this) }.getOrNull() ?: return
         val points = try { JSONArray(prefs.getString("location_session_points", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-        val previousCapturedAt = if (points.length() == 0) {
-            null
-        } else {
-            points.optJSONObject(points.length() - 1)?.optLong("capturedAt")?.takeIf { it > 0L }
-        }
+        // Do not trust only the final JSON entry: a malformed trailing record
+        // must not let an older fix move the stored history backwards.
+        val previousCapturedAt = LocationHistoryPolicy.latestPositiveTimestamp(
+            (0 until points.length()).map { index ->
+                val point = points.optJSONObject(index) ?: return@map null
+                if (!point.has("capturedAt")) null else point.optLong("capturedAt", 0L)
+            }
+        )
         // Location providers can deliver delayed callbacks or cached fixes.
         // Keep the local trail strictly ordered and discard fixes older than
         // two minutes or implausibly ahead of the device clock.

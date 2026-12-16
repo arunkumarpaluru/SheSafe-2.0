@@ -39,6 +39,20 @@ class LocationHistoryPolicyTest {
         assertFalse(LocationHistoryPolicy.isFresh(1_030_001L, 1_000_000L))
     }
 
+    @Test fun latestPositiveTimestampIgnoresMalformedAndInvalidRecords() {
+        assertEquals(
+            2_000L,
+            LocationHistoryPolicy.latestPositiveTimestamp(listOf(1_000L, null, 0L, -1L, 2_000L))
+        )
+    }
+
+    @Test fun latestPositiveTimestampReturnsNullWhenNoValidRecordsExist() {
+        assertEquals(
+            null,
+            LocationHistoryPolicy.latestPositiveTimestamp(listOf(null, 0L, -1L))
+        )
+    }
+
     @Test fun acceptsTimestampWithinFutureClockSkew() {
         assertTrue(LocationHistoryPolicy.isFresh(1_030_000L, 1_000_000L))
     }
