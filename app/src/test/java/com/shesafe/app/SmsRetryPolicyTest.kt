@@ -164,4 +164,11 @@ class SmsRetryPolicyAdditionalTests {
         assertEquals(true, SmsRetryPolicy.shouldApplyCallback("OK", 1, 2))
     }
 
+    @Test fun retryAllowanceStopsExactlyAtConfiguredMaximum() {
+        assertEquals(true, SmsRetryPolicy.retryAllowed(0, 2))
+        assertEquals(true, SmsRetryPolicy.retryAllowed(1, 2))
+        assertEquals(false, SmsRetryPolicy.retryAllowed(2, 2))
+        assertEquals(false, SmsRetryPolicy.retryAllowed(0, 0))
+    }
+
 }
