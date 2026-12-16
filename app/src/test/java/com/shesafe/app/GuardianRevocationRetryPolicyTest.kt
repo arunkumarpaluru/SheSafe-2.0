@@ -25,7 +25,11 @@ class GuardianRevocationRetryPolicyTest {
     }
 }
 
+class GuardianRevocationRetryPolicyAdditionalTests {
+
     @Test fun permanentErrorClassificationIsCaseInsensitive() {
         listOf("permission_denied", "Invalid_Argument", "not_found", "failed_precondition", "unauthenticated")
             .forEach { code -> assertFalse("$code must not retry", GuardianRevocationRetryPolicy.shouldRetry(code)) }
     }
+
+}
