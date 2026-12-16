@@ -28,6 +28,13 @@ internal object EvidenceVaultPolicy {
         Regex("^evidence_audio_[0-9]{1,19}_[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}\\.enc$")
             .matches(name)
 
+    fun isEncryptedPhotoFileName(name: String): Boolean =
+        Regex("^evidence_[0-9]{1,19}_[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}\\.enc$")
+            .matches(name)
+
+    fun isEncryptedEvidenceFileName(name: String): Boolean =
+        isEncryptedAudioFileName(name) || isEncryptedPhotoFileName(name)
+
     fun canStoreAdditionalBytes(existingBytes: Long, incomingBytes: Long): Boolean =
         existingBytes >= 0L && incomingBytes > 0L &&
             existingBytes <= MAX_TOTAL_STORAGE_BYTES - incomingBytes
