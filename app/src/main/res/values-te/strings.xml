@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">షీ సేఫ్ 2.0</string>
     <string name="nav_home">హోమ్</string>
-    <string name="nav_journey">ప్రయాణం</string>
     <string name="nav_sos">SOS</string>
     <string name="nav_history">చరిత్ర</string>
     <string name="nav_profile">ప్రొఫైల్</string>
