@@ -14,7 +14,7 @@ const hashToken = (token) => crypto.createHash("sha256").update(token).digest("h
 exports.createLocationShare = onCall({ region: REGION, enforceAppCheck: false }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in before starting location sharing.");
   const purpose = request.data?.purpose;
-  if (!["SOS", "JOURNEY", "MANUAL"].includes(purpose)) throw new HttpsError("invalid-argument", "Invalid sharing purpose.");
+  if (!["SOS", "MANUAL"].includes(purpose)) throw new HttpsError("invalid-argument", "Invalid sharing purpose.");
   const requestedMinutes = request.data?.expiresInMinutes ?? 60;
   if (!isValidSessionDurationMinutes(requestedMinutes)) {
     throw new HttpsError("invalid-argument", "Expiry must be between 5 minutes and 24 hours.");
