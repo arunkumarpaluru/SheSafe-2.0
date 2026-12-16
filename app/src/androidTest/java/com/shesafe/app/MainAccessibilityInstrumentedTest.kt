@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,8 +41,8 @@ class MainAccessibilityInstrumentedTest {
     fun permissionCenterOffersIndividualRequests() {
         composeRule.onNodeWithText("Profile").performClick()
         composeRule.onNodeWithText("Permission center").assertIsDisplayed()
-        assert(composeRule.onAllNodesWithText("Request").fetchSemanticsNodes().isNotEmpty())
-        assert(composeRule.onAllNodesWithText("Request feature permissions").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithText("Request").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(composeRule.onAllNodesWithText("Request feature permissions").fetchSemanticsNodes().isEmpty())
     }
     @Test
     fun emergencyActionStatusIsExposedAsALiveAnnouncement() {
