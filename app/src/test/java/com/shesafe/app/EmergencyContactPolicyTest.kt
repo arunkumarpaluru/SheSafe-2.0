@@ -143,3 +143,11 @@ class EmergencyContactPolicyTest {
         assertEquals(false, EmergencyContactPolicy.hasExactlyOnePrimary(1, -1))
     }
 }
+
+    @Test fun contactNameLengthCountsUnicodeCodePointsRatherThanUtf16Units() {
+        assertNull(EmergencyContactPolicy.validate("😀".repeat(60), "9876543210", emptyList()).error)
+        assertEquals(
+            "Contact name must be 60 characters or fewer.",
+            EmergencyContactPolicy.validate("😀".repeat(61), "9876543210", emptyList()).error
+        )
+    }
