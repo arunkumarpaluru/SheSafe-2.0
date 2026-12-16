@@ -152,7 +152,7 @@
     <string name="guardian_event_missing">यह इवेंट अब स्थानीय इतिहास में उपलब्ध नहीं है।</string>
     <string name="guardian_phone_not_saved">इस SOS इवेंट में सहेजा गया फ़ोन नंबर दर्ज करें।</string>
     <string name="guardian_link_created_message">एक बार उपयोग होने वाला पुष्टि लिंक बनाया गया। इसे चुने गए अभिभावक को भेजें।</string>
-    <string name="guardian_request_save_failed">అంగీకార అభ్యర్థనను పరికరంలో భద్రపరచలేకపోయాం।</string>
+    <string name="guardian_request_save_failed">पुष्टि अनुरोध इस डिवाइस पर सहेजा नहीं जा सका।</string>
     <string name="guardian_link_create_failed">पुष्टि लिंक नहीं बनाया जा सका। कनेक्शन जाँचकर फिर कोशिश करें।</string>
     <string name="guardian_link_unavailable">सहेजा गया प्राप्तकर्ता या पुष्टि लिंक उपलब्ध नहीं है।</string>
     <string name="guardian_sms_opened">SMS लिखने की स्क्रीन खुल गई। प्राप्तकर्ता जाँचें और एक बार उपयोग होने वाला लिंक भेजें।</string>
