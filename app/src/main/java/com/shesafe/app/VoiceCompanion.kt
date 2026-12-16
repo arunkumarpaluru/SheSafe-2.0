@@ -49,6 +49,7 @@ fun VoiceCompanionCard() {
     var transcript by remember { mutableStateOf("") }
     var speechStatus by remember { mutableStateOf("Speech recognition is off until you start it.") }
     var speechRecognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
+    var speechStartRequested by remember { mutableStateOf(false) }
     val effectActive = remember { AtomicBoolean(false) }
     val selectedLanguageName = languages.firstOrNull { it.tag == selectedLanguage }?.label ?: "English"
 
@@ -61,6 +62,13 @@ fun VoiceCompanionCard() {
         "I am safe" to stringResource(R.string.voice_topic_safe)
     )
 
+
+    val speechPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) speechStartRequested = true
+        else speechStatus = "Microphone permission was not granted. No audio was recorded."
+    }
 
     fun startOfflineRecognition() {
         if (!OfflineSpeechRecognitionPolicy.isApiSupported(Build.VERSION.SDK_INT)) {
@@ -121,14 +129,14 @@ fun VoiceCompanionCard() {
         }
     }
 
-    val speechPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) startOfflineRecognition()
-        else speechStatus = "Microphone permission was not granted. No audio was recorded."
+    LaunchedEffect(speechStartRequested) {
+        if (speechStartRequested) {
+            speechStartRequested = false
+            startOfflineRecognition()
+        }
     }
 
-    DisposableEffect(speechRecognizer) {
+    DisposableEffect(Unit) {
         onDispose {
             runCatching { speechRecognizer?.stopListening() }
             runCatching { speechRecognizer?.destroy() }
