@@ -35,6 +35,10 @@ class SmsStatusPolicyTest {
         )
     }
 
+    @Test fun oversizedMultipartStatusListIsUnavailable() {
+        assertEquals("Status unavailable", SmsStatusPolicy.aggregate(List(256) { "OK" }, false))
+    }
+
     @Test fun emptyOrUnknownPartStateIsUnavailable() {
         assertEquals("Status unavailable", SmsStatusPolicy.aggregate(emptyList(), false))
         assertEquals("Status unavailable", SmsStatusPolicy.aggregate(listOf("OK", "UNKNOWN"), true))
