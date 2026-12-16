@@ -45,6 +45,8 @@ class AppLanguagePolicyTest {
     }
 }
 
+class AppLanguagePolicyAdditionalTests {
+
     @Test fun knownLanguageTagsResolveRegardlessOfBcp47LetterCase() {
         assertEquals("en-IN", AppLanguagePolicy.resolve("EN-in"))
         assertEquals("hi-IN", AppLanguagePolicy.resolve("HI-in"))
@@ -54,3 +56,5 @@ class AppLanguagePolicyTest {
         assertEquals("en-IN", AppLanguagePolicy.resolveLocalized("EN-in"))
         assertEquals("te-IN", AppLanguagePolicy.resolveLocalized("TE-in"))
     }
+
+}
