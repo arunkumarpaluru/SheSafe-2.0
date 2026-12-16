@@ -171,4 +171,10 @@ class SmsRetryPolicyAdditionalTests {
         assertEquals(false, SmsRetryPolicy.retryAllowed(0, 0))
     }
 
+    @Test fun callbackWaitExpiresAtMaximumWorkManagerAttempt() {
+        assertEquals(false, SmsRetryPolicy.callbackWaitExpired(2, 3))
+        assertEquals(true, SmsRetryPolicy.callbackWaitExpired(3, 3))
+        assertEquals(true, SmsRetryPolicy.callbackWaitExpired(0, 0))
+    }
+
 }
