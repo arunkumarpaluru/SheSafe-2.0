@@ -158,4 +158,10 @@ class SmsRetryPolicyAdditionalTests {
         assertEquals(emptyList<Int>(), SmsRetryPolicy.failedSegments(List(255) { "OK" }))
     }
 
+    @Test fun duplicateTerminalCallbackForSameAttemptCannotOverwriteStatus() {
+        assertEquals(false, SmsRetryPolicy.shouldApplyCallback("OK", 1, 1))
+        assertEquals(false, SmsRetryPolicy.shouldApplyCallback("FAILED", 1, 1))
+        assertEquals(true, SmsRetryPolicy.shouldApplyCallback("OK", 1, 2))
+    }
+
 }
