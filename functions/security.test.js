@@ -118,3 +118,11 @@ test("does not label old or materially future-dated fixes as live", () => {
   assert.equal(isLocationStale(now, Number.POSITIVE_INFINITY), true);
   assert.equal(isLocationStale(Number.MAX_SAFE_INTEGER, Number.MIN_SAFE_INTEGER), true);
 });
+
+test("accepts location timestamps exactly at both allowed skew boundaries", () => {
+  const now = 1_800_000_000_000;
+  assert.equal(isValidLocationPoint({ latitude: 0, longitude: 0, capturedAtMillis: now - 300_000 }, now), true);
+  assert.equal(isValidLocationPoint({ latitude: 0, longitude: 0, capturedAtMillis: now + 300_000 }, now), true);
+  assert.equal(isValidLocationPoint({ latitude: 0, longitude: 0, capturedAtMillis: now - 300_001 }, now), false);
+  assert.equal(isValidLocationPoint({ latitude: 0, longitude: 0, capturedAtMillis: now + 300_001 }, now), false);
+});
