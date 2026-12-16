@@ -212,6 +212,7 @@ fun VoiceCompanionCard() {
                     val submitted = aiConversation + FirebaseAiCompanion.Message("user", aiPrompt.trim())
                     aiConversation = submitted
                     aiPrompt = ""
+                    aiConsent = false
                     aiBusy = true
                     aiStatus = "Connecting to the safety companion…"
                     FirebaseAiCompanion.send(context, submitted) { result ->
