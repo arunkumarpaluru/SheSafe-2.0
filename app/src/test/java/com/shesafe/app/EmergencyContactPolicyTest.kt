@@ -182,4 +182,10 @@ class EmergencyContactPolicyAdditionalTests {
         assertEquals(family, EmergencyContactPolicy.validate(family, "9876543210", emptyList()).name)
     }
 
+    @Test fun legacyContactMigrationScansAtMostOneHundredCandidates() {
+        val invalid = (1..100).map { index -> EmergencyContact("invalid-$index", "Invalid", "9876543210", true) }
+        val valid = EmergencyContact("550e8400-e29b-41d4-a716-446655440001", "Valid", "9876543211", true)
+        assertEquals(emptyList<EmergencyContact>(), EmergencyContactPolicy.normalizeStoredContacts(invalid + valid))
+    }
+
 }
