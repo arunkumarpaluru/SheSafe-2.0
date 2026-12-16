@@ -34,4 +34,12 @@ class SmsIdentityPolicyTest {
         assertTrue(value.contains(SmsIdentityPolicy.recipientToken(phone)))
         assertTrue(!value.contains(phone))
     }
+
+    @Test fun callbackUrisDoNotEmbedRawRecipientNumbers() {
+        val phone = "+919876543210"
+        val callback = SmsIdentityPolicy.callbackData("event-1", phone, 0, 0, "sent")
+        assertTrue(!callback.contains(phone))
+        assertTrue(!callback.contains("9876543210"))
+        assertTrue(callback.contains(SmsIdentityPolicy.recipientToken(phone)))
+    }
 }
