@@ -7,8 +7,12 @@ internal object JourneyInputPolicy {
     fun sanitizeDestination(value: String): String = value
         .map { character -> if (character.isISOControl()) ' ' else character }
         .filter { character ->
-            character.code !in 0x202A..0x202E &&
-                character.code !in 0x2066..0x2069 &&
+            character.code != 0x00AD &&
+                character.code != 0x034F &&
+                character.code != 0x061C &&
+                character.code !in 0x200B..0x200F &&
+                character.code !in 0x202A..0x202E &&
+                character.code !in 0x2060..0x206F &&
                 character.code != 0xFEFF
         }
         .joinToString("")
