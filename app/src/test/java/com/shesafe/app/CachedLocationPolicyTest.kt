@@ -26,6 +26,11 @@ class CachedLocationPolicyTest {
         assertNull(assess(lat = Double.NaN))
     }
 
+    @Test fun accuracyAtTheThresholdIsNotMarkedLow() {
+        assertEquals("Last known device location", assess(accuracy = 100f))
+        assertEquals("Last known location — low accuracy", assess(accuracy = 100.01f))
+    }
+
     @Test fun invalidOrFarFutureTimestampIsRejected() {
         assertNull(assess(timestamp = 0L))
         assertNull(assess(timestamp = 1_100_001L, now = 1_000_000L))
