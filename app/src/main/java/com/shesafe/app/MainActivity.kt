@@ -51,8 +51,13 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-private val ShePink = Color(0xFFE91E63)
-private val SheViolet = Color(0xFF673AB7)
+private val ShePink = Color(0xFFFF4D78)
+private val SheViolet = Color(0xFF9B5DE5)
+private val SheBackground = Color(0xFF100B20)
+private val SheSurface = Color(0xFF261B3B)
+private val SheSurfaceVariant = Color(0xFF34264D)
+private val SheOnSurface = Color(0xFFF8F1FF)
+private val SheMuted = Color(0xFFC6B6D8)
 data class EmergencyContact(val id: String, val name: String, val phone: String, val primary: Boolean)
 data class EmergencyEvent(val id: String, val time: String, val result: String, val contactCount: Int, val recipients: List<String>)
 
@@ -749,10 +754,19 @@ private object SafetyResultStore { var lastResult by mutableStateOf("No emergenc
 
 @Composable
 private fun SheSafeTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
     MaterialTheme(
-        colorScheme = if (dark) darkColorScheme(primary = Color(0xFFFF80AB), secondary = Color(0xFFB39DDB), background = Color(0xFF1B1028))
-        else lightColorScheme(primary = ShePink, secondary = SheViolet, background = Color(0xFFFFF7FB)),
+        colorScheme = darkColorScheme(
+            primary = ShePink,
+            onPrimary = Color.White,
+            secondary = SheViolet,
+            background = SheBackground,
+            onBackground = SheOnSurface,
+            surface = SheSurface,
+            onSurface = SheOnSurface,
+            surfaceVariant = SheSurfaceVariant,
+            onSurfaceVariant = SheMuted,
+            error = Color(0xFFFF6B75)
+        ),
         content = content
     )
 }
@@ -780,16 +794,16 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     val history = SafetyHistoryStore.events
     fun persist(list: List<EmergencyContact>) { contacts = list; save(list) }
 
-    val pageBg = Color(0xFFFFF5F8)
-    val ink = Color(0xFF351326)
-    val muted = Color(0xFF684B5A)
-    val pink = Color(0xFFE91E63)
+    val pageBg = SheBackground
+    val ink = SheOnSurface
+    val muted = SheMuted
+    val pink = ShePink
     val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
 
     Scaffold(
         containerColor = pageBg,
         bottomBar = {
-            NavigationBar(containerColor = Color.White, tonalElevation = 10.dp) {
+            NavigationBar(containerColor = SheSurface, tonalElevation = 10.dp) {
                 listOf("Home", "Journey", "SOS", "History", "Profile").forEachIndexed { index, label ->
                     val icon = when (index) {
                         0 -> "⌂"
@@ -806,7 +820,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                 
                                 fontSize = if (index == 2) 22.sp else 20.sp,                                fontWeight = FontWeight.Bold
                             )                        },
-                        label = { Text(label, style = MaterialTheme.typography.labelSmall) },                        colors = NavigationBarItemDefaults.colors(selectedIconColor = pink, selectedTextColor = pink, indicatorColor = Color(0xFFFFE0EB))
+                        label = { Text(label, style = MaterialTheme.typography.labelSmall) },                        colors = NavigationBarItemDefaults.colors(selectedIconColor = pink, selectedTextColor = pink, indicatorColor = SheSurfaceVariant)
                     )                }
             }
         }
@@ -834,7 +848,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
 
             if (selectedTab == 0 || selectedTab == 2) {
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE3ED))) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = SheSurfaceVariant)) {
                         Box(Modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 18.dp), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(if (selectedTab == 2) stringResource(R.string.emergency_sos) else stringResource(R.string.home_safety_first), color = ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
@@ -861,7 +875,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
 
             if (selectedTab == 0) {
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = SheSurface)) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.home_safety_services), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
@@ -887,12 +901,12 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     }
                 }
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color(0xFFF0FAF2))) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = SheSurface)) {
                         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("✓", color = Color(0xFF16833C), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                            Text("✓", color = Color(0xFF52D6A1), fontSize = 24.sp, fontWeight = FontWeight.Bold)
                             Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                                Text(stringResource(R.string.home_readiness_check), fontWeight = FontWeight.Bold, color = Color(0xFF176B35))
-                                Text(stringResource(R.string.home_readiness_description), color = Color(0xFF477454), style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.home_readiness_check), fontWeight = FontWeight.Bold, color = SheOnSurface)
+                                Text(stringResource(R.string.home_readiness_description), color = SheMuted, style = MaterialTheme.typography.bodySmall)
                             }
                             TextButton(onClick = { selectedTab = 4 }) { Text(stringResource(R.string.review_action)) }
                         }
@@ -938,7 +952,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                         persist(if (left.isNotEmpty() && left.none { it.primary }) left.mapIndexed { i, v -> v.copy(primary = i == 0) } else left)
                                     }) { Text(stringResource(R.string.remove_action)) }
                                 }
-                                HorizontalDivider(color = Color(0xFFF4DCE6))
+                                HorizontalDivider(color = SheSurfaceVariant)
                             }
                             if (contacts.size < 5) {
                                 OutlinedTextField(name, { name = it.take(60); contactError = null }, label = { Text(stringResource(R.string.contact_name_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -1183,7 +1197,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
 @Composable
 private fun PageHeading(title: String, subtitle: String) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Color(0xFF351326))
+        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = SheOnSurface)
         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color(0xFF684B5A))
     }
 }
@@ -1195,7 +1209,7 @@ private fun FeatureTile(icon: String, title: String, subtitle: String, modifier:
             contentDescription = "$title. $subtitle"
         },
         shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = if (enabled) Color.White else Color(0xFFF4EDF0)),
+        colors = CardDefaults.cardColors(containerColor = if (enabled) SheSurface else SheSurfaceVariant),
         onClick = onClick,
         enabled = enabled,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -1203,7 +1217,7 @@ private fun FeatureTile(icon: String, title: String, subtitle: String, modifier:
         Column(Modifier.fillMaxSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Text(icon, fontSize = 27.sp, color = Color(0xFFE91E63), fontWeight = FontWeight.Bold)
             Text(title, fontWeight = FontWeight.Bold, color = Color(0xFF351326), style = MaterialTheme.typography.labelMedium)
-            Text(subtitle, color = Color(0xFF896779), style = MaterialTheme.typography.labelSmall)
+            Text(subtitle, color = SheMuted, style = MaterialTheme.typography.labelSmall)
         }
     }
 }
