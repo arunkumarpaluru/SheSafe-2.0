@@ -295,7 +295,9 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
             if (history.isEmpty()) {
                 Text("No valid route points have been recorded yet.", style = MaterialTheme.typography.bodySmall)
             } else {
-                OfflineRouteSketch(history.reversed().map { OfflineRoutePoint(it.latitude, it.longitude) })
+                val routePoints = history.reversed().map { OfflineRoutePoint(it.latitude, it.longitude) }
+                OfflineRouteSketch(routePoints)
+                OfflineMbtilesMapCard(routePoints)
                 history.forEachIndexed { index, point ->
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
