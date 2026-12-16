@@ -32,4 +32,7 @@ test("does not label old or materially future-dated fixes as live", () => {
   assert.equal(isLocationStale(now + 60_001, now), true);
   assert.equal(isLocationStale(now + 30_000, now), false);
   assert.equal(isLocationStale(Number.NaN, now), true);
+  assert.equal(isLocationStale(now, Number.NaN), true);
+  assert.equal(isLocationStale(now, Number.POSITIVE_INFINITY), true);
+  assert.equal(isLocationStale(now, Number.NEGATIVE_INFINITY), true);
 });
