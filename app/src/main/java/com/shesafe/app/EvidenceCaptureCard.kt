@@ -32,6 +32,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import java.text.DateFormat
 import java.util.Date
@@ -277,28 +281,40 @@ fun EvidenceCaptureCard() {
             if (recording) {
                 Text("● RECORDING — microphone active", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleSmall)
             }
-            status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            status?.let { message ->
+                Text(
+                    message,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
             Text("Saved evidence: ${items.size}", style = MaterialTheme.typography.titleMedium)
             items.forEach { item ->
                 val isAudio = item.file.name.startsWith("evidence_audio_")
+                val mediaLabel = if (isAudio) "Audio" else "Photo"
+                val capturedAtLabel = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+                    .format(Date(item.capturedAt))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        "${if (isAudio) "Audio" else "Photo"} • " +
-                            DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.capturedAt)),
+                        "$mediaLabel • $capturedAtLabel",
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall
                     )
                     if (isAudio) {
                         OutlinedButton(onClick = {
                             if (playingFile == item.file.name) stopPlayback() else playAudio(item.file)
+                        }, modifier = Modifier.semantics {
+                            contentDescription = "${if (playingFile == item.file.name) "Stop" else "Play"} $mediaLabel evidence recorded $capturedAtLabel"
                         }) { Text(if (playingFile == item.file.name) "Stop" else "Play") }
                     } else {
                         OutlinedButton(onClick = {
                             preview = EvidenceVault.loadPhoto(context, item.file)
                             status = if (preview == null) "This photo could not be decrypted. Check device security state." else "Private photo opened."
+                        }, modifier = Modifier.semantics {
+                            contentDescription = "View photo evidence recorded $capturedAtLabel"
                         }) { Text("View") }
                     }
                     OutlinedButton(onClick = {
@@ -307,6 +323,8 @@ fun EvidenceCaptureCard() {
                             items = EvidenceVault.list(context)
                             if (items.none { it.file == item.file }) status = "Evidence item deleted."
                         } else status = "Could not delete this evidence item."
+                    }, modifier = Modifier.semantics {
+                        contentDescription = "Delete $mediaLabel evidence recorded $capturedAtLabel"
                     }) { Text("Delete") }
                 }
             }
