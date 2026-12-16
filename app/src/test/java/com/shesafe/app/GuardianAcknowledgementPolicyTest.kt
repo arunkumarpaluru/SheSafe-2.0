@@ -79,6 +79,8 @@ class GuardianAcknowledgementPolicyTest {
         )
     }
 }
+
+class GuardianAcknowledgementPolicyAdditionalTests {
     @Test fun acceptsReplyAtTheFiveHundredCharacterLimit() {
         assertTrue(
             GuardianAcknowledgementPolicy.isValidReply(
@@ -98,3 +100,5 @@ class GuardianAcknowledgementPolicyTest {
             "+919876543210", "😀".repeat(501), recipient
         ))
     }
+
+}
