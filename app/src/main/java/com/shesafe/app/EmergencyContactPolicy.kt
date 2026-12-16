@@ -12,8 +12,16 @@ object EmergencyContactPolicy {
     const val MAX_STORED_CANDIDATES = 100
 
     fun validate(name: String, phone: String, existingPhones: List<String>): ContactValidationResult {
-        val normalizedName = name.replace(Regex("[\\p{Cc}\\p{Cf}]"), " ")
-            .trim().replace(Regex("\\s+"), " ")
+        val normalizedName = buildString {
+            name.codePoints().forEach { codePoint ->
+                when {
+                    Character.getType(codePoint) == Character.FORMAT.toInt() &&
+                        codePoint !in setOf(0x200C, 0x200D) -> append(' ')
+                    Character.isISOControl(codePoint) -> append(' ')
+                    else -> appendCodePoint(codePoint)
+                }
+            }
+        }.trim().replace(Regex("\\s+"), " ")
         val rawPhone = phone.trim()
         val digits = rawPhone.filter { it in '0'..'9' }
         val validFormat = rawPhone.matches(Regex("^\\+?[0-9 ()-]{7,24}$"))
