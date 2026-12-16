@@ -69,7 +69,7 @@ fun SafetyToolsCard() {
                     fallStatus = "Could not start the motion sensor."
                     onDispose { }
                 } else {
-                    fallStatus = "Monitoring while this screen is open. No automatic alert is sent."
+                    fallStatus = "Monitoring while Safety Tools is visible. No automatic alert is sent."
                     onDispose {
                         manager.unregisterListener(listener)
                         fallPolicy.reset()
