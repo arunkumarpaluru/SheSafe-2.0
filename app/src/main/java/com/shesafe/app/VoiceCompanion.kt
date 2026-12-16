@@ -192,7 +192,7 @@ fun VoiceCompanionCard() {
                 style = MaterialTheme.typography.bodySmall
             )
             Text(
-                "Only the text you submit below is sent to SheSafe's Firebase function and an external AI provider. Your location, contacts, Medical ID and evidence are not attached. Do not include names, phone numbers, addresses, passwords or medical records. The app does not save this prompt as chat history.",
+                "The message you submit and earlier messages in this check-in are sent to SheSafe's Firebase function and an external AI provider. Your location, contacts, Medical ID and evidence are not attached. Do not include names, phone numbers, addresses, passwords or medical records. The app does not save this prompt as chat history.",
                 style = MaterialTheme.typography.bodySmall
             )
             OutlinedTextField(
@@ -205,7 +205,7 @@ fun VoiceCompanionCard() {
             )
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Checkbox(checked = aiConsent, onCheckedChange = { aiConsent = it })
-                Text("I agree to send this text to the external AI service for a reply.", style = MaterialTheme.typography.bodySmall)
+                Text("I agree to send this message and earlier messages in this check-in to the external AI service.", style = MaterialTheme.typography.bodySmall)
             }
             Button(
                 onClick = {
