@@ -44,7 +44,11 @@ class EmergencyTriggerPolicyTest {
         assertEquals(false, EmergencyTriggerPolicy.shouldTrigger(49999L, 50000L, 3000L))
     }
 }
+
+class EmergencyTriggerPolicyAdditionalTests {
     @Test fun extremeMonotonicClockValuesDoNotOverflowCooldownCalculation() {
         assertEquals(false, EmergencyTriggerPolicy.shouldTrigger(Long.MAX_VALUE, 1L, Long.MAX_VALUE))
         assertEquals(true, EmergencyTriggerPolicy.shouldTrigger(Long.MAX_VALUE, 0L, Long.MAX_VALUE))
     }
+
+}
