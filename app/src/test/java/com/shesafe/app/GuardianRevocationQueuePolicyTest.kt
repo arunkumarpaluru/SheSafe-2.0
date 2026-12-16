@@ -54,3 +54,21 @@ class GuardianRevocationQueuePolicyTest {
         )
     }
 }
+
+    @Test fun normalizesUuidCaseBeforeDeduplicatingQueueEntries() {
+        assertEquals(
+            listOf(id(1)),
+            GuardianRevocationQueuePolicy.normalize(listOf(id(1).uppercase(), id(1)))
+        )
+        assertEquals(
+            listOf(id(1)),
+            GuardianRevocationQueuePolicy.add(listOf(id(1)), id(1).uppercase())
+        )
+    }
+
+    @Test fun removesQueuedSessionRegardlessOfUuidLetterCase() {
+        assertEquals(
+            listOf(id(2)),
+            GuardianRevocationQueuePolicy.remove(listOf(id(1).uppercase(), id(2)), id(1))
+        )
+    }
