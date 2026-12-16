@@ -34,4 +34,9 @@ class LocationUploadCallbackPolicyAdditionalTests {
         assertTrue(LocationUploadCallbackPolicy.isCurrentSession(sessionA, sessionA.uppercase()))
     }
 
+    @Test fun rejectsMalformedCallbackEvenWhenCurrentSessionIsValid() {
+        assertFalse(LocationUploadCallbackPolicy.isCurrentSession(sessionA, "550e8400-e29b-11d4-a716-446655440000"))
+        assertFalse(LocationUploadCallbackPolicy.isCurrentSession(sessionA, "../locationSessions/session"))
+    }
+
 }
