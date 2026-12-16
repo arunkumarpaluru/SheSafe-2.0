@@ -32,6 +32,13 @@ function validateChatInput(messages) {
   return { ok: true, messages: normalized };
 }
 
+function canUseAiChat(windowStartedAtMillis, count, now = Date.now()) {
+  if (windowStartedAtMillis == null) return true;
+  if (!Number.isFinite(windowStartedAtMillis) || !Number.isFinite(count) || !Number.isInteger(count) || count < 0 || !Number.isFinite(now) || now < windowStartedAtMillis) return false;
+  if (now - windowStartedAtMillis >= 60 * 60 * 1000) return true;
+  return count < 20;
+}
+
 function extractResponseText(payload) {
   if (typeof payload?.output_text === "string") return payload.output_text.trim().slice(0, 3000);
   const chunks = [];
@@ -43,4 +50,4 @@ function extractResponseText(payload) {
   return chunks.join("\n").trim().slice(0, 3000);
 }
 
-module.exports = { validateChatInput, extractResponseText, CHAT_MAX_OUTPUT_TOKENS };
+module.exports = { validateChatInput, extractResponseText, canUseAiChat, CHAT_MAX_OUTPUT_TOKENS };
