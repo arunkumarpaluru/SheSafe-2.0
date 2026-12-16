@@ -1,6 +1,7 @@
 package com.shesafe.app
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -70,6 +71,7 @@ fun VoiceCompanionCard() {
         else speechStatus = "Microphone permission was not granted. No audio was recorded."
     }
 
+    @SuppressLint("NewApi")
     fun startOfflineRecognition() {
         if (!OfflineSpeechRecognitionPolicy.isApiSupported(Build.VERSION.SDK_INT)) {
             speechStatus = "Offline speech recognition requires Android 12 or newer."
