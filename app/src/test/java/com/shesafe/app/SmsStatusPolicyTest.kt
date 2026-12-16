@@ -62,4 +62,9 @@ class SmsStatusPolicyAdditionalTests {
         assertEquals("Status unavailable", SmsStatusPolicy.aggregate(List(256) { "OK" }, false))
     }
 
+    @Test fun allFailedSegmentsNeverAppearAsSentOrDelivered() {
+        assertEquals("Failed: one or more SMS parts", SmsStatusPolicy.aggregate(listOf("FAILED", "FAILED"), false))
+        assertEquals("Delivery report unavailable for one or more parts", SmsStatusPolicy.aggregate(listOf("FAILED", "FAILED"), true))
+    }
+
 }
