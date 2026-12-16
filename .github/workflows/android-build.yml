@@ -44,8 +44,6 @@ jobs:
         run: gradle --no-daemon lintDebug
       - name: Assemble debug APK
         run: gradle --no-daemon assembleDebug
-      - name: Compile instrumentation test APK
-        run: gradle --no-daemon assembleDebugAndroidTest
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -53,6 +51,8 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Compile instrumentation test APK
+        run: gradle --no-daemon assembleDebugAndroidTest
       - name: Upload instrumentation test APK
         uses: actions/upload-artifact@v4
         with:
