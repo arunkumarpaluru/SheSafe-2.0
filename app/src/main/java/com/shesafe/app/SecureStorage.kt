@@ -34,9 +34,12 @@ object SecureStorage {
 
     private fun migrateLegacy(context: Context, encrypted: SharedPreferences) {
         val legacy = context.getSharedPreferences(LEGACY_FILE, Context.MODE_PRIVATE)
-        if (legacy.all.isEmpty()) return
+        val legacyValues = legacy.all
+        if (legacyValues.isEmpty()) return
+
         val editor = encrypted.edit()
-        legacy.all.forEach { (key, value) ->
+        var allValuesSupported = true
+        legacyValues.forEach { (key, value) ->
             if (!encrypted.contains(key)) {
                 when (value) {
                     is String -> editor.putString(key, value)
@@ -44,10 +47,31 @@ object SecureStorage {
                     is Int -> editor.putInt(key, value)
                     is Long -> editor.putLong(key, value)
                     is Float -> editor.putFloat(key, value)
-                    else -> Unit
+                    is Set<*> -> {
+                        if (value.all { it is String }) {
+                            @Suppress("UNCHECKED_CAST")
+                            editor.putStringSet(key, value as Set<String>)
+                        } else {
+                            allValuesSupported = false
+                        }
+                    }
+                    else -> allValuesSupported = false
                 }
             }
         }
-        if (editor.commit()) legacy.edit().clear().commit()
+
+        // Never erase the plaintext source while any value remains uncopied.
+        // A later app launch can retry after the unsupported value is handled.
+        if (editor.commit() && allValuesSupported) {
+            legacy.edit().clear().commit()
+        }
+    }
+}
+
+internal object SecureStorageMigrationPolicy {
+    fun isSupportedValue(value: Any?): Boolean = when (value) {
+        is String, is Boolean, is Int, is Long, is Float -> true
+        is Set<*> -> value.all { it is String }
+        else -> false
     }
 }
