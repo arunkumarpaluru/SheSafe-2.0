@@ -124,6 +124,11 @@ class LocationShareSessionPolicyTest {
 }
 
 class LocationShareSessionPolicyAdditionalTests {
+    private val id = "550e8400-e29b-41d4-a716-446655440000"
+    private val now = 1_800_000_000_000L
+    private val token = "A".repeat(43)
+    private val shareUrl = "https://shesafe.example/share.html#$token"
+
 
     @Test fun expiryParserRejectsIntegralDoublesOutsideSafeIntegerRange() {
         assertTrue(LocationShareSessionPolicy.parseExpiryMillis(9_007_199_254_740_991.0) == 9_007_199_254_740_991L)
