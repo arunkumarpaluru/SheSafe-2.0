@@ -1,0 +1,40 @@
+name: Firebase Functions security tests
+
+on:
+  push:
+    branches: [main, "development/**", "feature/**", "improvement/**"]
+    paths:
+      - "functions/**"
+      - "hosting/**"
+      - "firebase.json"
+      - ".github/workflows/firebase-functions.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "functions/**"
+      - "hosting/**"
+      - "firebase.json"
+      - ".github/workflows/firebase-functions.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  functions-security:
+    name: Functions lint and security tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check Functions and Hosting syntax/configuration
+        working-directory: functions
+        run: npm run lint
+      - name: Run security and share-page tests
+        working-directory: functions
+        run: npm test
