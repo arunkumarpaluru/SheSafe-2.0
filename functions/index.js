@@ -2,13 +2,12 @@ const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https")
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const crypto = require("node:crypto");
-const { isValidShareToken, isValidLocationPoint, isLocationStale } = require("./security");
+const { isValidShareToken, sessionDurationMinutes, isValidLocationPoint, isLocationStale } = require("./security");
 
 initializeApp();
 const db = getFirestore();
 const REGION = "asia-south1";
 const MAX_SESSION_MS = 24 * 60 * 60 * 1000;
-const DEFAULT_SESSION_MS = 60 * 60 * 1000;
 const hashToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
 const clean = (value, max) => typeof value === "string" ? value.trim().slice(0, max) : "";
 
@@ -16,9 +15,9 @@ exports.createLocationShare = onCall({ region: REGION, enforceAppCheck: false },
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in before starting location sharing.");
   const purpose = request.data?.purpose;
   if (!["SOS", "JOURNEY", "MANUAL"].includes(purpose)) throw new HttpsError("invalid-argument", "Invalid sharing purpose.");
-  const requestedMinutes = Number(request.data?.expiresInMinutes || 60);
-  if (!Number.isInteger(requestedMinutes) || requestedMinutes < 5 || requestedMinutes > 1440) {
-    throw new HttpsError("invalid-argument", "Expiry must be between 5 minutes and 24 hours.");
+  const requestedMinutes = sessionDurationMinutes(request.data?.expiresInMinutes);
+  if (requestedMinutes === null) {
+    throw new HttpsError("invalid-argument", "Expiry must be an integer between 5 minutes and 24 hours.");
   }
   const projectId = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
   if (!projectId) throw new HttpsError("internal", "Firebase project ID is unavailable.");
@@ -42,7 +41,7 @@ exports.createLocationShare = onCall({ region: REGION, enforceAppCheck: false },
 exports.updateSharedLocation = onCall({ region: REGION, enforceAppCheck: false }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Authentication required.");
   const sessionId = clean(request.data?.sessionId, 80);
-  // Keep the callable payload type-strict: Number(null), Number(""), and
+  // Keep the callable payload type-strict: Number(null), Number(\"\"), and
   // numeric strings otherwise coerce to valid coordinates or timestamps.
   const latitude = request.data?.latitude;
   const longitude = request.data?.longitude;
@@ -113,7 +112,6 @@ exports.getSharedLocation = onRequest({ region: REGION, cors: false, maxInstance
     if (!session.active || session.expiresAt.toMillis() <= Date.now()) return res.status(410).json({ error: "Sharing has stopped or expired." });
     const point = session.lastLocation;
     if (!point) return res.status(200).json({ status: "waiting", updatedAt: null, location: null });
-    const ageMs = Date.now() - point.capturedAt.toMillis();
     return res.status(200).json({
       status: isLocationStale(point.capturedAt.toMillis()) ? "stale" : "live",
       updatedAt: point.capturedAt.toMillis(),
