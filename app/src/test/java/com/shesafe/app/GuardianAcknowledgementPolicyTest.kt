@@ -26,6 +26,16 @@ class GuardianAcknowledgementPolicyTest {
         )
     }
 
+    @Test fun acceptsReplyAtTheFiveHundredCharacterLimit() {
+        assertTrue(
+            GuardianAcknowledgementPolicy.isValidReply(
+                "+919876543210",
+                "x".repeat(500),
+                listOf("+919876543210")
+            )
+        )
+    }
+
     @Test fun acceptsBoundedReplyFromAnEventRecipient() {
         assertTrue(
             GuardianAcknowledgementPolicy.isValidReply(
