@@ -15,7 +15,7 @@ class EncryptedUserBackupInstrumentedTest {
 
     @Test fun encryptedArchiveRestoresPreferencesAndRejectsWrongPassphrase() {
         val prefs = SecureStorage.preferences(context)
-        prefs.edit().putString("contacts", "original-value").commit()
+        prefs.edit().putString("contacts", "original-value").putString("remote_location_session_id", "original-device-session").commit()
         val archive = EncryptedUserBackup.create(context, "correct horse battery staple".toCharArray())
         assertFalse(archive.isEmpty())
         prefs.edit().putString("contacts", "changed-value").putString("remote_location_session_id", "keep-this-device-only").commit()
