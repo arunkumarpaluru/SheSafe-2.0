@@ -17,6 +17,7 @@ concurrency:
 jobs:
   debug-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -47,6 +48,7 @@ jobs:
       - name: Compile instrumentation test APK
         run: gradle --no-daemon assembleDebugAndroidTest
       - name: Run Android instrumentation tests on API 35 emulator
+        timeout-minutes: 20
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
