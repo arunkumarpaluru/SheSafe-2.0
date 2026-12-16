@@ -144,6 +144,8 @@ class EmergencyContactPolicyTest {
     }
 }
 
+class EmergencyContactPolicyAdditionalTests {
+
     @Test fun contactNameLengthCountsUnicodeCodePointsRatherThanUtf16Units() {
         assertNull(EmergencyContactPolicy.validate("😀".repeat(60), "9876543210", emptyList()).error)
         assertEquals(
@@ -151,3 +153,5 @@ class EmergencyContactPolicyTest {
             EmergencyContactPolicy.validate("😀".repeat(61), "9876543210", emptyList()).error
         )
     }
+
+}
