@@ -838,7 +838,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     }
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
                         Text("SheSafe 2.0", fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, color = ink)
-                        Text(stringResource(R.string.home_tagline), fontSize = 9.sp, letterSpacing = 1.1.sp, color = muted)
+                        Text("Your personal safety companion", fontSize = 11.sp, letterSpacing = 0.2.sp, color = muted)
                     }
                     Surface(shape = CircleShape, color = Color.White) {
                         Text("♡", Modifier.padding(horizontal = 13.dp, vertical = 7.dp), color = pink, fontSize = 25.sp)
@@ -851,7 +851,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = SheSurfaceVariant)) {
                         Box(Modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 18.dp), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text(if (selectedTab == 2) stringResource(R.string.emergency_sos) else stringResource(R.string.home_safety_first), color = ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                                Text(if (selectedTab == 2) stringResource(R.string.emergency_sos) else "Hello! You’re not alone.", color = ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
                                 Button(
                                     onClick = { confirm = true },
                                     modifier = Modifier.size(if (selectedTab == 2) 176.dp else 154.dp).semantics { contentDescription = "Open emergency SOS confirmation. If confirmed, SheSafe attempts SMS to all saved contacts and calls the primary contact." },
@@ -913,7 +913,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     }
                 }
                  item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = SheSurfaceVariant)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
@@ -937,7 +937,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
             if (selectedTab == 9) {
                 item { PageHeading("Trusted contacts", "Add up to five people. Choose exactly one primary contact for the emergency call.") }
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = SheSurfaceVariant)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             contacts.forEach { c ->
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -982,12 +982,12 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
             if (selectedTab == 3) {
                 item { PageHeading("Emergency history", "Review previous SOS events and carrier status reports.") }
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = SheSurfaceVariant)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(history.size.toString() + " recorded events", color = muted)
                             if (history.isEmpty()) Text("No emergency events recorded yet.", color = muted)
                             history.forEach { event ->
-                                HorizontalDivider(color = Color(0xFFF4DCE6))
+                                HorizontalDivider(color = SheSurface)
                                 Text(event.time, fontWeight = FontWeight.Bold, color = ink)
                                 Text("Event ID: " + event.id, style = MaterialTheme.typography.labelSmall, color = muted)
                                 Text("Contacts: " + event.contactCount)
@@ -1028,7 +1028,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 item { AppLanguageSettingsCard() }
                 item { EncryptedBackupCard() }
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = SheSurfaceVariant)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(stringResource(R.string.permission_center_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
                             Text(stringResource(R.string.permission_center_description), style = MaterialTheme.typography.bodySmall, color = muted)
