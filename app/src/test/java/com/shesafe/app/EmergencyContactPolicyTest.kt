@@ -154,4 +154,13 @@ class EmergencyContactPolicyAdditionalTests {
         )
     }
 
+    @Test fun removesSupplementaryUnicodeFormatControlsFromContactNames() {
+        val supplementaryFormat = String(Character.toChars(0xE0001))
+        val result = EmergencyContactPolicy.validate(
+            "Alex${supplementaryFormat}Doe", "9876543210", emptyList()
+        )
+        assertEquals("Alex Doe", result.name)
+        assertNull(result.error)
+    }
+
 }
