@@ -54,6 +54,18 @@ class LocationHistoryPolicyTest {
         )
     }
 
+    @Test fun acceptsCoordinatesAtValidBoundaries() {
+        assertTrue(LocationHistoryPolicy.isValidCoordinate(-90.0, 180.0))
+        assertTrue(LocationHistoryPolicy.isValidCoordinate(90.0, -180.0))
+    }
+
+    @Test fun rejectsInvalidCoordinates() {
+        assertFalse(LocationHistoryPolicy.isValidCoordinate(90.1, 0.0))
+        assertFalse(LocationHistoryPolicy.isValidCoordinate(0.0, -180.1))
+        assertFalse(LocationHistoryPolicy.isValidCoordinate(Double.NaN, 0.0))
+        assertFalse(LocationHistoryPolicy.isValidCoordinate(0.0, Double.POSITIVE_INFINITY))
+    }
+
     @Test fun acceptsTimestampWithinFutureClockSkew() {
         assertTrue(LocationHistoryPolicy.isFresh(1_030_000L, 1_000_000L))
     }

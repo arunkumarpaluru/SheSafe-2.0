@@ -28,13 +28,32 @@ import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.delay
 
+private data class LocationHistoryEntry(
+    val latitude: Double,
+    val longitude: Double,
+    val capturedAt: Long
+)
+
+private fun readLocationHistory(raw: String?): List<LocationHistoryEntry> {
+    val points = runCatching { org.json.JSONArray(raw ?: "[]") }.getOrDefault(org.json.JSONArray())
+    return (0 until points.length()).mapNotNull { index ->
+        val point = points.optJSONObject(index) ?: return@mapNotNull null
+        val lat = point.optDouble("latitude", Double.NaN)
+        val lon = point.optDouble("longitude", Double.NaN)
+        val captured = point.optLong("capturedAt", 0L)
+        if (!LocationHistoryPolicy.isValidCoordinate(lat, lon) || captured <= 0L) null
+        else LocationHistoryEntry(lat, lon, captured)
+    }
+}
+
 @Composable
 fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
     val context = LocalContext.current
     val prefs = remember { SecureStorage.preferences(context) }
     var active by remember { mutableStateOf(prefs.getBoolean("location_session_active", false)) }
     var lastFix by remember { mutableLongStateOf(prefs.getLong("location_session_last_fix", 0L)) }
-    var pointCount by remember { mutableIntStateOf(runCatching { org.json.JSONArray(prefs.getString("location_session_points", "[]")).length() }.getOrDefault(0)) }
+    var pointCount by remember { mutableIntStateOf(readLocationHistory(prefs.getString("location_session_points", "[]")).size) }
+    var history by remember { mutableStateOf(readLocationHistory(prefs.getString("location_session_points", "[]")).takeLast(10).reversed()) }
     var status by remember { mutableStateOf<String?>(null) }
     var selectedPhone by remember { mutableStateOf(contacts.firstOrNull { it.primary }?.phone ?: contacts.firstOrNull()?.phone.orEmpty()) }
     var retention by remember { mutableIntStateOf(prefs.getInt("location_session_retention", 500).coerceIn(10, 500)) }
@@ -55,7 +74,9 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
     fun refresh() {
         active = prefs.getBoolean("location_session_active", false)
         lastFix = prefs.getLong("location_session_last_fix", 0L)
-        pointCount = runCatching { org.json.JSONArray(prefs.getString("location_session_points", "[]")).length() }.getOrDefault(0)
+        val savedHistory = readLocationHistory(prefs.getString("location_session_points", "[]"))
+        pointCount = savedHistory.size
+        history = savedHistory.takeLast(10).reversed()
         remoteActive = prefs.getBoolean("remote_location_sharing_active", false)
         shareUrl = prefs.getString("remote_location_share_url", null)
         uploadAttempt = prefs.getLong("remote_location_last_upload_attempt", 0L)
@@ -247,6 +268,42 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                 }
             )
             Text("Keep the most recent $retention location points.", style = MaterialTheme.typography.bodySmall)
+            Text("Recent route history", style = MaterialTheme.typography.titleMedium)
+            Text("The newest ten valid fixes are shown below. Location history stays on this device unless you explicitly share it.", style = MaterialTheme.typography.bodySmall)
+            if (history.isEmpty()) {
+                Text("No valid route points have been recorded yet.", style = MaterialTheme.typography.bodySmall)
+            } else {
+                history.forEachIndexed { index, point ->
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text(if (index == 0) "Latest point" else "Point ${history.size - index}", style = MaterialTheme.typography.labelLarge)
+                            Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(point.capturedAt)), style = MaterialTheme.typography.bodySmall)
+                            Text(String.format(java.util.Locale.US, "%.5f, %.5f", point.latitude, point.longitude), style = MaterialTheme.typography.bodySmall)
+                        }
+                        OutlinedButton(onClick = {
+                            val uri = Uri.parse("https://maps.google.com/?q=${point.latitude},${point.longitude}")
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                                .onFailure { status = "Could not open a map for this saved point." }
+                        }) { Text("Map") }
+                    }
+                }
+                if (history.size >= 2) {
+                    OutlinedButton(onClick = {
+                        val ordered = history.reversed()
+                        val origin = ordered.first()
+                        val destination = ordered.last()
+                        val waypoints = ordered.drop(1).dropLast(1).take(8).joinToString("|") { "${it.latitude},${it.longitude}" }
+                        val route = buildString {
+                            append("https://www.google.com/maps/dir/?api=1")
+                            append("&origin=${origin.latitude},${origin.longitude}")
+                            append("&destination=${destination.latitude},${destination.longitude}")
+                            if (waypoints.isNotBlank()) append("&waypoints=${Uri.encode(waypoints)}")
+                        }
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(route))) }
+                            .onFailure { status = "Could not open the saved route in a maps app." }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("View saved route in Maps") }
+                }
+            }
             if (contacts.isNotEmpty()) {
                 Text("Share a location snapshot", style = MaterialTheme.typography.titleMedium)
                 Text("Choose a saved emergency contact. SheSafe opens your SMS app with a map link for review; you must press Send.", style = MaterialTheme.typography.bodySmall)

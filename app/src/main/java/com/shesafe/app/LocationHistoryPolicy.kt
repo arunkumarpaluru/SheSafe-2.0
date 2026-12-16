@@ -17,6 +17,10 @@ object LocationHistoryPolicy {
     fun latestPositiveTimestamp(capturedAtMillis: List<Long?>): Long? =
         capturedAtMillis.filterNotNull().filter { it > 0L }.maxOrNull()
 
+    fun isValidCoordinate(latitude: Double, longitude: Double): Boolean =
+        latitude.isFinite() && longitude.isFinite() &&
+            latitude in -90.0..90.0 && longitude in -180.0..180.0
+
     fun isFresh(capturedAtMillis: Long, nowMillis: Long): Boolean =
         capturedAtMillis > 0L &&
             nowMillis >= 0L &&
