@@ -70,7 +70,11 @@ class FreshLocationPolicyTest {
         assertEquals("FRESH DEVICE LOCATION", assess(hasAccuracy = false, accuracy = Float.NaN))
     }
 }
+
+class FreshLocationPolicyAdditionalTests {
     @Test fun exactlyOneHundredMetersIsNotClassifiedAsLowAccuracy() {
         assertEquals("FRESH DEVICE LOCATION", assess(accuracy = 100f))
         assertEquals("FRESH LOCATION — LOW ACCURACY", assess(accuracy = 100.01f))
     }
+
+}
