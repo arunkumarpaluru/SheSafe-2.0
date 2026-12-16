@@ -1,6 +1,6 @@
 const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
-const { validateChatInput, extractResponseText, CHAT_MAX_OUTPUT_TOKENS } = require("./ai");
+const { validateChatInput, extractResponseText, canUseAiChat, CHAT_MAX_OUTPUT_TOKENS } = require("./ai");
 const OPENAI_API_KEY = defineSecret("OPENAI_API_KEY");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
@@ -305,7 +305,7 @@ exports.safetyCompanionChat = onCall({
     const rate = snap.exists ? snap.data() : {};
     const startedAt = rate.windowStartedAt?.toMillis?.() ?? null;
     const count = rate.count ?? 0;
-    if (startedAt != null && now >= startedAt && now - startedAt < 60 * 60 * 1000 && count >= 20) {
+    if (!canUseAiChat(startedAt, count, now)) {
       throw new HttpsError("resource-exhausted", "AI check-in limit reached. Try again later.");
     }
     const reset = startedAt == null || now < startedAt || now - startedAt >= 60 * 60 * 1000;
