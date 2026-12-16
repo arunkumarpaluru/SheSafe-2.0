@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.Brush
@@ -830,17 +831,20 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     val history = SafetyHistoryStore.events
     fun persist(list: List<EmergencyContact>) { contacts = list; save(list) }
 
-    val pageBg = SheCanvas
-    val ink = SheInk
-    val muted = SheMuted
+    val dark = isSystemInDarkTheme()
+    val pageBg = if (dark) Color(0xFF15121C) else SheCanvas
+    val ink = if (dark) Color(0xFFF5F0F8) else SheInk
+    val muted = if (dark) Color(0xFFB8B0C3) else SheMuted
     val pink = ShePink
+    val cardSurface = if (dark) Color(0xFF211D2A) else Color.White
+    val cardBorder = if (dark) Color(0xFF393242) else SheBorder
     val cardShape = RoundedCornerShape(26.dp)
 
     Scaffold(
         containerColor = pageBg,
         bottomBar = {
             NavigationBar(
-                containerColor = Color.White,
+                containerColor = cardSurface,
                 tonalElevation = 0.dp,
                 windowInsets = NavigationBarDefaults.windowInsets
             ) {
@@ -884,7 +888,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         modifier = Modifier.size(50.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Outlined.FavoriteBorder, contentDescription = null, tint = Color(0xFFFFB3CE), modifier = Modifier.size(27.dp))
+                            Icon(Icons.Outlined.Shield, contentDescription = null, tint = Color(0xFFFFB3CE), modifier = Modifier.size(27.dp))
                         }
                     }
                     Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -893,8 +897,8 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     }
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = Color.White,
-                        border = BorderStroke(1.dp, SheBorder)
+                        color = cardSurface,
+                        border = BorderStroke(1.dp, cardBorder)
                     ) {
                         Row(Modifier.padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Box(Modifier.size(7.dp).background(Color(0xFF26A269), CircleShape))
@@ -995,7 +999,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     }
                 }
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, Color(0xFFDDEFE4)), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = cardSurface), border = BorderStroke(1.dp, if (dark) Color(0xFF315C45) else Color(0xFFDDEFE4)), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("✓", color = Color(0xFF16833C), fontSize = 24.sp, fontWeight = FontWeight.Bold)
                             Column(Modifier.weight(1f).padding(start = 10.dp)) {
@@ -1007,7 +1011,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     }
                 }
                  item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, SheBorder), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = cardSurface), border = BorderStroke(1.dp, cardBorder), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
@@ -1271,9 +1275,9 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
 @Composable
 private fun PageHeading(title: String, subtitle: String) {
     Column(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Text("SHESAFE 2.0  /  SAFETY CENTER", style = MaterialTheme.typography.labelSmall, color = ShePink, fontWeight = FontWeight.Bold, letterSpacing = 1.25.sp)
-        Text(title, style = MaterialTheme.typography.headlineMedium, color = SheInk)
-        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = SheMuted)
+        Text("SHESAFE 2.0  /  SAFETY CENTER", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, letterSpacing = 1.25.sp)
+        Text(title, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
+        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -1284,8 +1288,8 @@ private fun FeatureTile(icon: String, title: String, subtitle: String, modifier:
             contentDescription = "$title. $subtitle"
         },
         shape = RoundedCornerShape(23.dp),
-        colors = CardDefaults.cardColors(containerColor = if (enabled) Color.White else Color(0xFFF2EFF4)),
-        border = BorderStroke(1.dp, SheBorder),
+        colors = CardDefaults.cardColors(containerColor = if (enabled) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         onClick = onClick,
         enabled = enabled,
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
@@ -1304,8 +1308,8 @@ private fun FeatureTile(icon: String, title: String, subtitle: String, modifier:
                 Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = Color(0xFFAAA3B1), modifier = Modifier.size(19.dp))
             }
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(title, fontWeight = FontWeight.Bold, color = SheInk, style = MaterialTheme.typography.titleMedium)
-                Text(subtitle, color = SheMuted, style = MaterialTheme.typography.bodySmall)
+                Text(title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium)
+                Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
