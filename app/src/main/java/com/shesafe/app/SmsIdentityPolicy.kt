@@ -2,7 +2,7 @@ package com.shesafe.app
 
 import java.security.MessageDigest
 
-/** Stable, non-reversible recipient identity for callback and WorkManager keys. */
+/** Stable pseudonymous recipient key for callback and WorkManager names; SHA-256 is not anonymization because phone-number spaces are enumerable. */
 internal object SmsIdentityPolicy {
     fun recipientToken(phone: String): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(phone.toByteArray(Charsets.UTF_8))
