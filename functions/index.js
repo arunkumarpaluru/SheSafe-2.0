@@ -1,4 +1,7 @@
 const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
+const { defineSecret } = require("firebase-functions/params");
+const { validateChatInput, extractResponseText, CHAT_MAX_OUTPUT_TOKENS } = require("./ai");
+const OPENAI_API_KEY = defineSecret("OPENAI_API_KEY");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const crypto = require("node:crypto");
@@ -276,4 +279,83 @@ exports.revokeGuardianAcknowledgement = onCall({ region: REGION, enforceAppCheck
     if (tokenRef && tokenSnap?.exists) tx.delete(tokenRef);
   });
   return { revoked: true };
+});
+
+
+/**
+ * Opt-in text check-in only. This endpoint never receives Medical ID, location,
+ * contacts, evidence, or SOS state. Request content is not persisted or logged.
+ */
+exports.safetyCompanionChat = onCall({
+  region: REGION,
+  enforceAppCheck: true,
+  secrets: [OPENAI_API_KEY],
+  timeoutSeconds: 20,
+  maxInstances: 10
+}, async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Authentication required.");
+  const validation = validateChatInput(request.data?.messages);
+  if (!validation.ok) throw new HttpsError("invalid-argument", validation.error);
+
+  const uid = request.auth.uid;
+  const rateRef = db.collection("aiChatRateLimits").doc(uid);
+  const now = Date.now();
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(rateRef);
+    const rate = snap.exists ? snap.data() : {};
+    const startedAt = rate.windowStartedAt?.toMillis?.() ?? null;
+    const count = rate.count ?? 0;
+    if (startedAt != null && now >= startedAt && now - startedAt < 60 * 60 * 1000 && count >= 20) {
+      throw new HttpsError("resource-exhausted", "AI check-in limit reached. Try again later.");
+    }
+    const reset = startedAt == null || now < startedAt || now - startedAt >= 60 * 60 * 1000;
+    tx.set(rateRef, {
+      windowStartedAt: Timestamp.fromMillis(reset ? now : startedAt),
+      count: reset ? 1 : count + 1
+    });
+  });
+
+  const apiKey = OPENAI_API_KEY.value();
+  if (!apiKey) throw new HttpsError("failed-precondition", "AI check-ins are not configured yet.");
+  let upstream;
+  try {
+    upstream = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: "gpt-4.1-mini",
+        store: false,
+        max_output_tokens: CHAT_MAX_OUTPUT_TOKENS,
+        instructions: [
+          "You are SheSafe's optional supportive safety check-in companion, not emergency services.",
+          "Be calm, concise, non-judgmental, and practical. Ask one question at a time when clarification is needed.",
+          "If the user may be in immediate danger, tell them to move toward a safer public or staffed place if possible and use their device's emergency calling/SOS options or contact local emergency services now.",
+          "Never claim to dispatch help, contact guardians, track location, or trigger SOS. Never make calls or send messages.",
+          "Do not diagnose, provide legal conclusions, guarantee safety, or discourage seeking trusted human or professional help.",
+          "Do not ask for passwords, exact addresses, phone numbers, medical records, or identifying details. The app does not provide you with contacts, Medical ID, evidence, or location.",
+          "Do not claim this conversation is confidential or retained for a particular period. The user chose to send the text to an external AI service."
+        ].join(" "),
+        input: validation.messages.map(({ role, content }) => ({ role, content }))
+      }),
+      signal: AbortSignal.timeout(12000)
+    });
+  } catch (_error) {
+    throw new HttpsError("unavailable", "The safety companion is temporarily unavailable. Use the app's SOS/HELP controls if you need urgent assistance.");
+  }
+  if (!upstream.ok) {
+    // Do not log the prompt, provider response body, or secret-bearing request.
+    throw new HttpsError("unavailable", "The safety companion could not respond. Please try again later.");
+  }
+  let payload;
+  try {
+    payload = await upstream.json();
+  } catch (_error) {
+    throw new HttpsError("unavailable", "The safety companion returned an unreadable response.");
+  }
+  const reply = extractResponseText(payload);
+  if (!reply) throw new HttpsError("unavailable", "The safety companion returned no text. Please try again.");
+  return { reply };
 });
