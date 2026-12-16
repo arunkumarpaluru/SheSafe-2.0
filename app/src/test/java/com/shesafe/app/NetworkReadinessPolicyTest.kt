@@ -36,3 +36,13 @@ class NetworkReadinessPolicyTest {
         assertEquals(NetworkReadinessPolicy.Status.SIGN_IN_REQUIRED, NetworkReadinessPolicy.assess(false, false, true))
     }
 }
+    @Test fun limitedInternetDoesNotImplyCarrierSmsIsUnavailable() {
+        assertEquals(
+            true,
+            NetworkReadinessPolicy.Status.LIMITED.detail.contains("carrier SMS may still work")
+        )
+        assertEquals(
+            true,
+            NetworkReadinessPolicy.Status.UNAVAILABLE.detail.contains("carrier SMS may still work")
+        )
+    }
