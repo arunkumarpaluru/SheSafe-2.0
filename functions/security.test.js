@@ -136,3 +136,10 @@ test("accepts URL-safe token alphabet including dash and underscore", () => {
   assert.equal(isValidShareToken("_".repeat(43)), true);
   assert.equal(isValidShareToken("A".repeat(42) + "="), false);
 });
+test("accepts exact geographic coordinate bounds and rejects adjacent out-of-range values", () => {
+  const now = 1_800_000_000_000;
+  assert.equal(isValidLocationPoint({ latitude: -90, longitude: -180, capturedAtMillis: now }, now), true);
+  assert.equal(isValidLocationPoint({ latitude: 90, longitude: 180, capturedAtMillis: now }, now), true);
+  assert.equal(isValidLocationPoint({ latitude: 90.000001, longitude: 0, capturedAtMillis: now }, now), false);
+  assert.equal(isValidLocationPoint({ latitude: 0, longitude: -180.000001, capturedAtMillis: now }, now), false);
+});
