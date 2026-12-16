@@ -114,4 +114,11 @@ class GuardianAcknowledgementPolicyAdditionalTests {
         assertEquals("", GuardianAcknowledgementPolicy.normalizePhone("1234567890123456"))
     }
 
+    @Test fun acceptsPhoneNumbersAtBothDigitCountBoundaries() {
+        assertTrue(GuardianAcknowledgementPolicy.normalizePhone("1234567") == "1234567")
+        assertTrue(GuardianAcknowledgementPolicy.normalizePhone("123456789012345") == "123456789012345")
+        assertTrue(GuardianAcknowledgementPolicy.normalizePhone("123456") == "")
+        assertTrue(GuardianAcknowledgementPolicy.normalizePhone("1234567890123456") == "")
+    }
+
 }
