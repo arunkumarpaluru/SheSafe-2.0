@@ -35,7 +35,7 @@ object EncryptedUserBackup {
         val stores = JSONObject()
         STORES.forEach { stores.put(it, encode(context.getSharedPreferences(it, Context.MODE_PRIVATE))) }
         val plain = JSONObject().put("format", 1).put("stores", stores).toString().toByteArray(Charsets.UTF_8)
-        require(plain.size <= MAX_BYTES) { "Backup exceeds the 8 MB safety limit." }
+        require(plain.size <= MAX_BYTES - 36) { "Backup exceeds the 8 MB safety limit." }
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
         val key = derive(password, salt)
