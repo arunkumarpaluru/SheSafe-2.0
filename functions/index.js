@@ -12,7 +12,7 @@ const DEFAULT_SESSION_MS = 60 * 60 * 1000;
 const hashToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
 const clean = (value, max) => typeof value === "string" ? value.trim().slice(0, max) : "";
 
-exports.createLocationShare = onCall({ region: REGION, enforceAppCheck: false }, async (request) => {
+exports.createLocationShare = onCall({ region: REGION, enforceAppCheck: true }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in before starting location sharing.");
   const purpose = request.data?.purpose;
   if (!["SOS", "JOURNEY", "MANUAL"].includes(purpose)) throw new HttpsError("invalid-argument", "Invalid sharing purpose.");
@@ -53,7 +53,7 @@ exports.createLocationShare = onCall({ region: REGION, enforceAppCheck: false },
   return { sessionId, shareUrl, expiresAtMillis: expiresAt.toMillis() };
 });
 
-exports.updateSharedLocation = onCall({ region: REGION, enforceAppCheck: false }, async (request) => {
+exports.updateSharedLocation = onCall({ region: REGION, enforceAppCheck: true }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Authentication required.");
   const sessionId = clean(request.data?.sessionId, 80);
   // Keep the callable payload type-strict: Number(null), Number(""), and
@@ -92,7 +92,7 @@ exports.updateSharedLocation = onCall({ region: REGION, enforceAppCheck: false }
   return { accepted: true };
 });
 
-exports.stopLocationShare = onCall({ region: REGION, enforceAppCheck: false }, async (request) => {
+exports.stopLocationShare = onCall({ region: REGION, enforceAppCheck: true }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Authentication required.");
   const sessionId = clean(request.data?.sessionId, 80);
   if (!sessionId) throw new HttpsError("invalid-argument", "Session ID required.");
@@ -147,7 +147,7 @@ exports.getSharedLocation = onRequest({ region: REGION, cors: false, maxInstance
   }
 });
 
-exports.createGuardianAcknowledgement = onCall({ region: REGION, enforceAppCheck: false }, async (request) => {
+exports.createGuardianAcknowledgement = onCall({ region: REGION, enforceAppCheck: true }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Authentication required.");
   const eventId = clean(request.data?.eventId, 80);
   const recipientPhone = clean(request.data?.recipientPhone, 24);
@@ -234,7 +234,7 @@ exports.submitGuardianAcknowledgement = onRequest({ region: REGION, cors: false,
   }
 });
 
-exports.getGuardianAcknowledgement = onCall({ region: REGION, enforceAppCheck: false }, async (request) => {
+exports.getGuardianAcknowledgement = onCall({ region: REGION, enforceAppCheck: true }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Authentication required.");
   const sessionId = clean(request.data?.sessionId, 80);
   if (!sessionId) throw new HttpsError("invalid-argument", "Session ID required.");
