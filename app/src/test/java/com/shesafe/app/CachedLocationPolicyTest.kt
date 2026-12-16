@@ -16,6 +16,11 @@ class CachedLocationPolicyTest {
         assertEquals("LAST KNOWN LOCATION — MAY BE OUTDATED", assess(timestamp = 1L, now = 121_002L))
     }
 
+    @Test fun staleAgeThresholdIsInclusive() {
+        assertEquals("Last known device location", assess(timestamp = 1_000L, now = 121_000L))
+        assertEquals("LAST KNOWN LOCATION — MAY BE OUTDATED", assess(timestamp = 1_000L, now = 121_001L))
+    }
+
     @Test fun poorAccuracyIsDisclosed() {
         assertEquals("Last known location — low accuracy", assess(accuracy = 101f))
     }
