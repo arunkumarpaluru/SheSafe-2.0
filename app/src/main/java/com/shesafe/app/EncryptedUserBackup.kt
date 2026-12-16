@@ -35,7 +35,6 @@ object EncryptedUserBackup {
     private val BACKUP_KEYS = setOf(
         "contacts", "event_history", "medical_profile", "medical_id_include_in_sos",
         "sos_countdown_seconds", "low_battery_alerts_enabled", "history_retention_limit",
-        "emergency_pin_salt", "emergency_pin_hash", "duress_pin_salt", "duress_pin_hash",
         "offline_emergency_number", "offline_emergency_resources",
         "sos_live_location_prompt_enabled", "location_session_retention", "language",
         "journey_destination", "journey_guardian_prompt_enabled"
