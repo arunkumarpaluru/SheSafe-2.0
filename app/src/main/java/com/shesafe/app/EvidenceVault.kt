@@ -14,6 +14,14 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import java.util.UUID
 
+/** ByteArrayOutputStream whose backing buffer is explicitly zeroed after photo encoding. */
+private class WipingByteArrayOutputStream : ByteArrayOutputStream() {
+    fun wipe() {
+        buf.fill(0)
+        reset()
+    }
+}
+
 /** Private, encrypted, user-initiated evidence-photo storage. No automatic capture or upload. */
 object EvidenceVault {
     private const val KEY_ALIAS = "shesafe_evidence_aes_key"
@@ -27,7 +35,7 @@ object EvidenceVault {
     fun savePhoto(context: Context, bitmap: Bitmap): Boolean {
         var temporary: File? = null
         return try {
-            val output = ByteArrayOutputStream()
+            val output = WipingByteArrayOutputStream()
             if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 88, output)) return false
             val plain = output.toByteArray()
             try {
@@ -55,7 +63,7 @@ object EvidenceVault {
                 }
             } finally {
                 plain.fill(0)
-                output.reset()
+                output.wipe()
             }
         } catch (_: Exception) {
             false

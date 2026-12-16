@@ -65,6 +65,14 @@ fun EvidenceCaptureCard() {
     var playingFile by remember { mutableStateOf<String?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
+    // A process killed during recording can leave a temporary plaintext cache file.
+    // Remove abandoned capture files when this screen is first opened again.
+    LaunchedEffect(Unit) {
+        context.cacheDir.listFiles()
+            ?.filter { it.isFile && it.name.startsWith("evidence_audio_") && it.name.endsWith(".m4a") }
+            ?.forEach { it.delete() }
+    }
+
     fun stopPlayback() {
         val player = audioPlayer
         audioPlayer = null
