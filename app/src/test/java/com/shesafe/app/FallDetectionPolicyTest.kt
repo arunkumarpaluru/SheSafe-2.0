@@ -27,7 +27,7 @@ class FallDetectionPolicyTest {
         assertFalse(policy.onAcceleration(9.8f, 7_000))
         assertFalse(policy.onAcceleration(16f, 8_000))
         assertFalse(policy.onAcceleration(9.8f, 15_000))
-        assertTrue(policy.onAcceleration(9.8f, 16_100))
+        assertTrue(policy.onAcceleration(9.8f, 23_100))
     }
 
     @Test fun resetClearsCandidateState() {
