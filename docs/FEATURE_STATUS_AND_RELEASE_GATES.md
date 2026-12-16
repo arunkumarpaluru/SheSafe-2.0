@@ -43,7 +43,7 @@ Primary bottom navigation: Home, Journey, SOS, History and Profile. Dedicated fe
 
 ## Release verification standard
 
-CI must pass Android unit tests, lint and debug APK assembly. A release candidate also needs a reproducible release build and signing review. Physical-device testing must separately cover permission denial, no SIM/no service, airplane mode, dual-SIM, multipart SMS callbacks, retry behavior, notification denial, reboot, force-stop, battery saver, unavailable GPS, absent camera flash, absent speech packs, accessibility and local-data deletion. Use consenting test numbers and a controlled test plan; do not test SOS against real contacts without explicit consent.
+CI must pass Firebase validation, Android unit tests, lint, debug APK assembly, instrumentation APK compilation and unsigned release APK assembly. The release artifact is intentionally unsigned; a maintainer must configure protected signing credentials outside the repository before distribution. Physical-device testing must separately cover permission denial, no SIM/no service, airplane mode, dual-SIM, multipart SMS callbacks, retry behavior, notification denial, reboot, force-stop, battery saver, unavailable GPS, absent camera flash, absent speech packs, accessibility and local-data deletion. Use consenting test numbers and a controlled test plan; do not test SOS against real contacts without explicit consent.
 
 ## Android platform and safety constraints
 

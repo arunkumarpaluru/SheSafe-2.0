@@ -37,7 +37,11 @@ object AppLocaleManager {
 
     fun wrap(base: Context): Context {
         val tag = selectedLanguage(base)
-        if (tag == AppLanguagePolicy.SYSTEM) return base
+        if (tag == AppLanguagePolicy.SYSTEM) {
+            val systemLocale = base.resources.configuration.locales[0] ?: Locale.getDefault()
+            Locale.setDefault(systemLocale)
+            return base
+        }
         val locale = Locale.forLanguageTag(tag)
         Locale.setDefault(locale)
         val configuration = Configuration(base.resources.configuration)

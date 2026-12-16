@@ -51,7 +51,7 @@ test("rate limits location writes while allowing the normal 30-second client cad
   assert.equal(isLocationUploadIntervalAllowed(now + 1, now), false);
 });
 
-test("limits share creation to ten sessions per rolling hour", () => {
+test("limits share creation to sixty sessions per rolling hour", () => {
   const now = 1_800_000_000_000;
   assert.equal(canCreateLocationShare(null, 0, now), true);
   assert.equal(canCreateLocationShare(now - 3_600_000, 60, now), true);
