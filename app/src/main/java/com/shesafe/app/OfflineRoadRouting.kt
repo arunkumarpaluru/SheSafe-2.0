@@ -205,7 +205,11 @@ fun OfflineRoadRoutingCard() {
                 }, modifier = Modifier.fillMaxWidth()) { Text("Calculate offline route") }
                 route?.let { result ->
                     Text("Distance: ${"%.2f".format(result.distanceMeters / 1000.0)} km", style = MaterialTheme.typography.titleMedium)
-                    Text("Route coordinates: ${result.points.size}. Follow local road signs; this app does not provide spoken or manoeuvre-level directions.", style = MaterialTheme.typography.bodySmall)
+                    Text("Route path (${result.points.size} nodes; first 8 shown):", style = MaterialTheme.typography.bodySmall)
+                    result.points.take(8).forEachIndexed { index, point ->
+                        Text("${index + 1}. ${"%.5f".format(point.latitude)}, ${"%.5f".format(point.longitude)}", style = MaterialTheme.typography.labelSmall)
+                    }
+                    Text("Follow local road signs. This graph path does not provide spoken or manoeuvre-level directions.", style = MaterialTheme.typography.bodySmall)
                 }
             }
             Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
