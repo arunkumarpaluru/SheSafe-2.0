@@ -26,6 +26,26 @@ class CachedLocationPolicyTest {
         assertNull(assess(lat = Double.NaN))
     }
 
+    @Test fun exactlyTwoMinuteOldFixIsNotMarkedStale() {
+        assertEquals("Last known device location", assess(timestamp = 1_000_000L, now = 1_120_000L))
+        assertEquals("LAST KNOWN LOCATION — MAY BE OUTDATED", assess(timestamp = 1_000_000L, now = 1_120_001L))
+    }
+
+    @Test fun accuracyAtOneHundredMetersIsNotClassifiedAsPoor() {
+        assertEquals("Last known device location", assess(accuracy = 100f))
+    }
+
+    @Test fun ageMinutesRoundsDownAndClampsFutureFixesToZero() {
+        assertEquals(0L, CachedLocationPolicy.ageMinutes(1_000_000L, 1_059_999L))
+        assertEquals(1L, CachedLocationPolicy.ageMinutes(1_000_000L, 1_060_000L))
+        assertEquals(0L, CachedLocationPolicy.ageMinutes(1_010_000L, 1_000_000L))
+    }
+
+    @Test fun acceptsFutureTimestampAtAllowedSkewBoundary() {
+        assertEquals("Last known device location", assess(timestamp = 1_030_000L, now = 1_000_000L))
+        assertNull(assess(timestamp = 1_030_001L, now = 1_000_000L))
+    }
+
     @Test fun invalidOrFarFutureTimestampIsRejected() {
         assertNull(assess(timestamp = 0L))
         assertNull(assess(timestamp = 1_100_001L, now = 1_000_000L))
