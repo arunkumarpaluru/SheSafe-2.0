@@ -11,7 +11,7 @@ This document distinguishes implemented source behavior, platform limitations an
 | SMS status/history | Per-recipient multipart sent/delivery callbacks, event IDs, persisted history, configurable retention of 10/25/50/100 | Delivery report is not proof of human reading or acknowledgement |
 | SMS retry | WorkManager retries only parts reported failed by Android, with at most two retries | No retry solely because a delivery receipt is absent; verify with physical SIMs |
 | SOS location | Requests fresh foreground GPS/network fix for up to five seconds; validates coordinates, timestamp and accuracy; labels low-accuracy fixes; falls back to validated cached location | Requires permission/provider availability; device testing required |
-| Live location sharing and route history | User-started foreground location session, bounded local point history and retention setting, newest valid fixes shown in app, individual map handoff and multi-point Google Maps route handoff; optional expiring Firebase guardian link with stop/revoke | Firebase project configuration/deployment and physical-device/background restriction testing remain; map handoff opens an external Maps app and is not an offline street map or guaranteed live monitoring |
+| Live location sharing and route history | User-started foreground location session, bounded local point history and retention setting, newest valid fixes, offline GPS-track sketch, individual map handoff and multi-point Google Maps route handoff; optional expiring Firebase guardian link with stop/revoke | Sketch is not a street map; external map handoff needs a map app/network. Firebase deployment and physical-device/background restriction testing remain |
 | Shake SOS | Three strong accelerometer peaks while activity is foregrounded | Not available as a guaranteed background or lock-screen trigger; threshold requires device tuning |
 | Volume-button SOS | Hold Volume Up + Volume Down together for five seconds while the activity receives key events | Not globally intercepted; availability depends on device key-event delivery and foreground activity state |
 | Safe Journey | Local ETA reminder, in-app check-in/cancel, overdue display, ETA-bound notification check-in, reboot/app-replacement recovery, optional delayed prompt that opens SMS composer | No route tracking or automatic message; user must review and send guardian SMS; WorkManager/notification/OEM limits apply |
@@ -30,7 +30,7 @@ Primary bottom navigation: Home, Journey, SOS, History and Profile. Dedicated fe
 
 ## Remaining implementation and validation
 
-- Firebase live-sharing deployment, App Check configuration, guardian-link expiry/revocation and real-device background-execution review.
+- Firebase live-sharing and guardian-acknowledgement deployment, App Check configuration, guardian-link expiry/revocation and real-device background-execution review.
 - Expanded Safe Journey functionality only where safe and consent-based; current implementation is a local ETA reminder and user-reviewed guardian SMS composer, not route tracking or automatic messaging.
 - Broader accessibility audit, including TalkBack traversal, dynamic announcements, large text, contrast and touch targets.
 - Full Compose UI localization, including RTL layout validation. The language selector exposes 22 scheduled Indian languages plus English, but broad UI translation and native-speaker review remain incomplete.

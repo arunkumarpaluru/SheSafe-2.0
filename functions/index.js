@@ -2,7 +2,7 @@ const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https")
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const crypto = require("node:crypto");
-const { isValidShareToken, isValidLocationPoint, isNewerLocationPoint, isLocationUploadIntervalAllowed, canCreateLocationShare, isLocationStale } = require("./security");
+const { isValidShareToken, isValidGuardianAcknowledgementResponse, isValidLocationPoint, isNewerLocationPoint, isLocationUploadIntervalAllowed, canCreateLocationShare, isLocationStale } = require("./security");
 
 initializeApp();
 const db = getFirestore();
@@ -145,4 +145,110 @@ exports.getSharedLocation = onRequest({ region: REGION, cors: false, maxInstance
     console.error("Shared location lookup failed", error);
     return res.status(500).json({ error: "Unable to retrieve location right now." });
   }
+});
+
+exports.createGuardianAcknowledgement = onCall({ region: REGION, enforceAppCheck: false }, async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Authentication required.");
+  const eventId = clean(request.data?.eventId, 80);
+  const recipientPhone = clean(request.data?.recipientPhone, 24);
+  const expiresInMinutes = Number(request.data?.expiresInMinutes ?? 720);
+  if (!eventId || !/^[+0-9 ()-]{6,24}$/.test(recipientPhone)) {
+    throw new HttpsError("invalid-argument", "A valid event ID and recipient phone are required.");
+  }
+  if (!Number.isInteger(expiresInMinutes) || expiresInMinutes < 5 || expiresInMinutes > 1440) {
+    throw new HttpsError("invalid-argument", "Acknowledgement links must expire within 5 minutes to 24 hours.");
+  }
+  const projectId = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
+  if (!projectId) throw new HttpsError("internal", "Firebase project ID is unavailable.");
+  const uid = request.auth.uid;
+  const sessionId = crypto.randomUUID();
+  const token = crypto.randomBytes(32).toString("base64url");
+  const now = Date.now();
+  const expiresAt = Timestamp.fromMillis(now + expiresInMinutes * 60000);
+  const sessionRef = db.collection("guardianAcknowledgements").doc(sessionId);
+  const tokenRef = db.collection("guardianAcknowledgementTokens").doc(hashToken(token));
+  const rateRef = db.collection("guardianAcknowledgementRateLimits").doc(uid);
+  await db.runTransaction(async (tx) => {
+    const rateSnap = await tx.get(rateRef);
+    const rate = rateSnap.exists ? rateSnap.data() : {};
+    const windowStartedAt = rate.windowStartedAt?.toMillis?.() ?? null;
+    const count = rate.count ?? 0;
+    if (windowStartedAt != null && !canCreateLocationShare(windowStartedAt, count, now)) {
+      throw new HttpsError("resource-exhausted", "Too many acknowledgement links were created. Try again later.");
+    }
+    const resetWindow = windowStartedAt == null || now - windowStartedAt >= 60 * 60 * 1000;
+    tx.create(sessionRef, {
+      ownerUid: uid, eventId, recipientPhone, status: "pending",
+      createdAt: Timestamp.fromMillis(now), expiresAt, acknowledgedAt: null, response: null
+    });
+    tx.create(tokenRef, {
+      sessionId, ownerUid: uid, active: true,
+      createdAt: Timestamp.fromMillis(now), expiresAt
+    });
+    tx.set(rateRef, {
+      windowStartedAt: Timestamp.fromMillis(resetWindow ? now : windowStartedAt),
+      count: resetWindow ? 1 : count + 1
+    });
+  });
+  return { sessionId, shareUrl: `https://${projectId}.web.app/ack.html#${token}`, expiresAtMillis: expiresAt.toMillis() };
+});
+
+exports.submitGuardianAcknowledgement = onRequest({ region: REGION, cors: false, maxInstances: 20 }, async (req, res) => {
+  res.set("Cache-Control", "no-store, max-age=0");
+  res.set("X-Content-Type-Options", "nosniff");
+  res.set("Referrer-Policy", "no-referrer");
+  res.set("X-Frame-Options", "DENY");
+  res.set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+  res.set("Allow", "POST");
+  if (req.method !== "POST") return res.status(405).json({ error: "POST required" });
+  if (!String(req.get("content-type") || "").toLowerCase().startsWith("application/json")) return res.status(415).json({ error: "JSON required" });
+  if (Buffer.byteLength(JSON.stringify(req.body || {}), "utf8") > 1024) return res.status(413).json({ error: "Request too large" });
+  const token = req.body?.token;
+  const response = req.body?.response;
+  if (!isValidShareToken(token) || !isValidGuardianAcknowledgementResponse(response)) {
+    return res.status(400).json({ error: "Invalid acknowledgement request." });
+  }
+  try {
+    const tokenRef = db.collection("guardianAcknowledgementTokens").doc(hashToken(token));
+    const result = await db.runTransaction(async (tx) => {
+      const tokenSnap = await tx.get(tokenRef);
+      if (!tokenSnap.exists) return { status: "invalid" };
+      const tokenData = tokenSnap.data();
+      if (!tokenData.active || tokenData.expiresAt.toMillis() <= Date.now()) return { status: "expired" };
+      const sessionRef = db.collection("guardianAcknowledgements").doc(tokenData.sessionId);
+      const sessionSnap = await tx.get(sessionRef);
+      if (!sessionSnap.exists) return { status: "invalid" };
+      const session = sessionSnap.data();
+      if (session.status !== "pending" || session.expiresAt.toMillis() <= Date.now()) return { status: "expired" };
+      const acknowledgedAt = Timestamp.now();
+      tx.update(sessionRef, { status: "acknowledged", response, acknowledgedAt });
+      tx.update(tokenRef, { active: false, usedAt: acknowledgedAt });
+      return { status: "acknowledged", eventId: session.eventId, acknowledgedAtMillis: acknowledgedAt.toMillis(), response };
+    });
+    if (result.status === "invalid") return res.status(404).json({ error: "Acknowledgement link is invalid." });
+    if (result.status === "expired") return res.status(410).json({ error: "This acknowledgement link has expired or was already used." });
+    return res.status(200).json(result);
+  } catch (error) {
+    console.error("Guardian acknowledgement submission failed", error);
+    return res.status(500).json({ error: "Unable to record the acknowledgement." });
+  }
+});
+
+exports.getGuardianAcknowledgement = onCall({ region: REGION, enforceAppCheck: false }, async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Authentication required.");
+  const sessionId = clean(request.data?.sessionId, 80);
+  if (!sessionId) throw new HttpsError("invalid-argument", "Session ID required.");
+  const snap = await db.collection("guardianAcknowledgements").doc(sessionId).get();
+  if (!snap.exists) throw new HttpsError("not-found", "Acknowledgement request not found.");
+  const session = snap.data();
+  if (session.ownerUid !== request.auth.uid) throw new HttpsError("permission-denied", "Not the acknowledgement owner.");
+  const expired = session.expiresAt.toMillis() <= Date.now();
+  return {
+    status: expired && session.status === "pending" ? "expired" : session.status,
+    eventId: session.eventId,
+    recipientPhone: session.recipientPhone,
+    response: session.response || null,
+    acknowledgedAtMillis: session.acknowledgedAt?.toMillis?.() ?? null,
+    expiresAtMillis: session.expiresAt.toMillis()
+  };
 });

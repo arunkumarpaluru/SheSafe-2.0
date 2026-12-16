@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { isValidShareToken, isValidLocationPoint, isNewerLocationPoint, isLocationUploadIntervalAllowed, canCreateLocationShare, isLocationStale } = require("./security");
+const { isValidShareToken, isValidGuardianAcknowledgementResponse, isValidLocationPoint, isNewerLocationPoint, isLocationUploadIntervalAllowed, canCreateLocationShare, isLocationStale } = require("./security");
 
 test("accepts only a 256-bit base64url share token shape", () => {
   assert.equal(isValidShareToken("A".repeat(43)), true);
@@ -59,4 +59,12 @@ test("limits share creation to sixty sessions per rolling hour", () => {
   assert.equal(canCreateLocationShare(now - 1, 60, now), false);
   assert.equal(canCreateLocationShare(now + 1, 1, now), false);
   assert.equal(canCreateLocationShare(now - 1, -1, now), false);
+});
+
+test("accepts only the defined guardian acknowledgement responses", () => {
+  assert.equal(isValidGuardianAcknowledgementResponse("RECEIVED"), true);
+  assert.equal(isValidGuardianAcknowledgementResponse("CONTACTING"), true);
+  assert.equal(isValidGuardianAcknowledgementResponse("NEED_HELP"), true);
+  assert.equal(isValidGuardianAcknowledgementResponse("yes"), false);
+  assert.equal(isValidGuardianAcknowledgementResponse(null), false);
 });

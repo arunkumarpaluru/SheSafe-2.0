@@ -6,6 +6,11 @@ const ALLOWED_FUTURE_CLOCK_SKEW_MS = 60 * 1000;
 const LOCATION_UPLOAD_MIN_INTERVAL_MS = 10 * 1000;
 const SHARE_CREATION_WINDOW_MS = 60 * 60 * 1000;
 const SHARE_CREATION_MAX_PER_WINDOW = 60;
+const GUARDIAN_ACK_RESPONSES = new Set(["RECEIVED", "CONTACTING", "NEED_HELP"]);
+
+function isValidGuardianAcknowledgementResponse(value) {
+  return typeof value === "string" && GUARDIAN_ACK_RESPONSES.has(value);
+}
 
 function isValidShareToken(value) {
   return typeof value === "string" && SHARE_TOKEN_PATTERN.test(value);
@@ -52,6 +57,7 @@ function isLocationStale(capturedAtMillis, now = Date.now()) {
 
 module.exports = {
   isValidShareToken,
+  isValidGuardianAcknowledgementResponse,
   isValidLocationPoint,
   isNewerLocationPoint,
   isLocationUploadIntervalAllowed,
