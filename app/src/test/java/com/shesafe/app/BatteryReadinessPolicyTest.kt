@@ -66,7 +66,11 @@ class LowBatteryAlertPolicyTest {
         assertFalse(LowBatteryAlertPolicy.shouldClear(android.content.Intent.ACTION_BATTERY_LOW))
     }
 }
+
+class BatteryReadinessPolicyAdditionalTests {
     @Test fun readinessDetailsDoNotPromiseBackgroundReliability() {
         assertTrue(BatteryReadinessPolicy.assess(15).detail.contains("may defer background reminders"))
         assertTrue(BatteryReadinessPolicy.assess(100).detail.contains("reported by Android"))
     }
+
+}
