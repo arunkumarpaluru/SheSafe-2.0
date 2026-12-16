@@ -21,7 +21,9 @@ object VoiceCompanionPolicy {
                 "I am glad you checked in. If you have reached a safe place, you can end this safety session."
             text.contains("call") || text.contains("guardian") || text.contains("contact") ->
                 "You can use the SOS button to message all saved contacts and call your primary contact."
-            text.contains("unsafe") || text.contains("scared") || text.contains("follow") ->
+            text.contains("unsafe") || text.contains("not safe") ||
+                text.contains("not feeling safe") || text.contains("don t feel safe") ||
+                text.contains("dont feel safe") || text.contains("scared") || text.contains("follow") ->
                 "Move toward people and a staffed, well-lit place if possible. If there is immediate danger, use the SOS button."
             text.contains("safe") ->
                 "Thank you for telling me. Stay aware of your surroundings and let a trusted person know when you arrive."
