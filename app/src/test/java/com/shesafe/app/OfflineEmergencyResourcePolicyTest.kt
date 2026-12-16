@@ -22,6 +22,20 @@ class OfflineEmergencyResourcePolicyTest {
     }
 
 
+    @Test fun sanitizerCollapsesUnicodeWhitespace() {
+        assertEquals(
+            "City Hospital Main Road",
+            OfflineEmergencyResourcePolicy.sanitizeText("City\u00A0Hospital\u2003Main Road", 80)
+        )
+    }
+
+    @Test fun sanitizerNeverSplitsSupplementaryUnicodeCharactersAtLimit() {
+        assertEquals("A", OfflineEmergencyResourcePolicy.sanitizeText("A😀B", 2))
+        assertEquals("A😀", OfflineEmergencyResourcePolicy.sanitizeText("A😀B", 3))
+        assertEquals("", OfflineEmergencyResourcePolicy.sanitizeText("😀", 1))
+        assertEquals("😀", OfflineEmergencyResourcePolicy.sanitizeText("😀", 2))
+    }
+
     @Test fun coordinateParserAcceptsOnlyFiniteNumericValues() {
         assertEquals(12.5, OfflineEmergencyResourcePolicy.parseFiniteCoordinate(12.5) ?: Double.NaN, 0.0)
         assertEquals(null, OfflineEmergencyResourcePolicy.parseFiniteCoordinate("12.5"))
