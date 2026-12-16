@@ -1,0 +1,64 @@
+package com.shesafe.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class MedicalProfilePolicyTest {
+    @Test fun trimsAllMedicalProfileFields() {
+        val result = MedicalProfilePolicy.sanitize(
+            MedicalProfile(" A+ ", " pollen ", " asthma ", " inhaler ", " call guardian ")
+        )
+        assertEquals("A+", result.bloodGroup)
+        assertEquals("pollen", result.allergies)
+        assertEquals("asthma", result.conditions)
+        assertEquals("inhaler", result.medications)
+        assertEquals("call guardian", result.emergencyNote)
+    }
+
+    @Test fun removesNullControlCharactersButPreservesLineBreaks() {
+        val result = MedicalProfilePolicy.sanitize(
+            MedicalProfile(allergies = " pollen\u0000\nseasonal ")
+        )
+        assertEquals("pollen\nseasonal", result.allergies)
+    }
+
+
+    @Test fun replacesEmbeddedControlsWithSeparatorsAndPreservesLineBreaks() {
+        val result = MedicalProfilePolicy.sanitize(
+            MedicalProfile(
+                allergies = "pollen\u0000seasonal\nlatex\tfree",
+                conditions = "asthma\u0001COPD"
+            )
+        )
+        assertEquals("pollen seasonal\nlatex\tfree", result.allergies)
+        assertEquals("asthma COPD", result.conditions)
+    }
+
+    @Test fun removesBidiAndInvisibleFormattingControls() {
+        val result = MedicalProfilePolicy.sanitize(
+            MedicalProfile(
+                allergies = "pollen\u202Eseasonal\u200F",
+                emergencyNote = "Call\u2066guardian\u2069"
+            )
+        )
+        assertEquals("pollenseasonal", result.allergies)
+        assertEquals("Callguardian", result.emergencyNote)
+    }
+
+    @Test fun boundsEachMedicalProfileFieldIndependently() {
+        val result = MedicalProfilePolicy.sanitize(
+            MedicalProfile(
+                "A".repeat(30),
+                "B".repeat(501),
+                "C".repeat(501),
+                "D".repeat(501),
+                "E".repeat(501)
+            )
+        )
+        assertEquals(24, result.bloodGroup.length)
+        assertEquals(500, result.allergies.length)
+        assertEquals(500, result.conditions.length)
+        assertEquals(500, result.medications.length)
+        assertEquals(500, result.emergencyNote.length)
+    }
+}

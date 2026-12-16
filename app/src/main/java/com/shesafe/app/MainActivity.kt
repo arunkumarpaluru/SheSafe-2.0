@@ -22,9 +22,22 @@ import android.widget.Toast
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Phone
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -37,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -50,9 +64,12 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-private val ShePink = Color(0xFFE91E63)
-private val SheViolet = Color(0xFF673AB7)
-data class EmergencyContact(val id: String, val name: String, val phone: String, val primary: Boolean)
+private val ShePink = Color(0xFFD81B60)
+private val SheViolet = Color(0xFF6C4CE3)
+private val SheInk = Color(0xFF211A2B)
+private val SheMuted = Color(0xFF777184)
+private val SheCanvas = Color(0xFFF6F3F8)
+private val SheBorder = Color(0xFFECE6F0)
 data class EmergencyEvent(val id: String, val time: String, val result: String, val contactCount: Int, val recipients: List<String>)
 
 class MainActivity : ComponentActivity(), SensorEventListener {
@@ -85,24 +102,23 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) volumeUpHeld = true
             if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
                 volumeDownHeld = true
-                val now = System.currentTimeMillis()
-                if (firstVolumeDownPressAt == 0L || now - firstVolumeDownPressAt > 4_000L) {
-                    firstVolumeDownPressAt = now
-                    volumeDownPressCount = 1
-                } else {
-                    volumeDownPressCount++
-                }
-                if (volumeDownPressCount >= 5 && !volumeUpHeld) {
-                    volumeDownPressCount = 0
-                    firstVolumeDownPressAt = 0L
+                val now = android.os.SystemClock.elapsedRealtime()
+                val sequence = VolumeDownGesturePolicy.recordPress(
+                    now, firstVolumeDownPressAt, volumeDownPressCount, volumeUpHeld
+                )
+                firstVolumeDownPressAt = sequence.firstPressAt
+                volumeDownPressCount = sequence.pressCount
+                if (sequence.shouldTrigger) {
                     triggerHardwareSos(now, "Five Volume Down presses detected. SOS triggered.")
                 }
             }
             if (volumeUpHeld && volumeDownHeld && !volumeChordTriggered && volumeChordRunnable == null) {
+                volumeDownPressCount = 0
+                firstVolumeDownPressAt = 0L
                 val task = Runnable {
                     if (volumeUpHeld && volumeDownHeld && !volumeChordTriggered && !isFinishing) {
                         volumeChordTriggered = true
-                        triggerHardwareSos(System.currentTimeMillis(), "Volume Up + Down SOS trigger activated.")
+                        triggerHardwareSos(android.os.SystemClock.elapsedRealtime(), "Volume Up + Down SOS trigger activated.")
                     }
                     volumeChordRunnable = null
                 }
@@ -169,7 +185,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             event.values[1] * event.values[1] +
             event.values[2] * event.values[2]
         )
-        val now = System.currentTimeMillis()
+        val now = android.os.SystemClock.elapsedRealtime()
         if (magnitude < 16.5f || now - lastShakePeak < 350L) return
         lastShakePeak = now
         while (shakeTimes.isNotEmpty() && now - shakeTimes.first() > 2500L) shakeTimes.removeFirst()
@@ -193,9 +209,11 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SafetyHistoryStore.refresh(this)
+        PrivacyControls.removeRetiredFeatureData(this)
+        GuardianShareRevocationScheduler.restorePending(this)
         setContent {
             SheSafeTheme {
-                SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::readHistory, ::requestFeaturePermissions, ::requestBackgroundLocation, permissionRevision)
+                SafetyHome(::readContacts, ::writeContacts, ::runHelp, ::requestFeaturePermissions, ::requestBackgroundLocation, permissionRevision)
             }
         }
     }
@@ -205,8 +223,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             Manifest.permission.SEND_SMS,
             Manifest.permission.CALL_PHONE,
             Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.CAMERA,
-            Manifest.permission.ACTIVITY_RECOGNITION
+            Manifest.permission.CAMERA
         )
         if (android.os.Build.VERSION.SDK_INT >= 33) requested += Manifest.permission.POST_NOTIFICATIONS
         val missing = requested.distinct().filter {
@@ -373,18 +390,24 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                 @Suppress("DEPRECATION")
                 val manager = getSystemService(SmsManager::class.java) ?: SmsManager.getDefault()
                 val parts = manager.divideMessage(message)
+                if (parts.isEmpty() || parts.size > 255) {
+                    markInitialSmsFailure(eventId, c.phone)
+                    updateRecipientStatus(eventId, c.phone, "sentStatus", "Failed: message exceeds the supported multipart segment limit")
+                    results += "SMS not submitted to " + c.name + "; message exceeds the supported segment limit."
+                    return@forEach
+                }
                 val sentIntents = ArrayList<PendingIntent>()
                 val deliveryIntents = ArrayList<PendingIntent>()
                 repeat(parts.size) { part ->
                     val base = eventId.hashCode() * 31 + c.phone.hashCode() * 7 + part * 2
                     val sent = Intent(this, SmsStatusReceiver::class.java).apply {
                         action = ACTION_SMS_SENT
-                        data = Uri.parse("shesafe://sms-callback/${Uri.encode(eventId)}/${c.phone.hashCode()}/$part/0/sent")
+                        data = Uri.parse(SmsIdentityPolicy.callbackData(eventId, c.phone, part, 0, "sent"))
                         putExtra("event_id", eventId); putExtra("phone", c.phone); putExtra("name", c.name); putExtra("part_index", part); putExtra("part_count", parts.size); putExtra("retry_attempt", 0)
                     }
                     val delivered = Intent(this, SmsStatusReceiver::class.java).apply {
                         action = ACTION_SMS_DELIVERED
-                        data = Uri.parse("shesafe://sms-callback/${Uri.encode(eventId)}/${c.phone.hashCode()}/$part/0/delivered")
+                        data = Uri.parse(SmsIdentityPolicy.callbackData(eventId, c.phone, part, 0, "delivered"))
                         putExtra("event_id", eventId); putExtra("phone", c.phone); putExtra("name", c.name); putExtra("part_index", part); putExtra("part_count", parts.size); putExtra("retry_attempt", 0)
                     }
                     val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -564,17 +587,6 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         prefs.edit().putString("event_history", history.toString()).commit()
     }
 
-    private fun readHistory(): List<EmergencyEvent> {
-        val raw = SecureStorage.preferences(this).getString("event_history", "[]") ?: "[]"
-        return try {
-            val array = JSONArray(raw)
-            (0 until array.length()).map { i ->
-                val item = array.getJSONObject(i)
-                EmergencyEvent(item.optString("eventId", "Unknown event"), item.optString("time", "Unknown time"), item.optString("result", "No result recorded"), item.optInt("contactCount", 0), (0 until (item.optJSONArray("recipients")?.length() ?: 0)).map { j -> item.optJSONArray("recipients")!!.optJSONObject(j)?.let { it.optString("name") + ": SMS " + it.optString("sentStatus", "Pending") + "; delivery " + it.optString("deliveryStatus", "Awaiting report") } ?: "Recipient status unavailable" })
-            }.reversed()
-        } catch (_: Exception) { emptyList() }
-    }
-
     private fun lastKnownLocationText(freshLocation: Location? = null): String {
         val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -621,15 +633,32 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     private fun readContacts(): List<EmergencyContact> {
         val raw = SecureStorage.preferences(this).getString("contacts", "[]") ?: "[]"
         return try {
-            val a = JSONArray(raw)
-            (0 until a.length()).map { i -> a.getJSONObject(i).let { EmergencyContact(it.getString("id"), it.getString("name"), it.getString("phone"), it.optBoolean("primary")) } }
+            val array = JSONArray(raw)
+            val stored = (0 until minOf(array.length(), EmergencyContactPolicy.MAX_STORED_CANDIDATES)).mapNotNull { index ->
+                val item = array.optJSONObject(index) ?: return@mapNotNull null
+                EmergencyContact(
+                    item.optString("id"),
+                    item.optString("name"),
+                    item.optString("phone"),
+                    item.optBoolean("primary", false)
+                )
+            }
+            val safe = EmergencyContactPolicy.normalizeStoredContacts(stored)
+            if (safe != stored) writeContacts(safe)
+            safe
         } catch (_: Exception) { emptyList() }
     }
 
     private fun writeContacts(contacts: List<EmergencyContact>) {
-        val a = JSONArray()
-        contacts.forEach { a.put(JSONObject().put("id", it.id).put("name", it.name).put("phone", it.phone).put("primary", it.primary)) }
-        SecureStorage.preferences(this).edit().putString("contacts", a.toString()).apply()
+        val safe = EmergencyContactPolicy.normalizeStoredContacts(contacts)
+        val array = JSONArray()
+        safe.forEach { contact ->
+            array.put(
+                JSONObject().put("id", contact.id).put("name", contact.name)
+                    .put("phone", contact.phone).put("primary", contact.primary)
+            )
+        }
+        SecureStorage.preferences(this).edit().putString("contacts", array.toString()).apply()
     }
 }
 
@@ -746,15 +775,43 @@ private object SafetyResultStore { var lastResult by mutableStateOf("No emergenc
 @Composable
 private fun SheSafeTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
-    MaterialTheme(
-        colorScheme = if (dark) darkColorScheme(primary = Color(0xFFFF80AB), secondary = Color(0xFFB39DDB), background = Color(0xFF1B1028))
-        else lightColorScheme(primary = ShePink, secondary = SheViolet, background = Color(0xFFFFF7FB)),
-        content = content
+    val colors = if (dark) {
+        darkColorScheme(
+            primary = Color(0xFFFF8FB7),
+            secondary = Color(0xFFC3B2FF),
+            background = Color(0xFF15121C),
+            surface = Color(0xFF211D2A),
+            onSurface = Color(0xFFF5F0F8),
+            onBackground = Color(0xFFF5F0F8)
+        )
+    } else {
+        lightColorScheme(
+            primary = ShePink,
+            secondary = SheViolet,
+            background = SheCanvas,
+            surface = Color.White,
+            onSurface = SheInk,
+            onBackground = SheInk,
+            outline = SheBorder
+        )
+    }
+    val premiumTypography = Typography(
+        displayLarge = TextStyle(fontSize = 36.sp, lineHeight = 42.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.1).sp),
+        headlineLarge = TextStyle(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.7).sp),
+        headlineMedium = TextStyle(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.45).sp),
+        headlineSmall = TextStyle(fontSize = 23.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold),
+        titleLarge = TextStyle(fontSize = 19.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold),
+        titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
+        bodyLarge = TextStyle(fontSize = 15.sp, lineHeight = 22.sp),
+        bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
+        bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 17.sp),
+        labelLarge = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
     )
+    MaterialTheme(colorScheme = colors, typography = premiumTypography, content = content)
 }
 
 @Composable
-private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<EmergencyContact>) -> Unit, onHelp: (List<EmergencyContact>) -> Unit, loadHistory: () -> List<EmergencyEvent>, onRequestPermissions: () -> Unit, onRequestBackgroundLocation: () -> Unit, permissionRevision: Int) {
+private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<EmergencyContact>) -> Unit, onHelp: (List<EmergencyContact>) -> Unit, onRequestPermissions: () -> Unit, onRequestBackgroundLocation: () -> Unit, permissionRevision: Int) {
     var contacts by remember { mutableStateOf(load()) }
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
@@ -762,7 +819,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     var result by remember { mutableStateOf(SafetyResultStore.lastResult) }
     val appContext = androidx.compose.ui.platform.LocalContext.current
     var confirm by remember { mutableStateOf(false) }
-    var countdownSeconds by remember { mutableIntStateOf(runCatching { SecureStorage.preferences(appContext).getInt("sos_countdown_seconds", 0) }.getOrDefault(0)) }
+    var countdownSeconds by remember { mutableIntStateOf(runCatching { SosCountdownPolicy.normalize(SecureStorage.preferences(appContext).getInt("sos_countdown_seconds", 0)) }.getOrDefault(SosCountdownPolicy.INVALID_VALUE_FALLBACK_SECONDS)) }
     var lowBatteryAlertsEnabled by remember { mutableStateOf(runCatching { SecureStorage.preferences(appContext).getBoolean("low_battery_alerts_enabled", false) }.getOrDefault(false)) }
     var historyRetentionLimit by remember { mutableIntStateOf(runCatching { HistoryRetentionPolicy.normalize(SecureStorage.preferences(appContext).getInt("history_retention_limit", 100)) }.getOrDefault(100)) }
     var countdownInput by remember { mutableStateOf(countdownSeconds.toString()) }
@@ -770,40 +827,47 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     var countdownActive by remember { mutableStateOf(false) }
     var clearPersonalDataConfirm by remember { mutableStateOf(false) }
     var privacyMessage by remember { mutableStateOf<String?>(null) }
-    var contactsExpanded by remember { mutableStateOf(true) }
-    var historyExpanded by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableIntStateOf(0) }
     val history = SafetyHistoryStore.events
     fun persist(list: List<EmergencyContact>) { contacts = list; save(list) }
 
-    val pageBg = Color(0xFFFFF5F8)
-    val ink = Color(0xFF351326)
-    val muted = Color(0xFF684B5A)
-    val pink = Color(0xFFE91E63)
-    val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
+    val dark = isSystemInDarkTheme()
+    val pageBg = if (dark) Color(0xFF15121C) else SheCanvas
+    val ink = if (dark) Color(0xFFF5F0F8) else SheInk
+    val muted = if (dark) Color(0xFFB8B0C3) else SheMuted
+    val pink = ShePink
+    val cardSurface = if (dark) Color(0xFF211D2A) else Color.White
+    val cardBorder = if (dark) Color(0xFF393242) else SheBorder
+    val cardShape = RoundedCornerShape(26.dp)
 
     Scaffold(
         containerColor = pageBg,
         bottomBar = {
-            NavigationBar(containerColor = Color.White, tonalElevation = 10.dp) {
-                listOf("Home", "Journey", "SOS", "History", "Profile").forEachIndexed { index, label ->
-                    val icon = when (index) {
-                        0 -> "⌂"
-                        1 -> "⌖"
-                        2 -> "♥"                        3 -> "◷"
-                        else -> "♙"
-                    }
+            NavigationBar(
+                containerColor = cardSurface,
+                tonalElevation = 0.dp,
+                windowInsets = NavigationBarDefaults.windowInsets
+            ) {
+                listOf(
+                    Triple(0, stringResource(R.string.nav_home), Icons.Outlined.Home),
+                    Triple(2, stringResource(R.string.nav_sos), Icons.Outlined.FavoriteBorder),
+                    Triple(3, stringResource(R.string.nav_history), Icons.Outlined.History),
+                    Triple(4, stringResource(R.string.nav_profile), Icons.Outlined.PersonOutline)
+                ).forEach { (tab, label, image) ->
                     NavigationBarItem(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
-                        icon = {
-                            Text(
-                                icon,
-                                
-                                fontSize = if (index == 2) 22.sp else 20.sp,                                fontWeight = FontWeight.Bold
-                            )                        },
-                        label = { Text(label, style = MaterialTheme.typography.labelSmall) },                        colors = NavigationBarItemDefaults.colors(selectedIconColor = pink, selectedTextColor = pink, indicatorColor = Color(0xFFFFE0EB))
-                    )                }
+                        selected = selectedTab == tab,
+                        onClick = { selectedTab = tab },
+                        icon = { Icon(image, contentDescription = null, modifier = Modifier.size(22.dp)) },
+                        label = { Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = if (selectedTab == tab) FontWeight.Bold else FontWeight.Medium) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = pink,
+                            selectedTextColor = pink,
+                            unselectedIconColor = Color(0xFF9B95A4),
+                            unselectedTextColor = Color(0xFF8D8796),
+                            indicatorColor = Color(0xFFFFE7EF)
+                        )
+                    )
+                }
             }
         }
     ) { padding ->
@@ -814,41 +878,95 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
             contentPadding = PaddingValues(top = 14.dp, bottom = 22.dp)
         ) {
             item {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(shape = CircleShape, color = Color(0xFFFFD7E5), modifier = Modifier.size(46.dp)) {
-                        Box(contentAlignment = Alignment.Center) { Text("🛡", fontSize = 25.sp) }
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(17.dp),
+                        color = Color(0xFF2A1B35),
+                        modifier = Modifier.size(50.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.Shield, contentDescription = null, tint = Color(0xFFFFB3CE), modifier = Modifier.size(27.dp))
+                        }
                     }
-                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                        Text("SheSafe 2.0", fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, color = ink)
-                        Text("YOUR PERSONAL SAFETY COMPANION", fontSize = 9.sp, letterSpacing = 1.1.sp, color = muted)
+                    Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("SheSafe", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = ink, letterSpacing = (-0.7).sp)
+                        Text("PERSONAL SAFETY, REIMAGINED", fontSize = 9.sp, letterSpacing = 1.35.sp, color = muted, fontWeight = FontWeight.SemiBold)
                     }
-                    Surface(shape = CircleShape, color = Color.White) {
-                        Text("♡", Modifier.padding(horizontal = 13.dp, vertical = 7.dp), color = pink, fontSize = 25.sp)
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = cardSurface,
+                        border = BorderStroke(1.dp, cardBorder)
+                    ) {
+                        Row(Modifier.padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(Modifier.size(7.dp).background(Color(0xFF26A269), CircleShape))
+                            Text("ON DEVICE", fontSize = 9.sp, color = ink, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
+                        }
                     }
                 }
             }
 
             if (selectedTab == 0 || selectedTab == 2) {
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE3ED))) {
-                        Box(Modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 18.dp), contentAlignment = Alignment.Center) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text(if (selectedTab == 2) "Emergency SOS" else "Your safety comes first", color = ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                                Button(
-                                    onClick = { confirm = true },
-                                    modifier = Modifier.size(if (selectedTab == 2) 176.dp else 154.dp).semantics { contentDescription = "Open emergency SOS confirmation. If confirmed, SheSafe attempts SMS to all saved contacts and calls the primary contact." },
-                                    shape = CircleShape,
-                                    colors = ButtonDefaults.buttonColors(containerColor = pink),
-                                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp)
-                                ) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text("☎", fontSize = 28.sp, color = Color.White)
-                                        Text("HELP", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-                                        Text("SOS", fontSize = 16.sp, color = Color.White)
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(30.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF2A1B35)),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+                    ) {
+                        Box(
+                            Modifier.fillMaxWidth().background(
+                                Brush.linearGradient(listOf(Color(0xFF25172F), Color(0xFF49233F), Color(0xFF72294D)))
+                            )
+                        ) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 22.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("EMERGENCY ASSISTANCE", color = Color(0xFFFFD4E3), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.45.sp, modifier = Modifier.weight(1f))
+                                    Surface(shape = RoundedCornerShape(50), color = Color.White.copy(alpha = 0.12f)) {
+                                        Text("USER CONTROLLED", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
                                     }
                                 }
-                                Text("Sends an emergency SMS to your saved contacts and calls your primary contact.", style = MaterialTheme.typography.bodySmall, color = muted)
-                                Text("Shake trigger works while the app is open.", style = MaterialTheme.typography.labelSmall, color = muted)
+                                Text(
+                                    if (selectedTab == 2) "Emergency help.\nOne decisive action." else "Your safety.\nOne tap away.",
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    lineHeight = 31.sp
+                                )
+                                Text(
+                                    "Alert your trusted contacts and call your primary contact.",
+                                    color = Color.White.copy(alpha = 0.78f),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(17.dp)
+                                ) {
+                                    Button(
+                                        onClick = { confirm = true },
+                                        modifier = Modifier.size(112.dp).semantics {
+                                            contentDescription = "Open emergency SOS confirmation. If confirmed, SheSafe attempts SMS to all saved contacts and calls the primary contact."
+                                        },
+                                        shape = CircleShape,
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFFB31552)),
+                                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 7.dp)
+                                    ) {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                            Icon(Icons.Outlined.Phone, contentDescription = null, modifier = Modifier.size(27.dp))
+                                            Text("SOS", fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.4.sp)
+                                        }
+                                    }
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        Text("CONFIRM BEFORE SEND", color = Color(0xFFFFD4E3), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                                        Text("SMS to all saved contacts. A call to your primary contact.", color = Color.White, style = MaterialTheme.typography.bodySmall)
+                                        Text("Manual SOS requires confirmation. Shake and volume-key triggers depend on foreground and device support.", color = Color.White.copy(alpha = 0.68f), style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
                             }
                         }
                     }
@@ -857,7 +975,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
 
             if (selectedTab == 0) {
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = cardSurface), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("Safety services", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
@@ -871,19 +989,17 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     Text("Your safety tools", modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            FeatureTile("⌖", "Safe Journey", "Check-in timer", Modifier.weight(1f)) { selectedTab = 1 }
                             FeatureTile("♥", "Medical ID", "Health details", Modifier.weight(1f)) { selectedTab = 6 }
                             FeatureTile("♧", "Trusted Contacts", contacts.size.toString() + " saved", Modifier.weight(1f)) { selectedTab = 9 }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             FeatureTile("✦", "Safety Tools", "Alarm & torch", Modifier.weight(1f)) { selectedTab = 7 }
-                            FeatureTile("◉", "Safety Companion", "Guided voice check-in", Modifier.weight(1f)) { selectedTab = 5 }
                             FeatureTile("⚙", "Permissions", "Device access", Modifier.weight(1f)) { selectedTab = 4 }
                         }
                     }
                 }
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color(0xFFF0FAF2))) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = cardSurface), border = BorderStroke(1.dp, if (dark) Color(0xFF315C45) else Color(0xFFDDEFE4)), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("✓", color = Color(0xFF16833C), fontSize = 24.sp, fontWeight = FontWeight.Bold)
                             Column(Modifier.weight(1f).padding(start = 10.dp)) {
@@ -895,7 +1011,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                     }
                 }
                  item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = cardSurface), border = BorderStroke(1.dp, cardBorder), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
@@ -911,15 +1027,10 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 }
             }
 
-            if (selectedTab == 1) {
-                item { PageHeading("Safe Journey", "Set an arrival check-in reminder.") }
-                item { SafeJourneyCard() }
-            }
-
             if (selectedTab == 9) {
                 item { PageHeading("Trusted contacts", "Add up to five people. Choose exactly one primary contact for the emergency call.") }
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = cardSurface), border = BorderStroke(1.dp, cardBorder), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             contacts.forEach { c ->
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -964,7 +1075,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
             if (selectedTab == 3) {
                 item { PageHeading("Emergency history", "Review previous SOS events and carrier status reports.") }
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = cardSurface), border = BorderStroke(1.dp, cardBorder), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(history.size.toString() + " recorded events", color = muted)
                             if (history.isEmpty()) Text("No emergency events recorded yet.", color = muted)
@@ -983,16 +1094,6 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 }
             }
 
-            if (selectedTab == 8) {
-                item { PageHeading("Offline Emergency Guide", "Essential safety steps remain available without an internet connection.") }
-                item { OfflineEmergencyGuideCard() }
-            }
-
-            if (selectedTab == 5) {
-                item { PageHeading("Safety Companion", "Choose a guided check-in topic and hear a preset safety response. Use the SOS control separately if you need help.") }
-                item { VoiceCompanionCard() }
-            }
-
             if (selectedTab == 6) {
                 item { PageHeading("Emergency Medical ID", "Keep essential medical information available on this device.") }
                 item { MedicalIdCard() }
@@ -1008,11 +1109,11 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 item { PageHeading("Profile & settings", "Manage device permissions, medical details and safety tools.") }
                 item { AppLanguageSettingsCard() }
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(Modifier.fillMaxWidth(), shape = cardShape, colors = CardDefaults.cardColors(containerColor = cardSurface), border = BorderStroke(1.dp, cardBorder), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Permission center", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
                             Text("Android controls these permissions. SheSafe cannot grant them automatically.", style = MaterialTheme.typography.bodySmall, color = muted)
-                            val permissionChecks = listOf("SMS" to Manifest.permission.SEND_SMS, "Phone calls" to Manifest.permission.CALL_PHONE, "Precise location" to Manifest.permission.ACCESS_FINE_LOCATION, "Camera" to Manifest.permission.CAMERA, "Motion detection" to Manifest.permission.ACTIVITY_RECOGNITION) +
+                            val permissionChecks = listOf("SMS" to Manifest.permission.SEND_SMS, "Phone calls" to Manifest.permission.CALL_PHONE, "Precise location" to Manifest.permission.ACCESS_FINE_LOCATION, "Camera" to Manifest.permission.CAMERA) +
                                 (if (android.os.Build.VERSION.SDK_INT >= 33) listOf("Notifications" to Manifest.permission.POST_NOTIFICATIONS) else emptyList())
                             permissionChecks.forEach { (label, permission) ->
                                 val granted = ContextCompat.checkSelfPermission(appContext, permission) == PackageManager.PERMISSION_GRANTED
@@ -1029,15 +1130,12 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                 item { EvidenceCaptureCard() }
                 item { SosLiveLocationConsentCard() }
                 item { LiveLocationSessionCard(contacts) }
-                item { OfflineEmergencyResourcesCard() }
                 item {
                     Text("Personal safety", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { selectedTab = 2 }, modifier = Modifier.fillMaxWidth()) { Text("Manage trusted contacts") }
+                        OutlinedButton(onClick = { selectedTab = 9 }, modifier = Modifier.fillMaxWidth()) { Text("Manage trusted contacts") }
                         OutlinedButton(onClick = { selectedTab = 6 }, modifier = Modifier.fillMaxWidth()) { Text("Open Medical ID") }
                         OutlinedButton(onClick = { selectedTab = 7 }, modifier = Modifier.fillMaxWidth()) { Text("Open Safety Tools") }
-                        OutlinedButton(onClick = { selectedTab = 5 }, modifier = Modifier.fillMaxWidth()) { Text("Open Safety Companion") }
-                        OutlinedButton(onClick = { selectedTab = 8 }, modifier = Modifier.fillMaxWidth()) { Text("Open Offline Emergency Guide") }
                         HorizontalDivider()
                         Text("Low-battery warning", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
                         Text("Show a local notification when Android reports a low battery. This never sends an SOS or contacts anyone.", style = MaterialTheme.typography.bodySmall, color = muted)
@@ -1073,7 +1171,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                         Button(
                             onClick = {
                                 val seconds = countdownInput.toIntOrNull()
-                                if (seconds != null && seconds in 0..30) {
+                                if (seconds != null && SosCountdownPolicy.isValid(seconds)) {
                                     val saved = runCatching { SecureStorage.preferences(appContext).edit().putInt("sos_countdown_seconds", seconds).commit() }.getOrDefault(false)
                                     if (saved) {
                                         countdownSeconds = seconds
@@ -1102,15 +1200,15 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
                                 )
                             }
                         }
-                        Text("Current limit: $historyRetentionLimit events. This setting affects only local history; it does not change SMS delivery or active Safe Journey reminders.", color = muted, style = MaterialTheme.typography.bodySmall)
+                        Text("Current limit: $historyRetentionLimit events. This setting affects only local history; it does not change SMS delivery or live-location sharing.", color = muted, style = MaterialTheme.typography.bodySmall)
                         Text("Privacy and data controls", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
-                        Text("Delete locally stored emergency contacts, medical details, event history and Safe Journey reminder data. This cannot be undone.", style = MaterialTheme.typography.bodySmall, color = muted)
+                        Text("Delete locally stored emergency contacts, medical details and event history. This cannot be undone.", style = MaterialTheme.typography.bodySmall, color = muted)
                         OutlinedButton(onClick = { clearPersonalDataConfirm = true }, modifier = Modifier.fillMaxWidth()) { Text("Delete all local safety data") }
                         privacyMessage?.let { Text(it, color = muted, style = MaterialTheme.typography.bodySmall) }
                     }
                 }
                 item {
-                    Text("Privacy: emergency contacts, medical details and event history are stored locally using encrypted app storage. The guided companion uses optional text-to-speech only; it does not access the microphone or listen for speech.", color = muted, style = MaterialTheme.typography.bodySmall)
+                    Text("Privacy: emergency contacts, medical details and event history are stored locally using encrypted app storage. Audio evidence capture requires an explicit user action and microphone permission.", color = muted, style = MaterialTheme.typography.bodySmall)
                 }
             } else { Unit }
             item { Text("SheSafe 2.0  •  Your safety comes first", color = muted, style = MaterialTheme.typography.labelSmall) }
@@ -1120,7 +1218,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
     if (clearPersonalDataConfirm) AlertDialog(
         onDismissRequest = { clearPersonalDataConfirm = false },
         title = { Text("Delete all local safety data?") },
-        text = { Text("This permanently deletes saved emergency contacts, Medical ID, emergency history and Safe Journey details on this device. Pending journey reminders will be cancelled. This does not contact anyone.") },
+        text = { Text("This permanently deletes saved emergency contacts, Medical ID, emergency history and locally stored evidence on this device. This does not contact anyone.") },
         confirmButton = {            TextButton(onClick = {
                 clearPersonalDataConfirm = false
                 if (PrivacyControls.clearAllPersonalData(appContext)) {                    persist(emptyList())
@@ -1139,7 +1237,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
         text = { Text("This attempts carrier SMS to every saved contact and calls your primary contact. Use test numbers only until fully tested.") },
         confirmButton = { TextButton(onClick = {
             confirm = false
-            if (countdownSeconds <= 0) {
+            if (SosCountdownPolicy.sendsImmediately(countdownSeconds)) {
                 onHelp(contacts)
                 result = SafetyResultStore.lastResult
                 SafetyHistoryStore.refresh(appContext)
@@ -1176,93 +1274,43 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
 
 @Composable
 private fun PageHeading(title: String, subtitle: String) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Color(0xFF351326))
-        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color(0xFF684B5A))
+    Column(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Text("SHESAFE 2.0  /  SAFETY CENTER", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, letterSpacing = 1.25.sp)
+        Text(title, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
+        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
 private fun FeatureTile(icon: String, title: String, subtitle: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Card(
-        modifier = modifier.heightIn(min = 112.dp).semantics(mergeDescendants = true) {
+        modifier = modifier.heightIn(min = 126.dp).semantics(mergeDescendants = true) {
             contentDescription = "$title. $subtitle"
         },
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = if (enabled) Color.White else Color(0xFFF4EDF0)),
+        shape = RoundedCornerShape(23.dp),
+        colors = CardDefaults.cardColors(containerColor = if (enabled) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         onClick = onClick,
         enabled = enabled,
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Column(Modifier.fillMaxSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text(icon, fontSize = 27.sp, color = Color(0xFFE91E63), fontWeight = FontWeight.Bold)
-            Text(title, fontWeight = FontWeight.Bold, color = Color(0xFF351326), style = MaterialTheme.typography.labelMedium)
-            Text(subtitle, color = Color(0xFF896779), style = MaterialTheme.typography.labelSmall)
-        }
-    }
-}
-
-@Composable
-private fun OfflineEmergencyGuideCard() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val prefs = remember { SecureStorage.preferences(context) }
-    var emergencyNumber by remember { mutableStateOf(prefs.getString("offline_emergency_number", "") ?: "") }
-    var storedEmergencyNumber by remember { mutableStateOf(prefs.getString("offline_emergency_number", "") ?: "") }
-    var saved by remember { mutableStateOf(false) }
-    val numberDigits = emergencyNumber.filter(Char::isDigit)
-    val validEmergencyNumber = emergencyNumber.trim().matches(Regex("^\\+?[0-9][0-9 -]{1,22}$")) && numberDigits.length in 3..15
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Your local emergency number", style = MaterialTheme.typography.titleLarge)
-            Text("Save a number verified for your current area. SheSafe does not guess emergency numbers, and this guide does not place calls automatically.", style = MaterialTheme.typography.bodySmall)
-            OutlinedTextField(
-                value = emergencyNumber,
-                onValueChange = { emergencyNumber = it.filter { ch -> ch.isDigit() || ch == '+' || ch == ' ' || ch == '-' }.take(24); saved = false },
-                label = { Text("Verified local emergency number") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Button(
-                onClick = {
-                    val normalized = (if (emergencyNumber.trim().startsWith("+")) "+" else "") + numberDigits
-                    saved = prefs.edit().putString("offline_emergency_number", normalized).commit()
-                    if (saved) storedEmergencyNumber = normalized
-                },
-                enabled = validEmergencyNumber,
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Save emergency number on this device") }
-            if (saved) Text("Saved securely on this device.", color = MaterialTheme.colorScheme.primary)
-            if (storedEmergencyNumber.isNotBlank()) {
-                OutlinedButton(
-                    onClick = {
-                        saved = prefs.edit().remove("offline_emergency_number").commit()
-                        if (saved) {
-                            emergencyNumber = ""
-                            storedEmergencyNumber = ""
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Clear saved emergency number") }
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 13.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Surface(shape = RoundedCornerShape(15.dp), color = Color(0xFFFFEDF3), modifier = Modifier.size(43.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(icon, fontSize = 22.sp, color = ShePink, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = Color(0xFFAAA3B1), modifier = Modifier.size(19.dp))
             }
-            OutlinedButton(
-                onClick = {
-                    val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(emergencyNumber.trim())))
-                    try { context.startActivity(dialIntent) } catch (_: Exception) { saved = false }
-                },
-                enabled = validEmergencyNumber,
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Open phone dialer") }
-            HorizontalDivider()
-            Text("If you feel unsafe", style = MaterialTheme.typography.titleMedium)
-            Text("1. Move toward a populated, well-lit place or a staffed public location when it is safe to do so.")
-            Text("2. Call your saved local emergency number or ask a nearby trusted person to call.")
-            Text("3. Contact a trusted person and tell them your location, direction of travel and a clear landmark.")
-            Text("4. Keep your phone available; reduce screen brightness and conserve battery if power is low.")
-            Text("5. Avoid confronting a threatening person. Follow instructions from local emergency responders.")
-            Text("6. If mobile data is unavailable, a normal carrier voice call or SMS may still work when cellular service and your plan allow it.")
-            HorizontalDivider()
-            Text("Limitations", style = MaterialTheme.typography.titleMedium)
-            Text("This guide is stored in the app and works offline. Emergency-number accuracy, cellular coverage, SIM availability and device permissions are not guaranteed. Do not rely on the app as your only way to get help.", style = MaterialTheme.typography.bodySmall)
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium)
+                Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }
@@ -1289,188 +1337,6 @@ private fun SosLiveLocationConsentCard() {
         }
     }
 }
-
-@Composable
-private fun SafeJourneyCard() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var destination by remember { mutableStateOf(SafeJourneyStore.destination(context)) }
-    var minutes by remember { mutableStateOf("30") }
-    var active by remember { mutableStateOf(SafeJourneyStore.active(context)) }
-    var notifyGuardian by remember { mutableStateOf(SafeJourneyStore.guardianPromptEnabled(context)) }
-    var shareJourneyLocation by remember { mutableStateOf(false) }
-    var creatingJourneyShare by remember { mutableStateOf(false) }
-    var journeyMessage by remember { mutableStateOf<String?>(null) }
-    var journeyShareUrl by remember { mutableStateOf(SecureStorage.preferences(context).getString("remote_location_share_url", null).takeIf { SecureStorage.preferences(context).getString("remote_location_purpose", null) == "JOURNEY" }) }
-    val journeyLocationPermissionGranted =
-        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-    val reminderStatus = JourneyReminderStatusPolicy.assess(active, SafeJourneyStore.eta(context), System.currentTimeMillis())
-    fun notificationsEnabledNow(): Boolean {
-        val appEnabled = androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
-        val permissionGranted = android.os.Build.VERSION.SDK_INT < 33 ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
-        val channelImportance = if (android.os.Build.VERSION.SDK_INT >= 26) {
-            manager.getNotificationChannel("safe_journey_checkin")?.importance
-        } else null
-        return JourneyNotificationPolicy.notificationsAvailable(appEnabled, permissionGranted, channelImportance)
-    }
-    val notificationsEnabled = notificationsEnabledNow()
-    fun startJourneyWithRemoteSession(session: FirebaseLocationSharing.ShareSession?) {
-        val value = minutes.toIntOrNull() ?: return
-        if (session != null) {
-            SecureStorage.preferences(context).edit()
-                .putString("remote_location_session_id", session.sessionId)
-                .putString("remote_location_share_url", session.shareUrl)
-                .putString("remote_location_purpose", "JOURNEY")
-                .putBoolean("remote_location_sharing_active", true)
-                .commit()
-            journeyShareUrl = session.shareUrl
-            runCatching { LocationSharingService.start(context, session.sessionId, "JOURNEY") }
-                .onFailure {
-                    FirebaseLocationSharing.stopSession(session.sessionId)
-                    SecureStorage.preferences(context).edit().remove("remote_location_session_id")
-                        .remove("remote_location_share_url").remove("remote_location_purpose")
-                        .putBoolean("remote_location_sharing_active", false).commit()
-                    journeyMessage = "Could not start location service; guardian link revoked."
-                    return
-                }
-        }
-        active = SafeJourneyStore.start(context, destination.ifBlank { "your destination" }, value, notifyGuardian)
-        if (!active && session != null) {
-            FirebaseLocationSharing.stopSession(session.sessionId)
-            LocationSharingService.stop(context)
-            SecureStorage.preferences(context).edit().remove("remote_location_session_id")
-                .remove("remote_location_share_url").remove("remote_location_purpose")
-                .putBoolean("remote_location_sharing_active", false).commit()
-            journeyShareUrl = null
-        }
-        journeyMessage = JourneyNotificationPolicy.startMessage(active, notificationsEnabledNow()) +
-            if (active && session != null) " Live location sharing is on until you check in, cancel, or the link expires." else ""
-    }
-    fun scheduleJourney() {
-        val value = minutes.toIntOrNull()
-        if (value == null || value !in 1..1440) {
-            journeyMessage = "Enter a check-in time between 1 and 1440 minutes."
-            return
-        }
-        if (shareJourneyLocation) {
-            if (SecureStorage.preferences(context).getBoolean("remote_location_sharing_active", false) &&
-                !SecureStorage.preferences(context).getString("remote_location_session_id", null).isNullOrBlank()) {
-                journeyMessage = "Another guardian location session is already active. Stop it before starting Safe Journey sharing."
-                return
-            }
-            if (!journeyLocationPermissionGranted) {
-                journeyMessage = "Grant foreground location permission in Profile & settings before enabling live journey sharing."
-                return
-            }
-            creatingJourneyShare = true
-            FirebaseLocationSharing.createSession(
-                context, "JOURNEY", (value + 15).coerceIn(5, 1440)
-            ) { result ->
-                creatingJourneyShare = false
-                result.onSuccess { startJourneyWithRemoteSession(it) }
-                    .onFailure { journeyMessage = "Could not create live journey share: " + (it.message ?: "Firebase unavailable") }
-            }
-        } else startJourneyWithRemoteSession(null)
-    }
-    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
-        // A denied notification permission must not prevent saving an in-app journey reminder.
-        scheduleJourney()
-    }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Safe Journey", style = MaterialTheme.typography.titleLarge)
-            Text("Set an arrival check-in reminder. Guardian notification is optional and always requires your confirmation.", style = MaterialTheme.typography.bodySmall)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Offer guardian notification if check-in is missed")
-                    Text("If you still have not checked in 10 minutes after the due reminder, SheSafe offers a notification with an SMS draft to your primary contact. You review and send it.", style = MaterialTheme.typography.bodySmall)
-                }
-                Switch(
-                    modifier = Modifier.semantics {
-                        contentDescription = "Offer guardian notification if check-in is missed"
-                        stateDescription = if (notifyGuardian) "On" else "Off"
-                    },
-                    checked = notifyGuardian,
-                    onCheckedChange = { notifyGuardian = it },
-                    enabled = !active
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Share live location during this journey")
-                    Text(
-                        if (!journeyLocationPermissionGranted) "Grant foreground location permission first. Sharing is off by default."
-                        else "Optional and off by default. Creates a temporary guardian link; latest fixes upload while the visible location service runs. Check-in or cancellation revokes the link.",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-                Switch(
-                    checked = shareJourneyLocation,
-                    onCheckedChange = { shareJourneyLocation = it },
-                    enabled = !active && !creatingJourneyShare && journeyLocationPermissionGranted
-                )
-            }
-            if (creatingJourneyShare) Text("Creating temporary guardian link…", style = MaterialTheme.typography.bodySmall)
-            if (!notificationsEnabled) Text("Notifications are disabled. You can still save and view the journey ETA here, but Android may not show the reminder notification.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            OutlinedTextField(destination, { destination = it }, label = { Text("Destination (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(4) }, label = { Text("Check-in after minutes (1–1440)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            journeyMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            if (active) {
-                Text("Journey reminder active for: " + SafeJourneyStore.destination(context))
-                if (!journeyShareUrl.isNullOrBlank() && SecureStorage.preferences(context).getString("remote_location_purpose", null) == "JOURNEY") {
-                    Text("Live guardian location sharing is enabled until check-in/cancellation or expiry.", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
-                    OutlinedButton(onClick = {
-                        val sendIntent = Intent(Intent.ACTION_SEND).setType("text/plain")
-                            .putExtra(Intent.EXTRA_TEXT, "My temporary SheSafe Safe Journey location link: " + journeyShareUrl)
-                        runCatching { context.startActivity(Intent.createChooser(sendIntent, "Share guardian location link")) }
-                            .onFailure { journeyMessage = "Could not open share options: " + (it.message ?: "unknown error") }
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Share guardian link") }
-                }
-                when (reminderStatus) {
-                    JourneyReminderStatusPolicy.Status.SCHEDULED -> Text("Check-in is scheduled for " + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(SafeJourneyStore.eta(context))), style = MaterialTheme.typography.bodySmall)
-                    JourneyReminderStatusPolicy.Status.DUE -> Text("Scheduled check-in time has passed. Android may delay notifications; check in now or use HELP if you need assistance.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                    JourneyReminderStatusPolicy.Status.INACTIVE -> Unit
-                }
-                Button(onClick = {
-                    val cleared = SafeJourneyStore.checkIn(context)
-                    if (cleared) { active = false; journeyShareUrl = null }
-                    journeyMessage = if (cleared) "Journey checked in. Any journey guardian link has been revoked." else "Could not save check-in; reminder remains active."
-                }, modifier = Modifier.fillMaxWidth()) { Text("I'm safe — check in") }
-                OutlinedButton(onClick = {
-                    val cleared = SafeJourneyStore.checkIn(context)
-                    if (cleared) { active = false; journeyShareUrl = null }
-                    journeyMessage = if (cleared) "Journey reminder cancelled. Any journey guardian link has been revoked." else "Could not cancel reminder; it remains active."
-                }, modifier = Modifier.fillMaxWidth()) { Text("Cancel journey reminder") }
-            } else {
-                Button(
-                    onClick = {
-                        val value = minutes.toIntOrNull()
-                        if (value != null && value in 1..1440) {
-                            if (android.os.Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            } else {
-                                scheduleJourney()
-                            }
-                        }
-                    },
-                    enabled = minutes.toIntOrNull()?.let { it in 1..1440 } == true,
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Start journey check-in") }
-            }
-        }
-    }
-}
-
 
 @Composable
 private fun MedicalIdCard() {

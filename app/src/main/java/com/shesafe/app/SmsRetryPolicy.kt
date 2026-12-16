@@ -15,7 +15,7 @@ object SmsRetryPolicy {
         retryCount >= 0 && maxRetries > 0 && retryCount < maxRetries
 
     fun shouldScheduleAfterSubmissionFailure(rejectedSegments: Int, retryCount: Int, maxRetries: Int): Boolean =
-        rejectedSegments > 0 && retryAllowed(retryCount, maxRetries)
+        rejectedSegments in 1..255 && retryAllowed(retryCount, maxRetries)
 
     fun isValidCallback(
         partIndex: Int,
@@ -30,8 +30,11 @@ object SmsRetryPolicy {
 
     /** Accept one terminal callback per part and attempt; newer retries may supersede older states. */
     fun shouldApplyCallback(existingStatus: String, existingAttempt: Int, incomingAttempt: Int): Boolean =
-        incomingAttempt >= 0 && (incomingAttempt > existingAttempt ||
-            incomingAttempt == existingAttempt && existingStatus == "Pending")
+        existingStatus in setOf("Pending", "OK", "FAILED") &&
+            existingAttempt >= -1 && incomingAttempt >= 0 &&
+            (existingStatus == "Pending" || existingAttempt >= 0) &&
+            (incomingAttempt > existingAttempt ||
+                incomingAttempt == existingAttempt && existingStatus == "Pending")
 
     fun failedSegments(statuses: List<String>): List<Int>? {
         if (statuses.isEmpty() || statuses.any { it !in terminalStates }) return null

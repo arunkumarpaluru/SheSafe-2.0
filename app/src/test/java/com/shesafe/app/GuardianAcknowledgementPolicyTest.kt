@@ -10,10 +10,53 @@ class GuardianAcknowledgementPolicyTest {
         assertFalse(GuardianAcknowledgementPolicy.isEventRecipient("+91 98765-43211", listOf("+919876543210")))
     }
 
+    @Test fun rejectsMalformedPhoneNumbersInsteadOfNormalizingThem() {
+        val recipients = listOf("+919876543210")
+        assertFalse(GuardianAcknowledgementPolicy.isEventRecipient("++91 98765 43210", recipients))
+        assertFalse(GuardianAcknowledgementPolicy.isEventRecipient("91+9876543210", recipients))
+        assertFalse(GuardianAcknowledgementPolicy.isEventRecipient("call +91 98765 43210", recipients))
+        assertFalse(GuardianAcknowledgementPolicy.isEventRecipient("123", recipients))
+    }
+
+    @Test fun phoneMatchingUsesAsciiDigitsAndIgnoresAllowedSeparators() {
+        assertTrue(GuardianAcknowledgementPolicy.isEventRecipient(
+            "+91 (98765)-43210", listOf("+919876543210")
+        ))
+        assertFalse(GuardianAcknowledgementPolicy.isEventRecipient(
+            "＋９１ ９８７６５ ４３２１０", listOf("+919876543210")
+        ))
+        assertFalse(GuardianAcknowledgementPolicy.isEventRecipient(
+            "٩١ ٩٨٧٦٥ ٤٣٢١٠", listOf("+919876543210")
+        ))
+    }
+
     @Test fun rejectsBlankPhoneAndBlankReply() {
         val recipients = listOf("+919876543210")
         assertFalse(GuardianAcknowledgementPolicy.isValidReply("", "I'm safe", recipients))
         assertFalse(GuardianAcknowledgementPolicy.isValidReply("+919876543210", "  ", recipients))
+    }
+
+    @Test fun rejectsControlCharactersInGuardianReplies() {
+        assertFalse(
+            GuardianAcknowledgementPolicy.isValidReply(
+                "+919876543210",
+                "I'm safe\u0000",
+                listOf("+919876543210")
+            )
+        )
+    }
+
+    @Test fun rejectsBidirectionalAndZeroWidthFormattingCharactersInReplies() {
+        val recipients = listOf("+919876543210")
+        assertFalse(GuardianAcknowledgementPolicy.isValidReply(
+            "+919876543210", "I'm safe\u202E", recipients
+        ))
+        assertFalse(GuardianAcknowledgementPolicy.isValidReply(
+            "+919876543210", "I'm\u200Bs safe", recipients
+        ))
+        assertTrue(GuardianAcknowledgementPolicy.isValidReply(
+            "+919876543210", "I'm safe\nI will call soon.", recipients
+        ))
     }
 
     @Test fun rejectsRepliesLongerThanFiveHundredCharacters() {

@@ -26,6 +26,12 @@ class SmsRetryPolicyTest {
         assertEquals(false, SmsRetryPolicy.retryAllowed(0, -1))
     }
 
+    @Test fun submissionFailureRetryRejectsInvalidSegmentCounts() {
+        assertEquals(false, SmsRetryPolicy.shouldScheduleAfterSubmissionFailure(-1, 0, 2))
+        assertEquals(false, SmsRetryPolicy.shouldScheduleAfterSubmissionFailure(256, 0, 2))
+        assertEquals(false, SmsRetryPolicy.shouldScheduleAfterSubmissionFailure(Int.MAX_VALUE, 0, 2))
+    }
+
     @Test fun schedulesAnotherBoundedAttemptWhenSubmissionIsRejected() {
         assertEquals(true, SmsRetryPolicy.shouldScheduleAfterSubmissionFailure(1, 1, 2))
         assertEquals(true, SmsRetryPolicy.shouldScheduleAfterSubmissionFailure(2, 0, 2))
@@ -111,8 +117,28 @@ class SmsRetryPolicyTest {
         assertEquals(false, SmsRetryPolicy.shouldApplyCallback("OK", 1, 0))
     }
 
+    @Test fun callbackPolicyRejectsCorruptStoredAttemptState() {
+        assertEquals(false, SmsRetryPolicy.shouldApplyCallback("Pending", -2, 0))
+        assertEquals(true, SmsRetryPolicy.shouldApplyCallback("Pending", -1, 0))
+    }
+
     @Test fun callbackPolicyRejectsNegativeAttempt() {
         assertEquals(false, SmsRetryPolicy.shouldApplyCallback("Pending", -1, -1))
+    }
+
+    @Test fun callbackPolicyRejectsUnknownStoredStatusEvenForNewerAttempt() {
+        assertEquals(false, SmsRetryPolicy.shouldApplyCallback("UNKNOWN", 0, 1))
+        assertEquals(false, SmsRetryPolicy.shouldApplyCallback("", -1, 0))
+    }
+
+    @Test fun callbackPolicyRejectsTerminalStatusWithoutAStoredAttempt() {
+        assertEquals(false, SmsRetryPolicy.shouldApplyCallback("OK", -1, 0))
+        assertEquals(false, SmsRetryPolicy.shouldApplyCallback("FAILED", -1, 0))
+    }
+
+    @Test fun callbackPolicyAllowsKnownTerminalStateToBeSupersededByRetry() {
+        assertEquals(true, SmsRetryPolicy.shouldApplyCallback("FAILED", 0, 1))
+        assertEquals(true, SmsRetryPolicy.shouldApplyCallback("OK", 0, 1))
     }
 
     @Test fun allSuccessfulSegmentsProduceNoRetryTargets() {

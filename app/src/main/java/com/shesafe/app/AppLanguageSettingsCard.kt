@@ -26,13 +26,13 @@ fun AppLanguageSettingsCard() {
     var secondary by remember { mutableStateOf(AppLocaleManager.secondaryLanguage(context)) }
     var primaryExpanded by remember { mutableStateOf(false) }
     var secondaryExpanded by remember { mutableStateOf(false) }
-    val current = AppLanguagePolicy.languages.firstOrNull { it.tag == selected }
-    val second = AppLanguagePolicy.languages.firstOrNull { it.tag == secondary }
+    val current = AppLanguagePolicy.localizedLanguages.firstOrNull { it.tag == selected }
+    val second = AppLanguagePolicy.localizedLanguages.firstOrNull { it.tag == secondary }
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Primary app language", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
-            Text("Choose the language used for app screens and the first SOS message.")
+            Text("Choose a bundled language for navigation and the first SOS message. Some app screens are still in English.")
             Button(onClick = { primaryExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (selected == AppLanguagePolicy.SYSTEM) "Use device language" else current?.label ?: "Use device language")
             }
@@ -43,7 +43,7 @@ fun AppLanguageSettingsCard() {
                     AppLocaleManager.setLanguage(context, selected)
                     (context as? Activity)?.recreate()
                 })
-                AppLanguagePolicy.languages.forEach { language ->
+                AppLanguagePolicy.localizedLanguages.forEach { language ->
                     DropdownMenuItem(text = { Text(language.label) }, onClick = {
                         primaryExpanded = false
                         selected = language.tag
@@ -63,7 +63,7 @@ fun AppLanguageSettingsCard() {
                     secondary = ""
                     AppLocaleManager.setSecondaryLanguage(context, secondary)
                 })
-                AppLanguagePolicy.languages.forEach { language ->
+                AppLanguagePolicy.localizedLanguages.forEach { language ->
                     DropdownMenuItem(text = { Text(language.label) }, onClick = {
                         secondaryExpanded = false
                         secondary = language.tag

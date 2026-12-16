@@ -11,6 +11,34 @@ data class MedicalProfile(
     val emergencyNote: String = ""
 )
 
+object MedicalProfilePolicy {
+    private val disallowedFormatCodePoints = setOf(0x061C, 0x200E, 0x200F, 0x2060, 0xFEFF)
+
+    private fun clean(value: String, limit: Int): String =
+        value
+            .map { character ->
+                if (character.isISOControl() && character != '\n' && character != '\t') ' '
+                else character
+            }
+            .filter { character ->
+                character.code !in disallowedFormatCodePoints &&
+                    character.code !in 0x202A..0x202E &&
+                    character.code !in 0x2066..0x206F
+            }
+            .joinToString("")
+            .replace(Regex("[ \t]*\n[ \t]*"), "\n")
+            .trim()
+            .take(limit)
+
+    fun sanitize(profile: MedicalProfile): MedicalProfile = MedicalProfile(
+        bloodGroup = clean(profile.bloodGroup, 24),
+        allergies = clean(profile.allergies, 500),
+        conditions = clean(profile.conditions, 500),
+        medications = clean(profile.medications, 500),
+        emergencyNote = clean(profile.emergencyNote, 500)
+    )
+}
+
 object MedicalIdStore {
     private const val PROFILE_KEY = "medical_profile"
     private const val INCLUDE_IN_SOS_KEY = "medical_id_include_in_sos"
@@ -23,19 +51,22 @@ object MedicalIdStore {
         val raw = SecureStorage.preferences(context).getString(PROFILE_KEY, "{}") ?: "{}"
         return try {
             val o = JSONObject(raw)
-            MedicalProfile(
-                o.optString("bloodGroup"), o.optString("allergies"),
-                o.optString("conditions"), o.optString("medications"), o.optString("emergencyNote")
+            MedicalProfilePolicy.sanitize(
+                MedicalProfile(
+                    o.optString("bloodGroup"), o.optString("allergies"),
+                    o.optString("conditions"), o.optString("medications"), o.optString("emergencyNote")
+                )
             )
         } catch (_: Exception) { MedicalProfile() }
     }
     fun save(context: Context, profile: MedicalProfile) {
+        val safe = MedicalProfilePolicy.sanitize(profile)
         val value = JSONObject()
-            .put("bloodGroup", profile.bloodGroup.take(24))
-            .put("allergies", profile.allergies.take(500))
-            .put("conditions", profile.conditions.take(500))
-            .put("medications", profile.medications.take(500))
-            .put("emergencyNote", profile.emergencyNote.take(500))
+            .put("bloodGroup", safe.bloodGroup)
+            .put("allergies", safe.allergies)
+            .put("conditions", safe.conditions)
+            .put("medications", safe.medications)
+            .put("emergencyNote", safe.emergencyNote)
         SecureStorage.preferences(context).edit().putString(PROFILE_KEY, value.toString()).apply()
     }
 }

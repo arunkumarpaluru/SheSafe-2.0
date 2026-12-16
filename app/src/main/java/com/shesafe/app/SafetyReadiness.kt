@@ -10,18 +10,23 @@ import android.os.BatteryManager
 import android.os.PowerManager
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.app.NotificationManagerCompat
 
 data class ReadinessItem(val label: String, val state: String, val detail: String)
 
@@ -52,15 +57,24 @@ object SafetyReadiness {
         } catch (_: Exception) { -1 }
         val messagingHardware = context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_MESSAGING)
         val callingHardware = context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_CALLING)
-        val airplaneMode = try {
+        val airplaneMode: Boolean? = try {
             Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1
-        } catch (_: Exception) { false }
+        } catch (_: Exception) { null }
         val cellularStatus = CellularReadinessPolicy.assess(airplaneMode, messagingHardware, callingHardware)
         val accelerometer = try { (context.getSystemService(Context.SENSOR_SERVICE) as android.hardware.SensorManager).getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER) != null } catch (_: Exception) { false }
         val microphone = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         val camera = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-        val notifications = Build.VERSION.SDK_INT < 33 ||
+        val appNotificationsEnabled = try {
+            NotificationManagerCompat.from(context).areNotificationsEnabled()
+        } catch (_: Exception) { false }
+        val notificationPermissionGranted = Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val notifications = appNotificationsEnabled && notificationPermissionGranted
+        val notificationDetail = when {
+            !appNotificationsEnabled -> "App notifications are disabled in Android settings"
+            !notificationPermissionGranted -> "Notification permission is not granted"
+            else -> "Notifications are available for optional local alerts and visible location sessions"
+        }
         val batterySaver = try {
             (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isPowerSaveMode
         } catch (_: Exception) { false }
@@ -81,7 +95,7 @@ object SafetyReadiness {
             ReadinessItem("Shake trigger", if (accelerometer) "Available" else "Unavailable", if (accelerometer) "Accelerometer detected; shake trigger is active only while the app is foregrounded" else "No accelerometer detected; shake SOS is unavailable"),
             ReadinessItem("Audio evidence", if (microphone) "Granted" else "Not granted", if (microphone) "Microphone permission is available for user-started audio evidence capture" else "Grant only if you plan to record audio evidence"),
             ReadinessItem("Camera", if (camera) "Granted" else "Not granted", if (camera) "Camera permission granted for optional safety tools" else "Grant only if you plan to use camera features"),
-            ReadinessItem("Notifications", if (notifications) "Granted" else "Action needed", if (notifications) "Journey reminders can post notifications" else "Allow notifications for journey check-in reminders"),
+            ReadinessItem("Notifications", if (notifications) "Available" else "Action needed", notificationDetail),
             ReadinessItem("Battery saver", powerStatus.label, powerStatus.detail),
             ReadinessItem("Battery", batteryStatus.label, batteryStatus.detail)
         )
@@ -90,7 +104,7 @@ object SafetyReadiness {
 
 @Composable
 fun SafetyReadinessCard(items: List<ReadinessItem>) {
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(23.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Emergency readiness", style = MaterialTheme.typography.titleLarge)
             Text("A device check, not a guarantee that an emergency action will succeed.", style = MaterialTheme.typography.bodySmall)

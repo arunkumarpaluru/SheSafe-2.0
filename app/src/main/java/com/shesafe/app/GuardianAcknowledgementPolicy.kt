@@ -1,8 +1,13 @@
 package com.shesafe.app
 
 object GuardianAcknowledgementPolicy {
-    fun normalizePhone(value: String): String =
-        value.filter { it.isDigit() || it == '+' }
+    fun normalizePhone(value: String): String {
+        val candidate = value.trim()
+        if (!candidate.matches(Regex("^\\+?[0-9 ()-]+$"))) return ""
+        val digits = candidate.filter { it in '0'..'9' }
+        if (digits.length !in 7..15) return ""
+        return (if (candidate.startsWith("+")) "+" else "") + digits
+    }
 
     fun isEventRecipient(enteredPhone: String, savedPhones: List<String>): Boolean {
         val normalized = normalizePhone(enteredPhone)
@@ -10,5 +15,9 @@ object GuardianAcknowledgementPolicy {
     }
 
     fun isValidReply(enteredPhone: String, reply: String, savedPhones: List<String>): Boolean =
-        isEventRecipient(enteredPhone, savedPhones) && reply.isNotBlank() && reply.length <= 500
+        isEventRecipient(enteredPhone, savedPhones) && reply.isNotBlank() &&
+            reply.length <= 500 && reply.none { character ->
+                (character.isISOControl() && !character.isWhitespace()) ||
+                    Character.getType(character) == Character.FORMAT.toInt()
+            }
 }

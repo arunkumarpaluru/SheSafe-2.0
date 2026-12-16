@@ -12,6 +12,11 @@ class CachedLocationPolicyTest {
         assertEquals("Last known device location", assess())
     }
 
+    @Test fun staleAgeBoundaryIsInclusiveOnlyAfterTwoMinutes() {
+        assertEquals("Last known device location", assess(timestamp = 1_000_000L, now = 1_120_000L))
+        assertEquals("LAST KNOWN LOCATION — MAY BE OUTDATED", assess(timestamp = 1_000_000L, now = 1_120_001L))
+    }
+
     @Test fun staleFixIsExplicitlyMarkedOutdated() {
         assertEquals("LAST KNOWN LOCATION — MAY BE OUTDATED", assess(timestamp = 1L, now = 121_002L))
     }
@@ -36,6 +41,28 @@ class CachedLocationPolicyTest {
         assertEquals(0L, CachedLocationPolicy.ageMinutes(1_010_000L, 1_000_000L))
     }
 
+    @Test fun rejectsUninitializedClockForCachedLocationAssessment() {
+        assertNull(assess(timestamp = 1_000_000L, now = 0L))
+        assertNull(assess(timestamp = 1_000_000L, now = -1L))
+    }
+
+    @Test fun acceptsFutureClockSkewAtThirtySecondBoundary() {
+        assertEquals(
+            "Last known device location",
+            assess(timestamp = 1_030_000L, now = 1_000_000L)
+        )
+    }
+
+    @Test fun rejectsExtremeFutureTimestampWithoutOverflow() {
+        assertNull(assess(timestamp = Long.MAX_VALUE, now = 1_000_000L))
+    }
+
+    @Test fun ageMinutesHandlesInvalidAndExtremeTimestampsSafely() {
+        assertEquals(0L, CachedLocationPolicy.ageMinutes(Long.MIN_VALUE, Long.MAX_VALUE))
+        assertEquals(0L, CachedLocationPolicy.ageMinutes(Long.MAX_VALUE, Long.MIN_VALUE))
+        assertEquals((Long.MAX_VALUE - 1L) / 60_000L, CachedLocationPolicy.ageMinutes(1L, Long.MAX_VALUE))
+    }
+
     @Test fun invalidAccuracyIsRejectedWhenProvided() {
         assertNull(assess(accuracy = Float.NaN))
         assertNull(assess(accuracy = -1f))
@@ -43,5 +70,15 @@ class CachedLocationPolicyTest {
 
     @Test fun accuracyIsIgnoredWhenNotProvided() {
         assertEquals("Last known device location", assess(hasAccuracy = false, accuracy = Float.NaN))
+    }
+
+    @Test fun futureTimestampSkewIsAcceptedOnlyThroughThirtySeconds() {
+        assertEquals("Last known device location", assess(timestamp = 1_030_000L, now = 1_000_000L))
+        assertNull(assess(timestamp = 1_030_001L, now = 1_000_000L))
+    }
+
+    @Test fun accuracyWarningStartsOnlyAboveOneHundredMeters() {
+        assertEquals("Last known device location", assess(accuracy = 100f))
+        assertEquals("Last known location — low accuracy", assess(accuracy = 100.01f))
     }
 }

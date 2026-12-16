@@ -11,5 +11,5 @@ internal object HistoryRetentionPolicy {
         requested.takeIf { it in supportedLimits } ?: DEFAULT_LIMIT
 
     fun shouldRemoveOldest(currentCount: Int, requestedLimit: Int): Boolean =
-        currentCount > normalize(requestedLimit)
+        currentCount > 0 && currentCount > normalize(requestedLimit)
 }

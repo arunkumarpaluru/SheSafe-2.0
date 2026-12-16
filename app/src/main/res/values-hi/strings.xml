@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">शी सेफ 2.0</string>
+    <string name="nav_home">होम</string>
+    <string name="nav_sos">एसओएस</string>
+    <string name="nav_history">इतिहास</string>
+    <string name="nav_profile">प्रोफ़ाइल</string>
     <string name="sos_sms_body">शी सेफ आपातकालीन अलर्ट\nघटना: %1$s\nसमय: %2$s\n%3$s\nकृपया मुझसे संपर्क करें और सहायता की व्यवस्था करें।</string>
 </resources>

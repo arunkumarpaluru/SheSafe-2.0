@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -21,6 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -36,10 +40,11 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
     var lastFix by remember { mutableLongStateOf(prefs.getLong("location_session_last_fix", 0L)) }
     var pointCount by remember { mutableIntStateOf(runCatching { org.json.JSONArray(prefs.getString("location_session_points", "[]")).length() }.getOrDefault(0)) }
     var status by remember { mutableStateOf<String?>(null) }
-    var selectedPhone by remember { mutableStateOf(contacts.firstOrNull { it.primary }?.phone ?: contacts.firstOrNull()?.phone.orEmpty()) }
+    var selectedPhone by remember(contacts) { mutableStateOf(contacts.firstOrNull { it.primary }?.phone ?: contacts.firstOrNull()?.phone.orEmpty()) }
     var retention by remember { mutableIntStateOf(prefs.getInt("location_session_retention", 500).coerceIn(10, 500)) }
     var remoteConsent by remember { mutableStateOf(false) }
     var remoteActive by remember { mutableStateOf(prefs.getBoolean("remote_location_sharing_active", false)) }
+    var remoteExpiresAt by remember { mutableLongStateOf(prefs.getLong("remote_location_share_expires_at", 0L)) }
     var shareUrl by remember { mutableStateOf(prefs.getString("remote_location_share_url", null)) }
     var creatingShare by remember { mutableStateOf(false) }
     var uploadAttempt by remember { mutableLongStateOf(prefs.getLong("remote_location_last_upload_attempt", 0L)) }
@@ -48,16 +53,54 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
     var uploadError by remember { mutableStateOf(prefs.getString("remote_location_last_upload_error", null)) }
     var providerAvailable by remember { mutableStateOf(prefs.getBoolean("location_session_provider_available", true)) }
 
-    fun remoteSessionAlreadyActive(): Boolean =
-        prefs.getBoolean("remote_location_sharing_active", false) &&
+    fun expireRemoteSessionIfNeeded(): Boolean {
+        val sessionId = prefs.getString("remote_location_session_id", null)
+        val expiry = prefs.getLong("remote_location_share_expires_at", 0L)
+        val hasStoredShare = prefs.getBoolean("remote_location_sharing_active", false) ||
+            !sessionId.isNullOrBlank() ||
+            !prefs.getString("remote_location_share_url", null).isNullOrBlank()
+        if (!hasStoredShare) return false
+        if (LocationShareSessionPolicy.hasUsableLocalMetadata(sessionId, expiry, System.currentTimeMillis())) {
+            return false
+        }
+
+        // Missing or malformed expiry metadata must not leave an apparently active
+        // link in the UI. Queue revocation whenever the session ID is still valid.
+        val queued = sessionId?.let { GuardianShareRevocationScheduler.enqueue(context, it) } ?: false
+        LocationSharingService.stop(context)
+        val cleared = prefs.edit()
+            .remove("remote_location_session_id")
+            .remove("remote_location_share_url")
+            .remove("remote_location_purpose")
+            .remove("remote_location_share_expires_at")
+            .putBoolean("remote_location_sharing_active", false)
+            .commit()
+        active = false
+        remoteActive = false
+        remoteExpiresAt = 0L
+        shareUrl = null
+        status = if (queued && cleared) {
+            "Guardian share metadata was invalid or expired. Remote revocation cleanup is queued."
+        } else {
+            "Guardian share metadata was invalid or expired. Local sharing stopped; remote access remains subject to server-side expiry."
+        }
+        return true
+    }
+
+    fun remoteSessionAlreadyActive(): Boolean {
+        expireRemoteSessionIfNeeded()
+        return prefs.getBoolean("remote_location_sharing_active", false) &&
             !prefs.getString("remote_location_session_id", null).isNullOrBlank()
+    }
 
     fun refresh() {
-        active = prefs.getBoolean("location_session_active", false)
+        val expired = expireRemoteSessionIfNeeded()
+        active = if (expired) false else prefs.getBoolean("location_session_active", false)
         lastFix = prefs.getLong("location_session_last_fix", 0L)
         pointCount = runCatching { org.json.JSONArray(prefs.getString("location_session_points", "[]")).length() }.getOrDefault(0)
-        remoteActive = prefs.getBoolean("remote_location_sharing_active", false)
-        shareUrl = prefs.getString("remote_location_share_url", null)
+        remoteActive = if (expired) false else prefs.getBoolean("remote_location_sharing_active", false)
+        remoteExpiresAt = if (expired) 0L else prefs.getLong("remote_location_share_expires_at", 0L)
+        shareUrl = if (expired) null else prefs.getString("remote_location_share_url", null)
         uploadAttempt = prefs.getLong("remote_location_last_upload_attempt", 0L)
         uploadSuccess = prefs.getLong("remote_location_last_upload_success", 0L)
         uploadFailed = prefs.getBoolean("remote_location_last_upload_failed", false)
@@ -95,22 +138,33 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                     FirebaseLocationSharing.createSession(context, "MANUAL") { result ->
                         creatingShare = false
                         result.onSuccess { session ->
-                            prefs.edit()
+                            val stored = prefs.edit()
                                 .putString("remote_location_session_id", session.sessionId)
                                 .putString("remote_location_share_url", session.shareUrl)
                                 .putString("remote_location_purpose", "MANUAL")
+                                .putLong("remote_location_share_expires_at", session.expiresAtMillis)
                                 .putBoolean("remote_location_sharing_active", true)
                                 .commit()
+                            if (!stored) {
+                                val queued = GuardianShareRevocationScheduler.enqueue(context, session.sessionId)
+                                if (!queued) FirebaseLocationSharing.stopSession(session.sessionId)
+                                status = "Could not save the session securely; remote revocation was requested and the link expires automatically."
+                                return@onSuccess
+                            }
                             shareUrl = session.shareUrl
+                            remoteExpiresAt = session.expiresAtMillis
                             remoteActive = true
                             runCatching { LocationSharingService.start(context, session.sessionId, "MANUAL"); active = true }
                                 .onSuccess { status = "Live sharing started. Send the guardian link using the SMS composer below." }
                                 .onFailure {
-                                    FirebaseLocationSharing.stopSession(session.sessionId)
+                                    val queued = GuardianShareRevocationScheduler.enqueue(context, session.sessionId)
+                                    if (!queued) FirebaseLocationSharing.stopSession(session.sessionId)
                                     prefs.edit().remove("remote_location_session_id").remove("remote_location_share_url")
-                                        .remove("remote_location_purpose").putBoolean("remote_location_sharing_active", false).commit()
+                                        .remove("remote_location_purpose").remove("remote_location_share_expires_at")
+                                        .putBoolean("remote_location_sharing_active", false).commit()
                                     remoteActive = false
-                                    status = "Could not start location service; remote link revoked."
+                                    shareUrl = null
+                                    status = "Could not start location service; remote revocation was requested."
                                 }
                         }.onFailure { status = "Could not create remote share: " + (it.message ?: "Firebase unavailable") }
                     }
@@ -125,7 +179,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
         }
     }
 
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(23.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text("Live location session", style = MaterialTheme.typography.titleLarge)
             Text(
@@ -163,19 +217,33 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                                 FirebaseLocationSharing.createSession(context, "MANUAL") { result ->
                                     creatingShare = false
                                     result.onSuccess { session ->
-                                        prefs.edit().putString("remote_location_session_id", session.sessionId)
+                                        val stored = prefs.edit().putString("remote_location_session_id", session.sessionId)
                                             .putString("remote_location_share_url", session.shareUrl)
                                             .putString("remote_location_purpose", "MANUAL")
+                                            .putLong("remote_location_share_expires_at", session.expiresAtMillis)
                                             .putBoolean("remote_location_sharing_active", true).commit()
+                                        if (!stored) {
+                                            val queued = GuardianShareRevocationScheduler.enqueue(context, session.sessionId)
+                                            if (!queued) FirebaseLocationSharing.stopSession(session.sessionId)
+                                            status = "Could not save the session securely; remote revocation was requested."
+                                            return@onSuccess
+                                        }
                                         shareUrl = session.shareUrl
+                                        remoteExpiresAt = session.expiresAtMillis
                                         remoteActive = true
                                         runCatching { LocationSharingService.start(context, session.sessionId, "MANUAL"); active = true }
                                             .onSuccess { status = "Live sharing started. Review and send the guardian link below." }
                                             .onFailure {
-                                                FirebaseLocationSharing.stopSession(session.sessionId)
-                                                prefs.edit().remove("remote_location_session_id").putBoolean("remote_location_sharing_active", false).commit()
+                                                val queued = GuardianShareRevocationScheduler.enqueue(context, session.sessionId)
+                                                if (!queued) FirebaseLocationSharing.stopSession(session.sessionId)
+                                                prefs.edit().remove("remote_location_session_id")
+                                                    .remove("remote_location_share_url").remove("remote_location_purpose")
+                                                    .remove("remote_location_share_expires_at")
+                                                    .putBoolean("remote_location_sharing_active", false).commit()
                                                 remoteActive = false
-                                                status = "Could not start location service; remote link revoked."
+                                                shareUrl = null
+                                                remoteExpiresAt = 0L
+                                                status = "Could not start location service; remote revocation was requested."
                                             }
                                     }.onFailure { status = "Could not create remote share: " + (it.message ?: "Firebase unavailable") }
                                 }
@@ -202,6 +270,7 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
             }
             if (remoteActive && !shareUrl.isNullOrBlank()) {
                 Text("Remote guardian sharing is enabled. Upload attempts occur approximately every 30 seconds while the foreground service and a location provider are running.", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                if (remoteExpiresAt > 0L) Text("Guardian link expires: " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(remoteExpiresAt)), style = MaterialTheme.typography.bodySmall)
                 if (!providerAvailable) Text("No permitted location provider is currently enabled. Turn on Location and check GPS/network permissions.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 if (uploadFailed) Text("Last guardian upload failed" + (uploadError?.let { " ($it)" } ?: "") + ". Check internet access and Firebase sign-in, then refresh.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 else if (uploadSuccess > 0L) Text("Last guardian upload succeeded: " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(uploadSuccess)), style = MaterialTheme.typography.bodySmall)
@@ -215,19 +284,31 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                         runCatching { context.startActivity(intent); status = "SMS composer opened. Verify the recipient and send the link yourself." }
                             .onFailure { status = "Could not open SMS composer: " + (it.message ?: "unknown error") }
                     }
-                }, enabled = contacts.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Review guardian link SMS") }
+                }, enabled = contacts.any { it.phone == selectedPhone } && !shareUrl.isNullOrBlank(), modifier = Modifier.fillMaxWidth()) { Text("Review guardian link SMS") }
                 OutlinedButton(onClick = {
                     val id = prefs.getString("remote_location_session_id", null)
-                    if (id.isNullOrBlank()) status = "No active remote session ID is stored."
-                    else FirebaseLocationSharing.stopSession(id) { result ->
-                        if (result.isSuccess) {
-                            prefs.edit().remove("remote_location_session_id").remove("remote_location_share_url")
-                                .putBoolean("remote_location_sharing_active", false).commit()
-                            remoteActive = false; shareUrl = null
-                            LocationSharingService.stop(context)
-                            active = false
-                            status = "Remote sharing stopped and guardian link revoked."
-                        } else status = "Could not confirm remote revocation. Keep the app open and retry; the link will still expire automatically."
+                    if (id.isNullOrBlank()) {
+                        status = "No active remote session ID is stored."
+                    } else {
+                        val queued = GuardianShareRevocationScheduler.enqueue(context, id)
+                        // Stop local collection immediately; the durable queue retries
+                        // remote revocation until Firebase confirms the link is inactive.
+                        LocationSharingService.stop(context)
+                        val localCleared = prefs.edit()
+                            .remove("remote_location_session_id")
+                            .remove("remote_location_share_url")
+                            .remove("remote_location_purpose")
+                            .remove("remote_location_share_expires_at")
+                            .putBoolean("remote_location_sharing_active", false)
+                            .commit()
+                        remoteActive = false
+                        shareUrl = null
+                        active = false
+                        status = if (queued && localCleared) {
+                            "Remote revocation queued. The guardian link will become inactive when the server confirms the stop, and it expires automatically."
+                        } else {
+                            "Stop requested. SheSafe will retry revocation where possible; the link still expires automatically."
+                        }
                     }
                 }, modifier = Modifier.fillMaxWidth()) { Text("Stop remote sharing and revoke link") }
             }
@@ -264,8 +345,8 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                             val lat = latest.optDouble("latitude", Double.NaN)
                             val lon = latest.optDouble("longitude", Double.NaN)
                             val captured = latest.optLong("capturedAt", 0L)
-                            if (!lat.isFinite() || !lon.isFinite() || lat !in -90.0..90.0 || lon !in -180.0..180.0 || captured <= 0L) {
-                                status = "The latest location point is invalid and was not shared."
+                            if (FreshLocationPolicy.assessment(lat, lon, captured, System.currentTimeMillis(), false, Float.NaN) == null) {
+                                status = "The latest saved location is stale or invalid. Start a fresh location session before sharing it."
                             } else {
                                 val mapUrl = "https://maps.google.com/?q=$lat,$lon"
                                 val body = "My SheSafe location snapshot (captured " + DateFormat.getDateTimeInstance().format(Date(captured)) + "): " + mapUrl + "\nThis is a point-in-time location, not continuous tracking."
@@ -275,22 +356,30 @@ fun LiveLocationSessionCard(contacts: List<EmergencyContact>) {
                             }
                         }
                     },
-                    enabled = selectedPhone.isNotBlank() && pointCount > 0,
+                    enabled = contacts.any { it.phone == selectedPhone } && pointCount > 0,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Review location SMS") }
             } else Text("Add an emergency contact to enable reviewed location sharing.", style = MaterialTheme.typography.bodySmall)
             OutlinedButton(
                 onClick = {
                     val remoteId = prefs.getString("remote_location_session_id", null)
-                    if (!remoteId.isNullOrBlank()) FirebaseLocationSharing.stopSession(remoteId)
+                    if (!remoteId.isNullOrBlank() &&
+                        !GuardianShareRevocationScheduler.enqueue(context, remoteId)) {
+                        // Best-effort fallback if WorkManager cannot persist the revocation.
+                        FirebaseLocationSharing.stopSession(remoteId)
+                    }
                     LocationSharingService.stop(context)
                     prefs.edit().remove("remote_location_session_id").remove("remote_location_share_url")
+                        .remove("remote_location_purpose").remove("remote_location_share_expires_at")
                         .putBoolean("remote_location_sharing_active", false)
                         .remove("location_session_points").remove("location_session_last_fix").putBoolean("location_session_active", false).commit()
                     active = false
                     lastFix = 0L
                     pointCount = 0
-                    status = "Stored location history deleted from SheSafe."
+                    remoteActive = false
+                    shareUrl = null
+                    remoteExpiresAt = 0L
+                    status = "Stored location history deleted from SheSafe. Remote link revocation was queued or attempted; links expire automatically."
                 },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Stop and delete location history") }

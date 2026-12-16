@@ -13,6 +13,14 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
+/** ByteArrayOutputStream that clears its backing array, not just its count. */
+private class WipingByteArrayOutputStream : ByteArrayOutputStream() {
+    fun wipe() {
+        buf.fill(0)
+        reset()
+    }
+}
+
 /** Private, encrypted, user-initiated evidence-photo storage. No automatic capture or upload. */
 object EvidenceVault {
     private const val KEY_ALIAS = "shesafe_evidence_aes_key"
@@ -23,17 +31,21 @@ object EvidenceVault {
 
     @Synchronized
     fun savePhoto(context: Context, bitmap: Bitmap): Boolean {
+        if (!EvidenceVaultPolicy.isValidPhotoDimensions(bitmap.width, bitmap.height)) return false
         var temporary: File? = null
+        val output = WipingByteArrayOutputStream()
         return try {
-            val output = ByteArrayOutputStream()
             if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 88, output)) return false
+            if (!EvidenceVaultPolicy.isValidPhotoBytes(output.size())) return false
             val plain = output.toByteArray()
             try {
+                val incomingBytes = plain.size.toLong() + EvidenceVaultPolicy.ENCRYPTED_FILE_OVERHEAD_BYTES
+                if (!EvidenceVaultPolicy.canStoreAdditionalBytes(storedEncryptedBytes(context), incomingBytes)) return false
                 val cipher = Cipher.getInstance(TRANSFORMATION)
                 cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
                 val encrypted = cipher.doFinal(plain)
                 try {
-                    val file = File(directory(context), "evidence_${System.currentTimeMillis()}.enc")
+                    val file = File(directory(context), "evidence_${System.currentTimeMillis()}_${java.util.UUID.randomUUID()}.enc")
                     temporary = File(directory(context), file.name + ".tmp")
                     temporary.outputStream().use { stream ->
                         stream.write(cipher.iv.size)
@@ -53,11 +65,11 @@ object EvidenceVault {
                 }
             } finally {
                 plain.fill(0)
-                output.reset()
             }
         } catch (_: Exception) {
             false
         } finally {
+            output.wipe()
             temporary?.delete()
         }
     }
@@ -65,14 +77,16 @@ object EvidenceVault {
 
     @Synchronized
     fun saveAudio(context: Context, audioBytes: ByteArray): Boolean {
-        if (audioBytes.isEmpty()) return false
+        if (!EvidenceVaultPolicy.isValidAudioBytes(audioBytes.size)) return false
         var temporary: File? = null
         return try {
+            val incomingBytes = audioBytes.size.toLong() + EvidenceVaultPolicy.ENCRYPTED_FILE_OVERHEAD_BYTES
+            if (!EvidenceVaultPolicy.canStoreAdditionalBytes(storedEncryptedBytes(context), incomingBytes)) return false
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
             val encrypted = cipher.doFinal(audioBytes)
             try {
-                val file = File(directory(context), "evidence_audio_${System.currentTimeMillis()}.enc")
+                val file = File(directory(context), "evidence_audio_${System.currentTimeMillis()}_${java.util.UUID.randomUUID()}.enc")
                 temporary = File(directory(context), file.name + ".tmp")
                 temporary.outputStream().use { stream ->
                     stream.write(cipher.iv.size)
@@ -108,12 +122,13 @@ object EvidenceVault {
             val safeParent = directory(context).canonicalFile
             val candidate = file.canonicalFile
             if (candidate.parentFile != safeParent || !candidate.name.endsWith(".enc")) return null
+            if (!EvidenceVaultPolicy.isValidEncryptedFileSize(candidate.length())) return null
             val bytes = candidate.readBytes()
             var iv: ByteArray? = null
             var encrypted: ByteArray? = null
             try {
                 val ivSize = bytes.firstOrNull()?.toInt()?.and(0xff) ?: return null
-                if (ivSize !in 12..16 || bytes.size <= ivSize + 1) return null
+                if (!EvidenceVaultPolicy.isValidIvSize(ivSize) || bytes.size <= ivSize + 1) return null
                 iv = bytes.copyOfRange(1, 1 + ivSize)
                 encrypted = bytes.copyOfRange(1 + ivSize, bytes.size)
                 val cipher = Cipher.getInstance(TRANSFORMATION)
@@ -133,6 +148,9 @@ object EvidenceVault {
         // supply an arbitrary .enc file outside the private evidence directory.
         val plain = decryptFile(context, file) ?: return null
         return try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(plain, 0, plain.size, bounds)
+            if (!EvidenceVaultPolicy.isValidPhotoDimensions(bounds.outWidth, bounds.outHeight)) return null
             BitmapFactory.decodeByteArray(plain, 0, plain.size)
         } catch (_: Exception) {
             null
@@ -142,7 +160,10 @@ object EvidenceVault {
     }
 
     fun list(context: Context): List<EvidenceItem> =
-        directory(context).listFiles()?.filter { it.isFile && it.name.endsWith(".enc") }
+        directory(context).listFiles()?.filter {
+            it.isFile && it.name.startsWith("evidence_") && it.name.endsWith(".enc") &&
+                EvidenceVaultPolicy.isValidEncryptedFileSize(it.length())
+        }
             ?.sortedByDescending { it.lastModified() }
             ?.map { EvidenceItem(it, it.lastModified()) } ?: emptyList()
 
@@ -165,6 +186,11 @@ object EvidenceVault {
         } else if (folder.exists()) {
             deleted = false
         }
+        // Also remove abandoned plaintext audio buffers left by process death.
+        val cacheFiles = context.cacheDir.listFiles()
+        if (cacheFiles == null && context.cacheDir.exists()) deleted = false
+        cacheFiles?.filter { it.isFile && EvidenceVaultPolicy.isTemporaryAudioFileName(it.name) }
+            ?.forEach { file -> if (!file.delete()) deleted = false }
         if (!deleted) return false
         return try {
             val store = KeyStore.getInstance(STORE).apply { load(null) }
@@ -173,6 +199,17 @@ object EvidenceVault {
         } catch (_: Exception) {
             false
         }
+    }
+
+    private fun storedEncryptedBytes(context: Context): Long {
+        var total = 0L
+        directory(context).listFiles()?.forEach { file ->
+            if (!file.isFile || !file.name.endsWith(".enc")) return@forEach
+            val size = file.length()
+            if (size < 0L || total > Long.MAX_VALUE - size) return Long.MAX_VALUE
+            total += size
+        }
+        return total
     }
 
     private fun directory(context: Context): File =

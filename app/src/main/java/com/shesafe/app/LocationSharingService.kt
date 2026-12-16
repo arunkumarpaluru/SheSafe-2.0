@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
@@ -51,6 +52,7 @@ class LocationSharingService : Service(), LocationListener {
     private var locationManager: LocationManager? = null
     private var active = false
     private var remoteUploadInFlight = false
+    private var lastRemoteUploadElapsed: Long? = null
     private var activeRemoteSessionId: String? = null
     private var activeRemoteSessionPurpose: String? = null
     private var activeRemoteShareUrl: String? = null
@@ -76,6 +78,12 @@ class LocationSharingService : Service(), LocationListener {
         }
         val requestedRemoteId = intent.getStringExtra(EXTRA_REMOTE_SESSION_ID)
         val requestedRemotePurpose = intent.getStringExtra(EXTRA_REMOTE_SESSION_PURPOSE)
+        if (!requestedRemoteId.isNullOrBlank() &&
+            (!GuardianRevocationQueuePolicy.isValidSessionId(requestedRemoteId) ||
+                requestedRemotePurpose !in setOf("SOS", "MANUAL"))) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (!requestedRemoteId.isNullOrBlank()) {
             val prefs = runCatching { SecureStorage.preferences(this) }.getOrNull()
             if (active && !activeRemoteSessionId.isNullOrBlank() && activeRemoteSessionId != requestedRemoteId) {
@@ -114,8 +122,12 @@ class LocationSharingService : Service(), LocationListener {
             ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     override fun onLocationChanged(location: Location) {
-        if (!active || !location.latitude.isFinite() || !location.longitude.isFinite()) return
-        if (location.latitude !in -90.0..90.0 || location.longitude !in -180.0..180.0) return
+        if (!active) return
+        val now = System.currentTimeMillis()
+        if (FreshLocationPolicy.assessment(
+                location.latitude, location.longitude, location.time, now,
+                location.hasAccuracy(), if (location.hasAccuracy()) location.accuracy else Float.NaN
+            ) == null) return
         val prefs = runCatching { SecureStorage.preferences(this) }.getOrNull() ?: return
         val points = try { JSONArray(prefs.getString("location_session_points", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
         points.put(
@@ -136,25 +148,48 @@ class LocationSharingService : Service(), LocationListener {
         // Throttle remote updates to at most one per 30 seconds. A remote
         // session exists only after the user has explicitly shared its link.
         val remoteId = prefs.getString("remote_location_session_id", null)
-        val now = System.currentTimeMillis()
-        val lastUpload = prefs.getLong("remote_location_last_upload", 0L)
-        if (!remoteId.isNullOrBlank() && !remoteUploadInFlight && now - lastUpload >= 30_000L &&
-            prefs.getBoolean("remote_location_sharing_active", false)) {
-            prefs.edit().putLong("remote_location_last_upload", now)
-                .putLong("remote_location_last_upload_attempt", now)
+        val remoteExpiry = prefs.getLong("remote_location_share_expires_at", 0L)
+        if (!remoteId.isNullOrBlank() && remoteExpiry > 0L &&
+            LocationShareSessionPolicy.isExpired(remoteExpiry, now)) {
+            if (!GuardianShareRevocationScheduler.enqueue(this, remoteId)) {
+                FirebaseLocationSharing.stopSession(remoteId)
+            }
+            prefs.edit().remove("remote_location_session_id").remove("remote_location_share_url")
+                .remove("remote_location_purpose").remove("remote_location_share_expires_at")
+                .putBoolean("remote_location_sharing_active", false).commit()
+            activeRemoteSessionId = null
+            activeRemoteSessionPurpose = null
+            activeRemoteShareUrl = null
+            remoteUploadInFlight = false
+            lastRemoteUploadElapsed = null
+            runCatching { NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, buildNotification()) }
+        }
+        val elapsedNow = android.os.SystemClock.elapsedRealtime()
+        if (LocationUploadThrottlePolicy.shouldUpload(
+                prefs.getBoolean("remote_location_sharing_active", false),
+                remoteId,
+                remoteUploadInFlight,
+                elapsedNow,
+                lastRemoteUploadElapsed
+            )) {
+            val sessionId = remoteId ?: return
+            lastRemoteUploadElapsed = elapsedNow
+            prefs.edit().putLong("remote_location_last_upload_attempt", now)
                 .remove("remote_location_last_upload_error").commit()
             remoteUploadInFlight = true
             FirebaseLocationSharing.updateLocation(
-                remoteId, location.latitude, location.longitude,
+                sessionId, location.latitude, location.longitude,
                 if (location.hasAccuracy()) location.accuracy else null,
                 location.time
             ) { result ->
-                remoteUploadInFlight = false
                 val currentPrefs = runCatching { SecureStorage.preferences(this) }.getOrNull()
-                // Ignore late callbacks from a revoked/replaced session.
-                if (!active || currentPrefs == null ||
-                    currentPrefs.getString("remote_location_session_id", null) != remoteId ||
-                    !currentPrefs.getBoolean("remote_location_sharing_active", false)) return@updateLocation
+                // Ignore late callbacks before changing the in-flight state for a newer session.
+                if (currentPrefs == null ||
+                    !LocationUploadCallbackPolicy.isCurrentSession(
+                        currentPrefs.getString("remote_location_session_id", null), sessionId
+                    )) return@updateLocation
+                remoteUploadInFlight = false
+                if (!active || !currentPrefs.getBoolean("remote_location_sharing_active", false)) return@updateLocation
                 if (result.isFailure) {
                     runCatching {
                         SecureStorage.preferences(this).edit()
@@ -217,22 +252,30 @@ class LocationSharingService : Service(), LocationListener {
     private fun stopSession() {
         active = false
         remoteUploadInFlight = false
+        lastRemoteUploadElapsed = null
         runCatching { locationManager?.removeUpdates(this) }
         runCatching {
             val prefs = SecureStorage.preferences(this)
             val remoteId = prefs.getString("remote_location_session_id", null)
-            if (!remoteId.isNullOrBlank() && prefs.getBoolean("remote_location_sharing_active", false)) {
-                FirebaseLocationSharing.stopSession(remoteId)
+            if (!remoteId.isNullOrBlank()) {
+                // Queue durable revocation before removing the only local session ID.
+                if (!GuardianShareRevocationScheduler.enqueue(this, remoteId)) {
+                    FirebaseLocationSharing.stopSession(remoteId)
+                }
             }
             prefs.edit()
                 .putBoolean("location_session_active", false)
                 .putBoolean("remote_location_sharing_active", false)
                 .remove("remote_location_session_id")
                 .remove("remote_location_share_url")
+                .remove("remote_location_share_expires_at")
                 .remove("remote_location_purpose")
                 .remove("remote_location_last_upload")
                 .commit()
         }
+        activeRemoteSessionId = null
+        activeRemoteSessionPurpose = null
+        activeRemoteShareUrl = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -278,14 +321,18 @@ class LocationSharingService : Service(), LocationListener {
         runCatching {
             val prefs = SecureStorage.preferences(this)
             val remoteId = prefs.getString("remote_location_session_id", null)
-            if (!remoteId.isNullOrBlank() && prefs.getBoolean("remote_location_sharing_active", false)) {
-                FirebaseLocationSharing.stopSession(remoteId)
+            if (!remoteId.isNullOrBlank()) {
+                // Queue durable revocation before removing the only local session ID.
+                if (!GuardianShareRevocationScheduler.enqueue(this, remoteId)) {
+                    FirebaseLocationSharing.stopSession(remoteId)
+                }
             }
             prefs.edit()
                 .putBoolean("location_session_active", false)
                 .putBoolean("remote_location_sharing_active", false)
                 .remove("remote_location_session_id")
                 .remove("remote_location_share_url")
+                .remove("remote_location_share_expires_at")
                 .remove("remote_location_purpose")
                 .remove("remote_location_last_upload")
                 .commit()

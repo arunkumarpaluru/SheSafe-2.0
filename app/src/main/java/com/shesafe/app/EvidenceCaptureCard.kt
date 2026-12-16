@@ -13,6 +13,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.io.File
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import java.text.DateFormat
@@ -38,7 +40,7 @@ import java.util.Date
 private class WipingAudioDataSource(private val data: ByteArray) : MediaDataSource() {
     override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
         if (position >= data.size) return -1
-        if (position < 0 || offset < 0 || size < 0 || offset + size > buffer.size) return -1
+        if (position < 0 || offset < 0 || size < 0 || offset > buffer.size - size) return -1
         val count = minOf(size, data.size - position.toInt())
         System.arraycopy(data, position.toInt(), buffer, offset, count)
         return count
@@ -64,6 +66,14 @@ fun EvidenceCaptureCard() {
     var activeAudioSource by remember { mutableStateOf<WipingAudioDataSource?>(null) }
     var playingFile by remember { mutableStateOf<String?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    // Cache audio is only a temporary recording buffer. A process death can
+    // bypass the normal Stop/Dispose cleanup, so discard abandoned buffers.
+    LaunchedEffect(context) {
+        context.cacheDir.listFiles()
+            ?.filter { it.isFile && EvidenceVaultPolicy.isTemporaryAudioFileName(it.name) }
+            ?.forEach { runCatching { it.delete() } }
+    }
 
     fun stopPlayback() {
         val player = audioPlayer
@@ -171,6 +181,13 @@ fun EvidenceCaptureCard() {
             newRecorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             newRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
             newRecorder.setOutputFile(file.absolutePath)
+            newRecorder.setMaxFileSize((EvidenceVaultPolicy.MAX_AUDIO_BYTES - 1024 * 1024).toLong())
+            newRecorder.setOnInfoListener { _, what, _ ->
+                if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED) {
+                    stopAudioCapture(save = true)
+                    status = "Audio reached the local size limit and was saved if valid."
+                }
+            }
             newRecorder.prepare()
             newRecorder.start()
             temporaryAudio = file
@@ -223,7 +240,9 @@ fun EvidenceCaptureCard() {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, Color(0xFFECE6F0)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -231,7 +250,7 @@ fun EvidenceCaptureCard() {
         ) {
             Text("Evidence capture", style = MaterialTheme.typography.titleLarge)
             Text(
-                "Capture photos or audio only when you choose to. Both are encrypted with an Android Keystore key and stored in this app's private, non-backed-up storage. Nothing is uploaded or sent to contacts.",
+                "Capture photos or audio only when you choose to. Both are encrypted with an Android Keystore key and stored in this app's private, non-backed-up storage. Nothing is uploaded or sent to contacts. Limits: photos up to 12 MB and 4096×4096 pixels, audio up to 20 MB, and 100 MB total. Delete older evidence to free space.",
                 style = MaterialTheme.typography.bodySmall
             )
             Button(onClick = { capture.launch(null) }, modifier = Modifier.fillMaxWidth()) {

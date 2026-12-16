@@ -18,6 +18,13 @@ class BatteryReadinessPolicyTest {
         assertEquals("30% · Low", BatteryReadinessPolicy.assess(30).label)
     }
 
+    @Test fun batteryThresholdsRemainStableImmediatelyAroundBoundaries() {
+        assertEquals("14% · Critical", BatteryReadinessPolicy.assess(14).label)
+        assertEquals("16% · Low", BatteryReadinessPolicy.assess(16).label)
+        assertEquals("29% · Low", BatteryReadinessPolicy.assess(29).label)
+        assertEquals("31%", BatteryReadinessPolicy.assess(31).label)
+    }
+
     @Test fun aboveLowThresholdIsNormal() {
         assertEquals("31%", BatteryReadinessPolicy.assess(31).label)
     }

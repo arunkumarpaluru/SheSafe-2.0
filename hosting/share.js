@@ -1,6 +1,6 @@
 "use strict";
 (() => {
-  const token = location.hash.slice(1);
+  let token = location.hash.slice(1);
   history.replaceState(null, "", location.pathname);
   const statusEl = document.getElementById("status");
   const detail = document.getElementById("detail");
@@ -8,11 +8,13 @@
   const button = document.getElementById("refresh");
   let requestInFlight = false;
   let terminal = false;
+  let pollInterval = null;
 
   async function refresh() {
     if (!token) {
       statusEl.textContent = "This link is incomplete.";
       terminal = true;
+      if (pollInterval !== null) window.clearInterval(pollInterval);
       return;
     }
     if (requestInFlight || terminal) return;
@@ -30,6 +32,8 @@
       if (!response.ok) {
         if (response.status === 404 || response.status === 410) {
           terminal = true;
+          token = "";
+          if (pollInterval !== null) window.clearInterval(pollInterval);
           detail.textContent = "This share link is no longer active.";
         }
         throw new Error(data.error || "Link unavailable.");
@@ -62,7 +66,7 @@
     } finally {
       requestInFlight = false;
       button.disabled = false;
-      button.hidden = false;
+      button.hidden = terminal;
     }
   }
 
@@ -70,7 +74,7 @@
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && !terminal) refresh();
   });
-  window.setInterval(() => {
+  pollInterval = window.setInterval(() => {
     if (!document.hidden && !terminal) refresh();
   }, 15000);
   refresh();

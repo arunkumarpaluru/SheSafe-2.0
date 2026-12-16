@@ -24,7 +24,7 @@ object FirebaseLocationSharing {
         expiresInMinutes: Int = 60,
         onResult: (Result<ShareSession>) -> Unit
     ) {
-        if (purpose !in setOf("SOS", "JOURNEY", "MANUAL") || expiresInMinutes !in 5..1440) {
+        if (purpose !in setOf("SOS", "MANUAL") || expiresInMinutes !in 5..1440) {
             onResult(Result.failure(IllegalArgumentException("Invalid sharing purpose or expiry.")))
             return
         }
@@ -41,10 +41,18 @@ object FirebaseLocationSharing {
                     val data = result.data as? Map<*, *>
                     val id = data?.get("sessionId") as? String
                     val url = data?.get("shareUrl") as? String
-                    val expiry = (data?.get("expiresAtMillis") as? Number)?.toLong()
-                    if (id.isNullOrBlank() || url.isNullOrBlank() || expiry == null) {
-                        onResult(Result.failure(IllegalStateException("The sharing service returned an incomplete session.")))
-                    } else onResult(Result.success(ShareSession(id, url, expiry)))
+                    val expiry = LocationShareSessionPolicy.parseExpiryMillis(data?.get("expiresAtMillis"))
+                    val expectedHost = FirebaseApp.getInstance().options.projectId?.let { "$it.web.app" }.orEmpty()
+                    val validSession = !id.isNullOrBlank() && !url.isNullOrBlank() &&
+                        expiry != null && expectedHost.isNotBlank() &&
+                        LocationShareSessionPolicy.isValid(
+                            id!!, url!!, expiry!!, System.currentTimeMillis(), expiresInMinutes, expectedHost
+                        )
+                    if (!validSession) {
+                        onResult(Result.failure(IllegalStateException("The sharing service returned an invalid or incomplete session.")))
+                    } else {
+                        onResult(Result.success(ShareSession(id!!, url!!, expiry!!)))
+                    }
                 }
                 .addOnFailureListener { onResult(Result.failure(it)) }
         }
@@ -62,6 +70,12 @@ object FirebaseLocationSharing {
         capturedAtMillis: Long,
         onResult: (Result<Unit>) -> Unit = {}
     ) {
+        if (!LocationShareUpdatePolicy.isValid(
+                sessionId, latitude, longitude, accuracyMeters, capturedAtMillis
+            )) {
+            onResult(Result.failure(IllegalArgumentException("Invalid location share update.")))
+            return
+        }
         val payload = mutableMapOf<String, Any>(
             "sessionId" to sessionId,
             "latitude" to latitude,
@@ -77,6 +91,10 @@ object FirebaseLocationSharing {
     }
 
     fun stopSession(sessionId: String, onResult: (Result<Unit>) -> Unit = {}) {
+        if (!GuardianRevocationQueuePolicy.isValidSessionId(sessionId)) {
+            onResult(Result.failure(IllegalArgumentException("Invalid location share session ID.")))
+            return
+        }
         FirebaseFunctions.getInstance("asia-south1")
             .getHttpsCallable("stopLocationShare")
             .call(mapOf("sessionId" to sessionId))

@@ -18,6 +18,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
     override fun doWork(): Result {
         val eventId = inputData.getString(KEY_EVENT_ID) ?: return Result.failure()
         val phone = inputData.getString(KEY_PHONE) ?: return Result.failure()
+        if (GuardianAcknowledgementPolicy.normalizePhone(phone) != phone) return Result.failure()
         if (ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
             updateStatus(eventId, phone, "Failed: SMS permission unavailable; open SheSafe to retry")
             return Result.failure()
@@ -74,6 +75,10 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
             updateStatus(eventId, phone, "Failed: unable to prepare SMS retry")
             return Result.failure()
         }
+        if (parts.isEmpty() || parts.size > 255) {
+            updateStatus(eventId, phone, "Failed: message exceeds the supported multipart segment limit")
+            return Result.failure()
+        }
         if (totalParts != parts.size) {
             updateStatus(eventId, phone, "Failed: SMS segment data inconsistent; manual review required")
             return Result.failure()
@@ -86,7 +91,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
             try {
                 val intent = android.content.Intent(applicationContext, SmsStatusReceiver::class.java).apply {
                     action = ACTION_SMS_SENT
-                    data = android.net.Uri.parse("shesafe://sms-callback/${android.net.Uri.encode(eventId)}/${phone.hashCode()}/$partIndex/$nextAttempt/sent")
+                    data = android.net.Uri.parse(SmsIdentityPolicy.callbackData(eventId, phone, partIndex, nextAttempt, "sent"))
                     putExtra("event_id", eventId)
                     putExtra("phone", phone)
                     putExtra("part_index", partIndex)
@@ -100,7 +105,7 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
                 )
                 val deliveryIntent = android.content.Intent(applicationContext, SmsStatusReceiver::class.java).apply {
                     action = "com.shesafe.app.SMS_DELIVERED"
-                    data = android.net.Uri.parse("shesafe://sms-callback/${android.net.Uri.encode(eventId)}/${phone.hashCode()}/$partIndex/$nextAttempt/delivered")
+                    data = android.net.Uri.parse(SmsIdentityPolicy.callbackData(eventId, phone, partIndex, nextAttempt, "delivered"))
                     putExtra("event_id", eventId)
                     putExtra("phone", phone)
                     putExtra("part_index", partIndex)
@@ -175,13 +180,14 @@ class SmsRetryWorker(appContext: android.content.Context, params: WorkerParamete
         const val MAX_RETRIES = 2
         const val MAX_CALLBACK_WAIT_ATTEMPTS = 3
         fun enqueue(context: android.content.Context, eventId: String, phone: String, attempt: Int) {
+            if (GuardianAcknowledgementPolicy.normalizePhone(phone) != phone || attempt < 0) return
             val request = OneTimeWorkRequestBuilder<SmsRetryWorker>()
                 .setInputData(Data.Builder().putString(KEY_EVENT_ID, eventId).putString(KEY_PHONE, phone).build())
                 .setInitialDelay(30, TimeUnit.SECONDS)
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(
-                "sms-retry-" + eventId + "-" + phone.hashCode() + "-" + attempt,
+                SmsIdentityPolicy.uniqueRetryWorkName(eventId, phone, attempt),
                 androidx.work.ExistingWorkPolicy.KEEP, request
             )
         }

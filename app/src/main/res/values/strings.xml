@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="app_name">SHE SAFE 2.0</string>
+    <string name="app_name">SheSafe 2.0</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_sos">SOS</string>
+    <string name="nav_history">History</string>
+    <string name="nav_profile">Profile</string>
     <string name="sos_sms_body">SHE SAFE EMERGENCY ALERT
 Event: %1$s
 Time: %2$s

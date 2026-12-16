@@ -44,6 +44,9 @@ object SecureStorage {
                     is Int -> editor.putInt(key, value)
                     is Long -> editor.putLong(key, value)
                     is Float -> editor.putFloat(key, value)
+                    is Set<*> -> if (value.all { it is String }) {
+                        editor.putStringSet(key, value.filterIsInstance<String>().toSet())
+                    }
                     else -> Unit
                 }
             }

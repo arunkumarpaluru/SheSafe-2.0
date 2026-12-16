@@ -20,6 +20,11 @@ class EmergencyTriggerPolicyTest {
         assertEquals(false, EmergencyTriggerPolicy.shouldTrigger(9000L, 10000L, 15000L))
     }
 
+    @Test fun negativeCurrentTimeIsRejected() {
+        assertEquals(false, EmergencyTriggerPolicy.shouldTrigger(-1L, 0L, 0L))
+        assertEquals(false, EmergencyTriggerPolicy.shouldTrigger(-1L, -2L, 0L))
+    }
+
     @Test fun negativeCooldownIsRejected() {
         assertEquals(false, EmergencyTriggerPolicy.shouldTrigger(20000L, 10000L, -1L))
     }

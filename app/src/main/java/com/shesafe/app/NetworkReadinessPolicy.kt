@@ -10,7 +10,7 @@ object NetworkReadinessPolicy {
     }
 
     fun assess(hasInternetCapability: Boolean, isValidated: Boolean, isCaptivePortal: Boolean): Status = when {
-        isValidated -> Status.CONNECTED
+        isValidated && hasInternetCapability -> Status.CONNECTED
         isCaptivePortal -> Status.SIGN_IN_REQUIRED
         hasInternetCapability -> Status.LIMITED
         else -> Status.UNAVAILABLE

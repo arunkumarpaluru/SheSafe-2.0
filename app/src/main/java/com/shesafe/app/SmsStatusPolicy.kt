@@ -3,7 +3,7 @@ package com.shesafe.app
 /** Converts per-part Android SMS callbacks into an honest recipient-level status. */
 object SmsStatusPolicy {
     fun aggregate(statuses: List<String>, isDelivery: Boolean): String {
-        if (statuses.isEmpty() || statuses.any { it !in setOf("OK", "Pending", "FAILED") }) {
+        if (statuses.isEmpty() || statuses.size > 255 || statuses.any { it !in setOf("OK", "Pending", "FAILED") }) {
             return "Status unavailable"
         }
         val total = statuses.size

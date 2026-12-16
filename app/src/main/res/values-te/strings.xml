@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">షీ సేఫ్ 2.0</string>
+    <string name="nav_home">హోమ్</string>
+    <string name="nav_sos">SOS</string>
+    <string name="nav_history">చరిత్ర</string>
+    <string name="nav_profile">ప్రొఫైల్</string>
     <string name="sos_sms_body">షీ సేఫ్ అత్యవసర హెచ్చరిక\nసంఘటన: %1$s\nసమయం: %2$s\n%3$s\nదయచేసి నన్ను సంప్రదించి సహాయం ఏర్పాటు చేయండి.</string>
 </resources>

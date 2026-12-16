@@ -1,6 +1,6 @@
 # Firebase live location setup
 
-This repository now contains a Firebase backend scaffold for time-limited SOS and Safe Journey location sharing.
+This repository contains a Firebase backend scaffold for time-limited manual and post-SOS location sharing.
 
 ## Firebase project setup required
 
@@ -12,7 +12,8 @@ This repository now contains a Firebase backend scaffold for time-limited SOS an
 6. Install Firebase CLI, authenticate, select the project, and deploy:
    `firebase deploy --only functions,firestore:rules,hosting`
 7. Set billing/plan requirements as shown in Firebase Console. Cloud Functions deployment may require the Blaze plan and a linked billing account. Set budget alerts before enabling live tracking.
-8. Configure Firestore TTL policies for the `expiresAt` field in both `locationSessions` and `locationShareTokens`. TTL deletion is asynchronous; application-level expiry checks remain authoritative.
+8. Configure Firestore TTL policies for the `expiresAt` field in both `locationSessions` and `locationShareTokens`. TTL deletion is asynchronous; application-level expiry checks remain authoritative. A scheduled `cleanupExpiredLocationShares` function also removes up to 400 expired token records and 400 expired session records per daily run. It is a bounded retention backstop, not a substitute for expiry checks.
+9. Scheduled Functions require the project's supported billing plan. Confirm the scheduler job is created after deployment and monitor invocation errors and deletion counts.
 9. Enable Firebase App Check for the Android app (Play Integrity) and the guardian web client before enforcing App Check on callable functions. Do not enable enforcement until both clients send valid App Check tokens.
 
 
@@ -25,7 +26,8 @@ This repository now contains a Firebase backend scaffold for time-limited SOS an
 - Guardian viewer links expire after 5–1440 minutes (default 60) and can be revoked by the owner.
 - Viewer endpoint returns only the latest point, never the route history.
 - Viewer responses are marked live, stale, or waiting. A stale fix is not presented as current.
-- Stop sharing revokes the session and its tokens.
+- Stop sharing revokes the session and its tokens. Malformed or missing expiry timestamps fail closed.
+- Expired token and session documents are removed by the daily scheduled cleanup, with bounded per-run batches; Firestore TTL is also recommended for eventual deletion.
 - The public guardian endpoint accepts only POSTed JSON, strict 43-character base64url bearer tokens, and small request bodies; responses disable caching and framing.
 - Share tokens are high entropy, but the Hosting/Functions endpoint still needs production abuse monitoring and App Check for authenticated app calls.
 - Do not put service-account JSON or Admin SDK credentials in the Android app or Git repository.
@@ -34,7 +36,6 @@ This repository now contains a Firebase backend scaffold for time-limited SOS an
 
 Three opt-in entry points are now wired in Android source:
 - The Profile & settings live-location card creates a temporary manual-purpose session only after the user enables sharing and starts the session. It opens an SMS composer for a saved trusted contact; the user reviews and sends the guardian link.
-- Safe Journey has a separate off-by-default live-location switch. If enabled, it creates a JOURNEY session and starts the foreground service. The user shares the link through Android's share sheet. Check-in or cancellation requests server-side revocation.
 - SOS has a separate settings opt-in that offers a consent dialog only after the SOS call/SMS actions have already been attempted. If the user confirms, it creates an SOS session, starts the foreground service, and opens an SMS composer for review.
 
 The foreground service stores recent points locally and uploads the latest valid point no more often than every 30 seconds while it receives location updates. It requests periodic provider updates even when stationary. Stopping the service requests remote revocation and clears local session metadata. Local-only collection and remote sharing remain separate; remote sharing is off by default.
