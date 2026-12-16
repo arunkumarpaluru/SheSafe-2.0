@@ -41,7 +41,7 @@ exports.createLocationShare = onCall({ region: REGION, enforceAppCheck: false },
 exports.updateSharedLocation = onCall({ region: REGION, enforceAppCheck: false }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Authentication required.");
   const sessionId = clean(request.data?.sessionId, 80);
-  // Keep the callable payload type-strict: Number(null), Number(\"\"), and
+  // Keep the callable payload type-strict: Number(null), Number(""), and
   // numeric strings otherwise coerce to valid coordinates or timestamps.
   const latitude = request.data?.latitude;
   const longitude = request.data?.longitude;
