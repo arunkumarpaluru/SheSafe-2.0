@@ -16,7 +16,7 @@ internal object LocationShareSessionPolicy {
 
     fun parseExpiryMillis(value: Any?): Long? = when (value) {
         is Double -> value.takeIf {
-            it.isFinite() && it >= 0.0 && it < Long.MAX_VALUE.toDouble() && it % 1.0 == 0.0
+            it.isFinite() && it >= 0.0 && it <= 9_007_199_254_740_991.0 && it % 1.0 == 0.0
         }?.toLong()
         is Number -> value.toString()
             .takeIf { it.matches(Regex("^[0-9]+$")) }
