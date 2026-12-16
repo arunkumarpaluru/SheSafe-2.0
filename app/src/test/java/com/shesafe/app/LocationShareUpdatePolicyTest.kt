@@ -64,5 +64,9 @@ class LocationShareUpdatePolicyTest {
         assertTrue(LocationShareUpdatePolicy.isValid(id, 0.0, 0.0, 0f, now, now))
         assertTrue(LocationShareUpdatePolicy.isValid(id, 0.0, 0.0, null, now, now))
     }
+    @Test fun acceptsBothOppositeGeographicCoordinateCorners() {
+        assertTrue(LocationShareUpdatePolicy.isValid(id, 90.0, -180.0, null, now, now))
+        assertTrue(LocationShareUpdatePolicy.isValid(id, -90.0, 180.0, null, now, now))
+    }
 
 }
