@@ -39,6 +39,14 @@ class GuardianRevocationQueuePolicyTest {
         assertNull(GuardianRevocationQueuePolicy.add(full, id(101)))
     }
 
+    @Test fun normalizationKeepsFirstOccurrencesAndCapsCorruptOversizedQueue() {
+        val oversized = (1..120).map(::id) + listOf(id(1), "invalid")
+        val normalized = GuardianRevocationQueuePolicy.normalize(oversized)
+        assertEquals(100, normalized.size)
+        assertEquals(id(1), normalized.first())
+        assertEquals(id(100), normalized.last())
+    }
+
     @Test fun removeOnlyRemovesTheRequestedSession() {
         assertEquals(
             listOf(id(1), id(3)),
