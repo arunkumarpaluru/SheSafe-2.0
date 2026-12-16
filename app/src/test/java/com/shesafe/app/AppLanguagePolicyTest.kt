@@ -19,6 +19,13 @@ class AppLanguagePolicyTest {
         )
     }
 
+    @Test fun localizedCatalogContainsOnlyBundledUiAndSosResources() {
+        assertEquals(
+            listOf("en-IN", "hi-IN", "te-IN"),
+            AppLanguagePolicy.localizedLanguages.map { it.tag }
+        )
+    }
+
     @Test fun knownTagsResolveExactly() {
         AppLanguagePolicy.languages.forEach { language ->
             assertEquals(language.tag, AppLanguagePolicy.resolve(language.tag))

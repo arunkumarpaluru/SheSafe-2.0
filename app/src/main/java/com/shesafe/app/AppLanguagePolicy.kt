@@ -29,6 +29,10 @@ object AppLanguagePolicy {
         AppLanguage("తెలుగు", "te-IN", "te"),
         AppLanguage("اردو", "ur-IN", "ur")
     )
+    // Only locales with bundled Android string and SOS-message resources are offered
+    // as UI/message translations. The full catalog remains available to speech features.
+    val localizedLanguages = languages.filter { it.tag in setOf("en-IN", "hi-IN", "te-IN") }
+
     const val SYSTEM = "system"
     fun resolve(tag: String?): String = if (tag == SYSTEM) SYSTEM else languages.firstOrNull { it.tag == tag }?.tag ?: SYSTEM
 
