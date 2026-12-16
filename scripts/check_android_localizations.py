@@ -15,7 +15,7 @@ from pathlib import Path
 
 RESOURCE_ROOT = Path("app/src/main/res")
 DEFAULT_STRINGS = RESOURCE_ROOT / "values" / "strings.xml"
-FORMAT_TOKEN = re.compile(r"%(?:\\d+\\$)?[a-zA-Z]")
+FORMAT_TOKEN = re.compile(r"%(?:[0-9]+[$])?[a-zA-Z]")
 
 
 def read_strings(path: Path) -> dict[str, str]:
