@@ -3,7 +3,7 @@ const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const crypto = require("node:crypto");
-const { isValidShareToken, isValidSessionId, isValidSessionDurationMinutes, isExpiredTimestamp, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters } = require("./security");
+const { isValidShareToken, normalizeSessionId, isValidSessionDurationMinutes, isExpiredTimestamp, isValidLocationPoint, isLocationStale, normalizeAccuracyMeters } = require("./security");
 
 initializeApp();
 const db = getFirestore();
@@ -40,12 +40,12 @@ exports.createLocationShare = onCall({ region: REGION, enforceAppCheck: false },
 
 exports.updateSharedLocation = onCall({ region: REGION, enforceAppCheck: false }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Authentication required.");
-  const sessionId = request.data?.sessionId;
+  const sessionId = normalizeSessionId(request.data?.sessionId);
   const latitude = request.data?.latitude;
   const longitude = request.data?.longitude;
   const accuracyMeters = request.data?.accuracyMeters;
   const capturedAtMillis = request.data?.capturedAtMillis;
-  if (!isValidSessionId(sessionId) || !isValidLocationPoint({ latitude, longitude, capturedAtMillis })) {
+  if (!sessionId || !isValidLocationPoint({ latitude, longitude, capturedAtMillis })) {
     throw new HttpsError("invalid-argument", "Invalid or stale location point.");
   }
   const ref = db.collection("locationSessions").doc(sessionId);
@@ -70,7 +70,7 @@ exports.updateSharedLocation = onCall({ region: REGION, enforceAppCheck: false }
 exports.stopLocationShare = onCall({ region: REGION, enforceAppCheck: false }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Authentication required.");
   const sessionId = request.data?.sessionId;
-  if (!isValidSessionId(sessionId)) throw new HttpsError("invalid-argument", "Valid session ID required.");
+  if (!sessionId) throw new HttpsError("invalid-argument", "Valid session ID required.");
   const ref = db.collection("locationSessions").doc(sessionId);
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
@@ -112,9 +112,10 @@ exports.getSharedLocation = onRequest({ region: REGION, cors: false, maxInstance
     const tokenSnap = await db.collection("locationShareTokens").doc(hashToken(token)).get();
     if (!tokenSnap.exists) return res.status(404).json({ error: "Share link is invalid or expired." });
     const share = tokenSnap.data();
-    if (!isValidSessionId(share.sessionId)) return res.status(404).json({ error: "Location session not found." });
+    const sessionId = normalizeSessionId(share.sessionId);
+    if (!sessionId) return res.status(404).json({ error: "Location session not found." });
     if (!share.active || isExpiredTimestamp(share.expiresAt)) return res.status(410).json({ error: "Sharing has stopped or expired." });
-    const sessionSnap = await db.collection("locationSessions").doc(share.sessionId).get();
+    const sessionSnap = await db.collection("locationSessions").doc(sessionId).get();
     if (!sessionSnap.exists) return res.status(404).json({ error: "Location session not found." });
     const session = sessionSnap.data();
     if (!session.active || isExpiredTimestamp(session.expiresAt)) return res.status(410).json({ error: "Sharing has stopped or expired." });
