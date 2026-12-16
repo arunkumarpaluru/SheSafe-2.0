@@ -176,9 +176,9 @@
     <string name="guardian_status_unknown">తెలియదు</string>
     <string name="medical_id_sms_disclaimer">పై ఎంపికను ఆన్ చేయకపోతే మెడికల్ ID ఈ పరికరంలోనే ఉంటుంది. ఆన్ చేస్తే క్రింది వివరాలు SOS SMS సందేశాల్లో చేర్చబడవచ్చు.</string>
     <string name="medical_sms_title">మెడికల్ ID</string>
-    <string name="medical_sms_blood_group">రక్త గ్రూప్</string>
-    <string name="medical_sms_allergies">అలర్జీలు</string>
-    <string name="medical_sms_conditions">ఆరోగ్య సమస్యలు</string>
-    <string name="medical_sms_medications">మందులు</string>
-    <string name="medical_sms_note">వైద్య గమనిక</string>
+    <string name="medical_sms_blood_group">రక్త గ్రూప్: %1$s</string>
+    <string name="medical_sms_allergies">అలర్జీలు: %1$s</string>
+    <string name="medical_sms_conditions">ఆరోగ్య సమస్యలు: %1$s</string>
+    <string name="medical_sms_medications">మందులు: %1$s</string>
+    <string name="medical_sms_note">వైద్య గమనిక: %1$s</string>
 </resources>
