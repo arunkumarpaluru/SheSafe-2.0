@@ -41,6 +41,15 @@ class FreshLocationPolicyTest {
         assertNull(assess(timestamp = 1_040_001L, now = 1_000_000L))
     }
 
+    @Test fun accuracyAtOneHundredMetersIsNotClassifiedAsLowAccuracy() {
+        assertEquals("FRESH DEVICE LOCATION", assess(accuracy = 100f))
+    }
+
+    @Test fun acceptsFutureTimestampAtAllowedSkewBoundary() {
+        assertEquals("FRESH DEVICE LOCATION", assess(timestamp = 1_030_000L, now = 1_000_000L))
+        assertNull(assess(timestamp = 1_030_001L, now = 1_000_000L))
+    }
+
     @Test fun rejectsInvalidAccuracy() {
         assertNull(assess(accuracy = Float.NaN))
         assertNull(assess(accuracy = -1f))
