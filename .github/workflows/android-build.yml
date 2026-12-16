@@ -61,6 +61,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none
+          disable-animations: true
           script: gradle --no-daemon connectedDebugAndroidTest
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -76,27 +78,72 @@ jobs:
           path: app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           if-no-files-found: error
           retention-days: 14
-      - name: Configure optional Android release signing
+      - name: Configure Firebase release configuration and optional signing
+        id: release-config
         env:
+          FIREBASE_ANDROID_CONFIG_BASE64: ${{ secrets.FIREBASE_ANDROID_CONFIG_BASE64 }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
         run: |
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+          set -euo pipefail
+          signing_values=("$ANDROID_KEYSTORE_BASE64" "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD")
+          signing_count=0
+          for value in "${signing_values[@]}"; do
+            if [ -n "$value" ]; then signing_count=$((signing_count + 1)); fi
+          done
+
+          if [ "$signing_count" -ne 0 ] && [ "$signing_count" -ne 4 ]; then
+            echo "::error::Release signing secrets are only partially configured. Set all four ANDROID_* signing secrets or remove them."
+            exit 1
+          fi
+
+          if [ -n "$FIREBASE_ANDROID_CONFIG_BASE64" ]; then
+            printf '%s' "$FIREBASE_ANDROID_CONFIG_BASE64" | base64 --decode > app/google-services.json
+            node -e '
+              const fs = require("node:fs");
+              const config = JSON.parse(fs.readFileSync("app/google-services.json", "utf8"));
+              const packages = (config.client || []).map(c => c.client_info?.android_client_info?.package_name).filter(Boolean);
+              if (!packages.includes("com.shesafe.app")) {
+                throw new Error("Firebase config does not contain Android package com.shesafe.app");
+              }
+            '
+            echo "Firebase Android configuration validated for com.shesafe.app."
+          elif [ "$signing_count" -eq 4 ]; then
+            echo "::error::A signed production release requires FIREBASE_ANDROID_CONFIG_BASE64. Refusing to sign an APK without Firebase project configuration."
+            exit 1
+          else
+            echo "Firebase Android config is not configured; release artifact will be a local/test build only."
+          fi
+
+          if [ "$signing_count" -eq 4 ]; then
             KEYSTORE_PATH="$RUNNER_TEMP/shesafe-release.jks"
             printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            test -s "$KEYSTORE_PATH"
+            keytool -list -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+            echo "signed=true" >> "$GITHUB_OUTPUT"
             echo "SHESAFE_RELEASE_STORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
             echo "SHESAFE_RELEASE_STORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
             echo "SHESAFE_RELEASE_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
             echo "SHESAFE_RELEASE_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
-            echo "Release signing credentials found; the release variant will be signed."
+            echo "Release signing credentials found; release variant will be signed."
           else
-            echo "Release signing secrets are incomplete or absent; producing an unsigned release APK."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "No release signing credentials configured; producing an unsigned testing APK."
           fi
       - name: Assemble release APK
         timeout-minutes: 10
         run: gradle --no-daemon assembleRelease
+      - name: Verify signed release artifact when signing is configured
+        if: steps.release-config.outputs.signed == 'true'
+        run: |
+          APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
       - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
