@@ -18,6 +18,7 @@ object EvidenceVault {
     private const val KEY_ALIAS = "shesafe_evidence_aes_key"
     private const val STORE = "AndroidKeyStore"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
+    private const val MAX_PLAINTEXT_BYTES = 48 * 1024 * 1024
 
     data class EvidenceItem(val file: File, val capturedAt: Long)
 
@@ -28,6 +29,11 @@ object EvidenceVault {
             val output = ByteArrayOutputStream()
             if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 88, output)) return false
             val plain = output.toByteArray()
+            if (!EvidenceVaultPolicy.isAllowedPlaintextSize(plain.size.toLong())) {
+                plain.fill(0)
+                output.reset()
+                return false
+            }
             try {
                 val cipher = Cipher.getInstance(TRANSFORMATION)
                 cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
@@ -65,7 +71,7 @@ object EvidenceVault {
 
     @Synchronized
     fun saveAudio(context: Context, audioBytes: ByteArray): Boolean {
-        if (audioBytes.isEmpty()) return false
+        if (!EvidenceVaultPolicy.isAllowedPlaintextSize(audioBytes.size.toLong())) return false
         var temporary: File? = null
         return try {
             val cipher = Cipher.getInstance(TRANSFORMATION)
@@ -108,6 +114,7 @@ object EvidenceVault {
             val safeParent = directory(context).canonicalFile
             val candidate = file.canonicalFile
             if (candidate.parentFile != safeParent || !candidate.name.endsWith(".enc")) return null
+            if (!EvidenceVaultPolicy.isAllowedEncryptedFileSize(candidate.length())) return null
             val bytes = candidate.readBytes()
             var iv: ByteArray? = null
             var encrypted: ByteArray? = null
