@@ -178,4 +178,11 @@ Please contact me and arrange help.</string>
     <string name="guardian_status_acknowledged">Acknowledged</string>
     <string name="guardian_status_expired">Expired</string>
     <string name="guardian_status_unknown">Unknown</string>
+    <string name="medical_id_sms_disclaimer">Medical ID stays on this device unless you enable the opt-in above. When enabled, the details below may be included in SOS SMS messages.</string>
+    <string name="medical_sms_title">MEDICAL ID</string>
+    <string name="medical_sms_blood_group">Blood group</string>
+    <string name="medical_sms_allergies">Allergies</string>
+    <string name="medical_sms_conditions">Conditions</string>
+    <string name="medical_sms_medications">Medications</string>
+    <string name="medical_sms_note">Medical note</string>
 </resources>

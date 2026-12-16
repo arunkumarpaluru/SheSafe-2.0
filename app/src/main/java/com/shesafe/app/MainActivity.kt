@@ -337,29 +337,34 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         }
     }
 
+    private fun medicalIdSmsText(targetContext: Context): String {
+        if (!MedicalIdStore.includeInSos(targetContext)) return ""
+        val profile = MedicalIdStore.load(targetContext)
+        return listOf(
+            targetContext.getString(R.string.medical_sms_title),
+            profile.bloodGroup.takeIf { it.isNotBlank() }?.let { targetContext.getString(R.string.medical_sms_blood_group, it) },
+            profile.allergies.takeIf { it.isNotBlank() }?.let { targetContext.getString(R.string.medical_sms_allergies, it) },
+            profile.conditions.takeIf { it.isNotBlank() }?.let { targetContext.getString(R.string.medical_sms_conditions, it) },
+            profile.medications.takeIf { it.isNotBlank() }?.let { targetContext.getString(R.string.medical_sms_medications, it) },
+            profile.emergencyNote.takeIf { it.isNotBlank() }?.let { targetContext.getString(R.string.medical_sms_note, it) }
+        ).filterNotNull().joinToString("\n")
+    }
+
     private fun executeHelpWithLocation(contacts: List<EmergencyContact>, freshLocation: Location?) {
         val eventId = UUID.randomUUID().toString()
         val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.getDefault()).format(Date())
         val locationLine = lastKnownLocationText(freshLocation)
-        val medicalLine = if (MedicalIdStore.includeInSos(this)) {
-            val profile = MedicalIdStore.load(this)
-            listOf(
-                "MEDICAL ID",
-                profile.bloodGroup.takeIf { it.isNotBlank() }?.let { "Blood group: $it" },
-                profile.allergies.takeIf { it.isNotBlank() }?.let { "Allergies: $it" },
-                profile.conditions.takeIf { it.isNotBlank() }?.let { "Conditions: $it" },
-                profile.medications.takeIf { it.isNotBlank() }?.let { "Medications: $it" },
-                profile.emergencyNote.takeIf { it.isNotBlank() }?.let { "Medical note: $it" }
-            ).filterNotNull().joinToString("\n")
-        } else ""
-        val locationAndMedical = listOf(locationLine, medicalLine).filter { it.isNotBlank() }.joinToString("\n\n")
+        val locationAndMedical = listOf(locationLine, medicalIdSmsText(this))
+            .filter { it.isNotBlank() }.joinToString("\n\n")
         val primaryMessage = getString(R.string.sos_sms_body, eventId, time, locationAndMedical)
         val secondaryTag = AppLocaleManager.secondaryLanguage(this)
         val secondaryMessage = if (secondaryTag.isNotBlank() &&
             secondaryTag != AppLocaleManager.selectedLanguage(this) &&
             secondaryTag != Locale.getDefault().toLanguageTag()) {
-            AppLocaleManager.contextForLanguage(this, secondaryTag)
-                .getString(R.string.sos_sms_body, eventId, time, locationAndMedical)
+            val secondaryContext = AppLocaleManager.contextForLanguage(this, secondaryTag)
+            val secondaryLocationAndMedical = listOf(locationLine, medicalIdSmsText(secondaryContext))
+                .filter { it.isNotBlank() }.joinToString("\n\n")
+            secondaryContext.getString(R.string.sos_sms_body, eventId, time, secondaryLocationAndMedical)
         } else ""
         val message = if (secondaryMessage.isNotBlank()) "$primaryMessage\n\n$secondaryMessage" else primaryMessage
         val smsAllowed = ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
@@ -995,7 +1000,7 @@ private fun SafetyHome(load: () -> List<EmergencyContact>, save: (List<Emergency
             if (selectedTab == 6) {
                 item { PageHeading("Emergency Medical ID", "Keep essential medical information available on this device.") }
                 item { MedicalIdCard() }
-                item { Text("Medical ID is stored locally and is not automatically included in emergency SMS messages.", color = muted, style = MaterialTheme.typography.bodySmall) }
+                item { Text(stringResource(R.string.medical_id_sms_disclaimer), color = muted, style = MaterialTheme.typography.bodySmall) }
             }
 
             if (selectedTab == 7) {

@@ -174,4 +174,11 @@
     <string name="guardian_status_acknowledged">पुष्टि प्राप्त</string>
     <string name="guardian_status_expired">समाप्त</string>
     <string name="guardian_status_unknown">अज्ञात</string>
+    <string name="medical_id_sms_disclaimer">ऊपर विकल्प चालू करने तक मेडिकल ID इसी डिवाइस पर रहती है। चालू होने पर नीचे दिए गए विवरण SOS SMS में शामिल हो सकते हैं।</string>
+    <string name="medical_sms_title">मेडिकल ID</string>
+    <string name="medical_sms_blood_group">रक्त समूह</string>
+    <string name="medical_sms_allergies">एलर्जी</string>
+    <string name="medical_sms_conditions">चिकित్సीय स्थितियाँ</string>
+    <string name="medical_sms_medications">दवाएँ</string>
+    <string name="medical_sms_note">चिकित्सीय टिप्पणी</string>
 </resources>
