@@ -63,7 +63,7 @@ fun AppLanguageSettingsCard() {
                     secondary = ""
                     AppLocaleManager.setSecondaryLanguage(context, secondary)
                 })
-                AppLanguagePolicy.languages.forEach { language ->
+                AppLanguagePolicy.localizedLanguages.forEach { language ->
                     DropdownMenuItem(text = { Text(language.label) }, onClick = {
                         secondaryExpanded = false
                         secondary = language.tag
