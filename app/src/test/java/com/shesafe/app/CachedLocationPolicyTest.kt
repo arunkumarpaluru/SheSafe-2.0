@@ -16,6 +16,11 @@ class CachedLocationPolicyTest {
         assertEquals("LAST KNOWN LOCATION — MAY BE OUTDATED", assess(timestamp = 1L, now = 121_002L))
     }
 
+    @Test fun staleAgeThresholdIsInclusive() {
+        assertEquals("Last known device location", assess(timestamp = 1_000L, now = 121_000L))
+        assertEquals("LAST KNOWN LOCATION — MAY BE OUTDATED", assess(timestamp = 1_000L, now = 121_001L))
+    }
+
     @Test fun poorAccuracyIsDisclosed() {
         assertEquals("Last known location — low accuracy", assess(accuracy = 101f))
     }
@@ -24,6 +29,15 @@ class CachedLocationPolicyTest {
         assertNull(assess(lat = 91.0))
         assertNull(assess(lon = -181.0))
         assertNull(assess(lat = Double.NaN))
+    }
+
+    @Test fun accuracyAtTheThresholdIsNotMarkedLow() {
+        assertEquals("Last known device location", assess(accuracy = 100f))
+        assertEquals("Last known location — low accuracy", assess(accuracy = 100.01f))
+    }
+
+    @Test fun rejectsNegativeClockValues() {
+        assertNull(assess(timestamp = 1_000L, now = -1L))
     }
 
     @Test fun invalidOrFarFutureTimestampIsRejected() {
@@ -39,6 +53,13 @@ class CachedLocationPolicyTest {
     @Test fun invalidAccuracyIsRejectedWhenProvided() {
         assertNull(assess(accuracy = Float.NaN))
         assertNull(assess(accuracy = -1f))
+    }
+
+    @Test fun acceptsSmallFutureSkewNearLongTimestampLimit() {
+        assertEquals(
+            "Last known device location",
+            assess(timestamp = Long.MAX_VALUE, now = Long.MAX_VALUE - 10L)
+        )
     }
 
     @Test fun accuracyIsIgnoredWhenNotProvided() {

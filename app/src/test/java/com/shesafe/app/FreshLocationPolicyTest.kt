@@ -36,6 +36,10 @@ class FreshLocationPolicyTest {
         assertNull(assess(lat = Double.NaN))
     }
 
+    @Test fun rejectsNegativeClockValues() {
+        assertNull(assess(timestamp = 1_000L, now = -1L))
+    }
+
     @Test fun rejectsMissingAndFarFutureTimestamps() {
         assertNull(assess(timestamp = 0L))
         assertNull(assess(timestamp = 1_040_001L, now = 1_000_000L))
@@ -44,6 +48,13 @@ class FreshLocationPolicyTest {
     @Test fun rejectsInvalidAccuracy() {
         assertNull(assess(accuracy = Float.NaN))
         assertNull(assess(accuracy = -1f))
+    }
+
+    @Test fun acceptsSmallFutureSkewNearLongTimestampLimit() {
+        assertEquals(
+            "FRESH DEVICE LOCATION",
+            assess(timestamp = Long.MAX_VALUE, now = Long.MAX_VALUE - 10L)
+        )
     }
 
     @Test fun unknownAccuracyCanStillBeReportedAsFresh() {
