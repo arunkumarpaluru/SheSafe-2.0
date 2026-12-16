@@ -9,6 +9,11 @@ test("accepts only a 256-bit base64url share token shape", () => {
   assert.equal(isValidShareToken("A".repeat(42)), false);
   assert.equal(isValidShareToken("A".repeat(44)), false);
   assert.equal(isValidShareToken("A".repeat(42) + "!"), false);
+  assert.equal(isValidShareToken("A".repeat(42) + "+"), false);
+  assert.equal(isValidShareToken("A".repeat(42) + "/"), false);
+  assert.equal(isValidShareToken("A".repeat(42) + "="), false);
+  assert.equal(isValidShareToken("A".repeat(42) + " "), false);
+  assert.equal(isValidShareToken("A".repeat(42) + "é"), false);
   assert.equal(isValidShareToken(null), false);
 });
 
