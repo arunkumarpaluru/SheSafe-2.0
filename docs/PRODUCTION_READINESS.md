@@ -15,24 +15,26 @@
 | Safe Journey ETA reminders | Yes | Scheduling/recovery policy tests | Reboot, Doze, notification denial, OEM battery management |
 | Medical ID and local encrypted data | Yes | Partial | Keystore migration/failure recovery and privacy review |
 | Evidence capture/vault | Yes | Instrumentation tests | Camera/microphone permission lifecycle, storage pressure and recovery |
-| Safety Companion | Preset guidance and Android TTS | Policy and Compose tests | Accessibility, speech-engine availability and locale QA |
+| Safety Companion | Preset guidance, Android TTS, opt-in offline speech and optional text AI | Policy and Compose tests | Accessibility, OEM speech-model availability, AI backend deployment and privacy review |
 | Guardian acknowledgement | Android, Functions and Hosting source | Backend tests | Firebase deployment, real-link, replay, expiry and revocation tests |
 | Live location sharing | Android, Functions and Hosting source | Backend and viewer tests | Firebase deployment, App Check, background GPS and real guardian device |
 | Offline raster maps | Import/display source | Privacy/delete instrumentation | Licensed MBTiles supply, device performance and storage tests |
 | Route history / GPX | Yes | Policy tests | Import/export interoperability and privacy checks |
-| Localization | Resource sets exist | Language policy tests | Translation review, layout and accessibility QA for every supported locale |
+| Manual encrypted backup | Passphrase-encrypted preference allowlist | Android instrumentation tests | Cross-device restore, tamper, recovery and security review |
+| Offline road graph | User-imported GeoJSON shortest-path routing | Unit tests | Large graph performance, topology quality and route correctness |
+| Localization | English, Hindi and Telugu resources | Localization CI audit and language policy tests | Native-speaker translation, layout and accessibility QA |
 
 ## Explicitly out of scope until separately designed and validated
 
-The README currently lists these as not implemented: automatic guardian messaging without user review, guaranteed background monitoring, voice owner verification, offline speech recognition, generative AI companion conversations, fall/vehicle detection, offline road routing, cloud backup and complete release QA.
+The current feature set includes opt-in offline speech transcription, an optional text-only AI companion, a foreground fall-candidate prompt, manual passphrase-encrypted backup/restore, and shortest-path routing over user-imported GeoJSON. These implementations do not establish production-grade reliability. Still not implemented: automatic guardian messaging without user review, guaranteed background monitoring, voice owner verification, AI voice conversations, vehicle crash detection, automatic cloud backup and complete release QA.
 
 These are not safe to mark complete merely by adding a UI switch:
 - Do not send messages or place calls without clear user consent and platform-compliant behavior.
 - Do not claim continuous monitoring or guaranteed background execution on Android.
-- Do not add fall/vehicle detection without a validated sensor model, false-alarm analysis and opt-in UX.
-- Do not add cloud backup for Medical ID/evidence without an explicit privacy, encryption, retention and deletion design.
+- Treat the current fall prompt as experimental only; it is foreground-only, may miss falls or prompt incorrectly, and must never automatically initiate SOS. Vehicle crash detection is not implemented.
+- The current backup is manual and user-managed; it excludes evidence-vault files and device-bound keys. Do not describe it as cloud backup or extend it to evidence without a separate privacy, encryption, retention and deletion design.
 - Do not add generative AI to emergency flows as a substitute for SOS, trusted contacts or emergency services.
-- Offline road routing requires a maintained routing engine and appropriately licensed regional map/graph data; raster MBTiles display is not turn-by-turn routing.
+- The current offline road feature is a shortest-path graph calculation over user-imported GeoJSON; it is not turn-by-turn navigation and does not account for road restrictions, traffic or closures. Regional road data must be properly licensed.
 
 ## Required production gates
 
