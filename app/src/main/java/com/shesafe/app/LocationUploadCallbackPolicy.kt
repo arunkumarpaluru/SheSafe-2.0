@@ -5,5 +5,6 @@ internal object LocationUploadCallbackPolicy {
     fun isCurrentSession(currentSessionId: String?, callbackSessionId: String): Boolean =
         currentSessionId != null &&
             GuardianRevocationQueuePolicy.isValidSessionId(currentSessionId) &&
+            GuardianRevocationQueuePolicy.isValidSessionId(callbackSessionId) &&
             currentSessionId.equals(callbackSessionId, ignoreCase = true)
 }
