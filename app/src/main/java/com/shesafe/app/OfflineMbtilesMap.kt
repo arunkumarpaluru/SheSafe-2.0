@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.Dispatchers
@@ -319,7 +321,7 @@ fun OfflineMbtilesMapCard(points: List<OfflineRoutePoint>) {
                     } else status = "Could not delete the offline map package."
                 }, modifier = Modifier.fillMaxWidth()) { Text("Delete offline map package") }
             } ?: Text("No offline map package is installed. Import an MBTiles raster package to view saved locations without internet.", style = MaterialTheme.typography.bodySmall)
-            status?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
+            status?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }
