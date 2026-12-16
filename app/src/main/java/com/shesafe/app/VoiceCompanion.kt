@@ -61,6 +61,80 @@ fun VoiceCompanionCard() {
         "I am safe" to stringResource(R.string.voice_topic_safe)
     )
 
+
+    fun startOfflineRecognition() {
+        if (!OfflineSpeechRecognitionPolicy.isApiSupported(Build.VERSION.SDK_INT)) {
+            speechStatus = "Offline speech recognition requires Android 12 or newer."
+            return
+        }
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            speechPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            return
+        }
+        val available = runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(context) }.getOrDefault(false)
+        if (!OfflineSpeechRecognitionPolicy.canStart(Build.VERSION.SDK_INT, true, available)) {
+            speechStatus = "No on-device speech recognition service is available for this device. Install an offline language pack or continue using text."
+            return
+        }
+        try {
+            speechRecognizer?.destroy()
+            val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+            speechRecognizer = recognizer
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) { speechStatus = "Listening on this device. Speak now." }
+                override fun onBeginningOfSpeech() { speechStatus = "Listening…" }
+                override fun onRmsChanged(rmsdB: Float) = Unit
+                override fun onBufferReceived(buffer: ByteArray?) = Unit
+                override fun onEndOfSpeech() { speechStatus = "Processing speech on this device…" }
+                override fun onError(error: Int) {
+                    speechStatus = when (error) {
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is required."
+                        SpeechRecognizer.ERROR_NO_MATCH -> "No speech was recognized. Try again."
+                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No speech was heard. Try again."
+                        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "The selected language is not available offline on this device."
+                        else -> "Offline speech recognition stopped (error " + error + "). You can still use text."
+                    }
+                }
+                override fun onResults(results: Bundle?) {
+                    val recognized = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                    if (recognized.isNotBlank()) {
+                        transcript = recognized
+                        speechStatus = "Speech transcribed locally. Nothing was sent or saved."
+                    } else {
+                        speechStatus = "No speech was recognized. Try again."
+                    }
+                }
+                override fun onPartialResults(partialResults: Bundle?) = Unit
+                override fun onEvent(eventType: Int, params: Bundle?) = Unit
+            })
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, selectedLanguage)
+                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            }
+            recognizer.startListening(intent)
+            speechStatus = "Starting on-device speech recognition…"
+        } catch (_: Exception) {
+            speechStatus = "Could not start the on-device recognizer. Continue using text."
+        }
+    }
+
+    val speechPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) startOfflineRecognition()
+        else speechStatus = "Microphone permission was not granted. No audio was recorded."
+    }
+
+    DisposableEffect(speechRecognizer) {
+        onDispose {
+            runCatching { speechRecognizer?.stopListening() }
+            runCatching { speechRecognizer?.destroy() }
+        }
+    }
+
     fun speakReply() {
         val engine = tts
         if (!ttsReady || engine == null) {
@@ -194,6 +268,20 @@ fun VoiceCompanionCard() {
                     modifier = Modifier.weight(1f).semantics { contentDescription = context.getString(R.string.voice_stop_description) }
                 ) { Text(stringResource(R.string.voice_stop)) }
             }
+
+            HorizontalDivider()
+            Text("Offline voice input", style = MaterialTheme.typography.titleMedium)
+            Text("Uses Android's on-device speech recognizer when the device has an offline language model. Microphone access starts only when you tap the button. Audio is not uploaded by this feature.", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { startOfflineRecognition() }, modifier = Modifier.fillMaxWidth()) {
+                Text("Start offline voice input")
+            }
+            if (transcript.isNotBlank()) {
+                Text("Recognized text: " + transcript, style = MaterialTheme.typography.bodyMedium)
+                OutlinedButton(onClick = { transcript = "" }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Clear transcript")
+                }
+            }
+            Text(speechStatus, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelSmall)
             Text(stringResource(R.string.voice_immediate_help), style = MaterialTheme.typography.labelSmall)
         }
     }
