@@ -8,7 +8,7 @@ import org.junit.Test
 class VoiceCompanionLanguagePolicyTest {
     @Test fun exposesUniqueValidLanguageTags() {
         val tags = VoiceCompanionLanguagePolicy.languages.map { it.tag }
-        assertEquals(23, tags.size)
+        assertEquals(3, tags.size)
         assertEquals(tags.size, tags.toSet().size)
         tags.forEach { assertTrue("Invalid locale tag: $it", VoiceCompanionLanguagePolicy.isValidLanguageTag(it)) }
     }
@@ -27,6 +27,8 @@ class VoiceCompanionLanguagePolicyTest {
 
     @Test fun rejectsLocaleTagsOutsideThePublishedLanguageList() {
         assertFalse(VoiceCompanionLanguagePolicy.isValidLanguageTag("xx-XX"))
+        assertFalse(VoiceCompanionLanguagePolicy.isValidLanguageTag("ur-IN"))
+        assertFalse(VoiceCompanionLanguagePolicy.isValidLanguageTag("ta-IN"))
         assertFalse(VoiceCompanionLanguagePolicy.isValidLanguageTag(""))
     }
 }
