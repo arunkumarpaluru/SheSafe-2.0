@@ -249,7 +249,7 @@ fun EvidenceCaptureCard() {
         ) {
             Text("Evidence capture", style = MaterialTheme.typography.titleLarge)
             Text(
-                "Capture photos or audio only when you choose to. Both are encrypted with an Android Keystore key and stored in this app's private, non-backed-up storage. Nothing is uploaded or sent to contacts.",
+                "Capture photos or audio only when you choose to. Both are encrypted with an Android Keystore key and stored in this app's private, non-backed-up storage. Audio stops at five minutes or 20 MB. Nothing is uploaded or sent to contacts.",
                 style = MaterialTheme.typography.bodySmall
             )
             Button(onClick = { capture.launch(null) }, modifier = Modifier.fillMaxWidth()) {
