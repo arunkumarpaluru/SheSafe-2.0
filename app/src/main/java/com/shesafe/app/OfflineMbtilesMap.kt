@@ -243,10 +243,10 @@ fun OfflineMbtilesMapCard(points: List<OfflineRoutePoint>) {
                 importing = false
                 result.onSuccess {
                     metadata = it
-                    status = "Offline map imported. Required attribution is shown below."
+                    status = context.getString(R.string.mbtiles_imported)
                 }.onFailure {
                     metadata = OfflineMbtilesStore.readMetadata(context)
-                    status = "Map import failed: " + (it.message ?: "invalid MBTiles package")
+                    status = context.getString(R.string.mbtiles_import_failed, it.message ?: "invalid MBTiles package")
                 }
             }
         }
@@ -268,23 +268,23 @@ fun OfflineMbtilesMapCard(points: List<OfflineRoutePoint>) {
     val latestColor = MaterialTheme.colorScheme.error
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Offline street map package", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.mbtiles_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                "Import a raster MBTiles package that you obtained under a licence allowing offline storage. SheSafe does not download tiles from public servers.",
+                stringResource(R.string.mbtiles_intro),
                 style = MaterialTheme.typography.bodySmall
             )
             Button(
                 onClick = { picker.launch(arrayOf("application/octet-stream", "application/x-sqlite3", "application/vnd.sqlite3", "*/*")) },
                 enabled = !importing,
                 modifier = Modifier.fillMaxWidth()
-            ) { Text(if (importing) "Importing map…" else "Import licensed MBTiles package") }
+            ) { Text(if (importing) stringResource(R.string.mbtiles_importing) else stringResource(R.string.mbtiles_import)) }
             metadata?.let {
                 Text(it.name + " • " + it.format.uppercase() + " • zoom " + it.minZoom + "–" + it.maxZoom, style = MaterialTheme.typography.labelMedium)
-                Text("Map attribution: " + it.attribution, style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.mbtiles_attribution, it.attribution), style = MaterialTheme.typography.bodySmall)
                 if (snapshot != null) {
                     Canvas(
                         Modifier.fillMaxWidth().height(260.dp).semantics {
-                            contentDescription = "Offline raster map with ${snapshot?.tiles?.size ?: 0} loaded tiles and saved route overlay."
+                            contentDescription = context.getString(R.string.mbtiles_map_description, snapshot?.tiles?.size ?: 0)
                         }
                     ) {
                         val tileWidth = (size.width / 3f).toInt().coerceAtLeast(1)
@@ -308,19 +308,19 @@ fun OfflineMbtilesMapCard(points: List<OfflineRoutePoint>) {
                             )
                         }
                     }
-                    if (snapshot?.tiles.isNullOrEmpty()) Text("No tiles for this location and zoom are included in the imported package.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    if (snapshot?.tiles.isNullOrEmpty()) Text(stringResource(R.string.mbtiles_no_tiles), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 } else {
-                    Text("Record a location point to center the offline map.", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.mbtiles_need_point), style = MaterialTheme.typography.bodySmall)
                 }
                 OutlinedButton(onClick = {
                     if (OfflineMbtilesStore.delete(context)) {
                         snapshot?.tiles?.forEach { if (!it.bitmap.isRecycled) it.bitmap.recycle() }
                         metadata = null
                         snapshot = null
-                        status = "Offline map package deleted from this device."
-                    } else status = "Could not delete the offline map package."
-                }, modifier = Modifier.fillMaxWidth()) { Text("Delete offline map package") }
-            } ?: Text("No offline map package is installed. Import an MBTiles raster package to view saved locations without internet.", style = MaterialTheme.typography.bodySmall)
+                        status = context.getString(R.string.mbtiles_deleted)
+                    } else status = context.getString(R.string.mbtiles_delete_failed)
+                }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.mbtiles_delete)) }
+            } ?: Text(stringResource(R.string.mbtiles_not_installed), style = MaterialTheme.typography.bodySmall)
             status?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
         }
     }
