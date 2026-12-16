@@ -52,3 +52,8 @@ class LocationUploadThrottlePolicyTest {
             true, "550e8400-e29b-41d4-a716-446655440000", false, 0L, null
         ))
     }
+    @Test fun uppercaseUuidIsAcceptedForAnActiveLocationSession() {
+        assertTrue(LocationUploadThrottlePolicy.shouldUpload(
+            true, "550E8400-E29B-41D4-A716-446655440000", false, 1_000L, null
+        ))
+    }
