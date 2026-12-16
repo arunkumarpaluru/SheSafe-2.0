@@ -8,8 +8,8 @@ internal object OfflineEmergencyResourcePolicy {
 
     fun sanitizeText(value: String, limit: Int): String {
         if (limit <= 0) return ""
-        return value
-            .map { character -> if (character.isISOControl()) ' ' else character }
+        val normalized = value
+            .map { character -> if (character.isISOControl() || character.isWhitespace()) ' ' else character }
             .filter { character ->
                 character.code !in DISALLOWED_FORMAT_CODE_POINTS &&
                     character.code !in 0x202A..0x202E &&
@@ -18,7 +18,13 @@ internal object OfflineEmergencyResourcePolicy {
             .joinToString("")
             .replace(Regex("\\s+"), " ")
             .trim()
-            .take(limit)
+        val truncated = normalized.take(limit)
+        // Kotlin String.take counts UTF-16 code units; never persist a dangling high surrogate.
+        return if (truncated.isNotEmpty() && truncated.last().isHighSurrogate()) {
+            truncated.dropLast(1)
+        } else {
+            truncated
+        }
     }
 
 
